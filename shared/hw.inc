@@ -1,0 +1,84 @@
+; Registers, bits and memory layout
+
+VDC_AR		= $0000
+VDC_SR		= $0000
+VDC_DL		= $0002
+VDC_DH		= $0003
+VPC_PRIORITY	= $0008
+VPC_WINDOW1	= $000A
+VPC_WINDOW2	= $000C
+VPC_SELECT	= $000E
+VDC2_AR		= $0010
+VDC2_SR		= $0010
+VDC2_DL		= $0012
+VDC2_DH		= $0013
+VCE_CR		= $0400
+VCE_AL		= $0402
+VCE_AH		= $0403
+VCE_DL		= $0404
+VCE_DH		= $0405
+PSG_SELECT	= $0800
+PSG_BALANCE	= $0801
+PSG_CONTROL	= $0804
+TIMER_COUNT	= $0C00
+TIMER_CTRL	= $0C01
+IO_PORT		= $1000
+IO_BUFFER	= $1400
+IRQ_MASK	= $1402
+IRQ_REQUEST	= $1403
+
+R_MAWR		= $00
+R_MARR		= $01
+R_VWR		= $02
+R_CR		= $05
+R_RCR		= $06
+R_BXR		= $07
+R_BYR		= $08
+R_MWR		= $09
+R_HSR		= $0A
+R_HDR		= $0B
+R_VSR		= $0C
+R_VDR		= $0D
+R_VCR		= $0E
+R_DCR		= $0F
+R_SOUR		= $10
+R_DESR		= $11
+R_LENR		= $12
+R_DVSSR		= $13
+
+CR_COLLISION	= $01
+CR_OVERFLOW	= $02
+CR_RASTER	= $04
+CR_BLANK	= $08
+CR_SPRITES	= $40
+CR_BG		= $80
+
+SR_COLLISION	= $01
+SR_OVERFLOW	= $02
+SR_RASTER	= $04
+SR_SATB		= $08
+SR_COPY		= $10
+SR_BLANK	= $20
+SR_BUSY		= $40
+
+IRQ_2		= $01
+IRQ_1		= $02
+IRQ_TIMER	= $04
+
+; Font tiles and the sprite table of the results screen. The tests can use the VRAM from $2000 to $7EFF
+TILE_FONT	= $0100
+VRAM_FONT	= $1000
+VRAM_FREE	= $2000
+VRAM_SATB	= $7F00
+
+; $2200 has the public results, and $3000 to $3FFF is free for the tests
+RAM_STACK	= $2100
+RAM_RESULTS	= $2200
+RAM_WORK	= $2300
+RAM_FREE	= $3000
+
+BANK_CODE	= 0
+BANK_NOPS	= 1
+BANK_TESTS	= 2
+NOPS		= $C000
+NOPS_END	= $DFF0

@@ -1,0 +1,72 @@
+name: Build and Package
+
+on:
+  workflow_dispatch:
+  push:
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+  pull_request:
+
+jobs:
+  linux:
+    name: Linux
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+    - name: Update OS
+      run: sudo apt-get update -qq
+    - name: Install build dependencies
+      run: sudo apt-get install -y build-essential git python3 zlib1g-dev
+    - name: Clone and build PCEAS
+      run: |
+        git clone https://github.com/pce-devel/huc.git ~/huc
+        mkdir -p ~/huc/bin
+        make -C ~/huc/src/mkit/as
+        echo "$HOME/huc/bin" >> $GITHUB_PATH
+    - name: Build all projects
+      run: ./build-all.sh artifacts
+    - name: Archive binaries
+      uses: actions/upload-artifact@v4
+      with:
+        name: turbo-tests-roms
+        path: |
+          artifacts/*.pce
+          artifacts/*.sgx
+        if-no-files-found: error
+
+  release:
+    name: Release
+    needs: [linux]
+    if: github.event_name != 'pull_request' && startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+    - name: Prepare release directory
+      run: |
+        mkdir -p release
+    - name: Download artifacts
+      uses: actions/download-artifact@v4
+      with:
+        name: turbo-tests-roms
+        path: release
+    - name: Create zip archive
+      run: |
+        cd release
+        zip "turbo-tests-${GITHUB_REF_NAME##*/}.zip" *.pce *.sgx
+    - name: Create release
+      run: |
+        gh release create "$GITHUB_REF_NAME" "./release/turbo-tests-${GITHUB_REF_NAME##*/}.zip" \
+          --title "Turbo Tests $GITHUB_REF_NAME" \
+          --draft \
+          --generate-notes
+      env:
+        GITHUB_TOKEN: ${{ github.TOKEN }}

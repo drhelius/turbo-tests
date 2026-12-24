@@ -1,0 +1,8 @@
+.DS_Store
+*.pce
+*.sgx
+*.sym
+*.lst
+art.bin
+art.inc
+__pycache__/
