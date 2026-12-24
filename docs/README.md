@@ -1,6 +1,6 @@
 # The video hardware of the PC Engine
 
-These documents describe how the PC Engine and the SuperGrafx make their picture, down to the master clock of each event. They are written for authors of emulators and FPGA cores, and for programmers who need the exact moment of an effect.
+These documents describe how the PC Engine and the SuperGrafx make their picture, down to the master clock of each event.
 
 The reader is expected to know how raster displays, tiles, sprites and palettes work in general. These documents explain how this hardware does it, and why its timing is the way it is.
 
