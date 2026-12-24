@@ -44,7 +44,7 @@
 <text x="726.0625" y="229.44" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">Active</text>
 <polyline points="596.125,162 596.125,254" fill="none" stroke="#ac3540" stroke-width="2" stroke-dasharray="none" stroke-linejoin="round"/>
 <circle cx="596.125" cy="254" r="5" fill="#ac3540"/>
-<text x="605.125" y="259" text-anchor="start" font-size="16" font-weight="700" fill="#ac3540">Interrupt 230</text>
+<text x="605.125" y="259" text-anchor="start" font-size="16" font-weight="700" fill="#ac3540">Request 230</text>
 <text x="30" y="289" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">8 dots per word     /     Blank line +6     /     Master clocks</text>
 <polyline points="163.0,328 163.0,435" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
 <polyline points="194.5,328 194.5,435" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
@@ -90,13 +90,13 @@
 <text x="793.0" y="400.44" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">Active</text>
 <polyline points="667.0,333 667.0,425" fill="none" stroke="#ac3540" stroke-width="2" stroke-dasharray="none" stroke-linejoin="round"/>
 <circle cx="667.0" cy="425" r="5" fill="#ac3540"/>
-<text x="676.0" y="430" text-anchor="start" font-size="16" font-weight="700" fill="#ac3540">Interrupt 294</text>
+<text x="676.0" y="430" text-anchor="start" font-size="16" font-weight="700" fill="#ac3540">Request 294</text>
 <rect x="30" y="450.5" width="840.000" height="31" rx="3" fill="#122d43" stroke="none"/>
 <text x="43" y="471" text-anchor="start" font-size="16" font-weight="700" fill="#ffffff">Dots per word</text>
 <text x="202" y="471" text-anchor="start" font-size="16" font-weight="700" fill="#ffffff">First K(f)</text>
 <text x="378" y="471" text-anchor="start" font-size="16" font-weight="700" fill="#ffffff">K(m)</text>
 <text x="550" y="471" text-anchor="start" font-size="16" font-weight="700" fill="#ffffff">VRAM start K(n)</text>
-<text x="722" y="471" text-anchor="start" font-size="16" font-weight="700" fill="#ffffff">SAT interrupt</text>
+<text x="722" y="471" text-anchor="start" font-size="16" font-weight="700" fill="#ffffff">SAT request</text>
 <text x="43" y="502" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">T = 4</text>
 <text x="202" y="502" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">150</text>
 <text x="378" y="502" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">+3   /   230</text>

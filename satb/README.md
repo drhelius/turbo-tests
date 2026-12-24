@@ -89,7 +89,7 @@ Times count fast CPU cycles from the raster interrupt for row 223, the last visi
 
 | # | Check | Expected |
 |---|---|---|
-| 1–2 | 256 pixels, 8321 master clocks after the blank interrupt | 3328–3329, `$08` |
+| 1–2 | 256 pixels, request 8320 master clocks after the blank interrupt | 3328–3329, `$08` |
 | 3–4 | 352 pixels, 6230 clocks | 2624, `$08` |
 | 5–6 | 512 pixels, 4112 clocks | 1932–1933, `$08` |
 

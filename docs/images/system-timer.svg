@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="900" height="718" viewBox="0 0 900 718" font-family="Arial, Helvetica, sans-serif">
-<title>The first period of the timer</title><desc>Reload value 0   ·   Count CPU cycles at high speed from the end of the write that starts the timer.</desc>
+<title>The first period of the timer</title><desc>Reload value 0   ·   All at high speed. Count CPU cycles from the end of the write that starts the timer.</desc>
 <rect x="0" y="0" width="900.000" height="718" rx="0" fill="#ffffff" stroke="none"/>
 <rect x="0" y="0" width="900.000" height="5" rx="0" fill="#006f66" stroke="none"/>
 <text x="30" y="40" text-anchor="start" font-size="26" font-weight="700" fill="#122d43">The first period of the timer</text>
 <text x="870" y="40" text-anchor="end" font-size="17" font-weight="700" fill="#006f66">SYSTEM</text>
-<text x="30" y="70" text-anchor="start" font-size="17" font-weight="400" fill="#405a70">Reload value 0   ·   Count CPU cycles at high speed from the end of the write that starts the timer.</text>
+<text x="30" y="70" text-anchor="start" font-size="17" font-weight="400" fill="#405a70">Reload value 0   ·   All at high speed. Count CPU cycles from the end of the write that starts the timer.</text>
 <polyline points="30,90 870,90" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
 <rect x="30" y="119" width="215.000" height="76" rx="7" fill="#e5f0ff" stroke="#1857a0"/>
 <text x="137.5" y="151.12" text-anchor="middle" font-size="18" font-weight="700" fill="#1857a0">Divider</text>
@@ -40,7 +40,7 @@
 <text x="46" y="414" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">Write to $1403</text>
 <text x="313" y="414" text-anchor="start" font-size="16" font-weight="400" fill="#1857a0">Too early</text>
 <text x="509" y="414" text-anchor="start" font-size="16" font-weight="400" fill="#006f66">Too early</text>
-<text x="715" y="414" text-anchor="start" font-size="16" font-weight="400" fill="#634397">May clear it</text>
+<text x="715" y="414" text-anchor="start" font-size="16" font-weight="400" fill="#634397">PC Engine only</text>
 <text x="30" y="452" text-anchor="start" font-size="16" font-weight="400" fill="#405a70">This is the start position 0. In the other two, the reads change one cycle earlier.</text>
 <text x="30" y="502" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">If the program stops the timer instead</text>
 <rect x="30.0" y="521.0" width="420.000" height="38" rx="0" fill="#1857a0" stroke="none"/>

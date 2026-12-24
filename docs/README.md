@@ -377,7 +377,7 @@ The chip receives the value a little before z. The real moment depends on the ch
 | Read of the status of the VDC | `z − 4` | `z − 19` |
 | Write to the control register of the VCE | `z − 5`. The new dot clock is used in `z − 1` | Not specified |
 | Read of `$1403` | `z` | `z` |
-| Write to `$1403`, `$0C00` or `$0C01` | `z − 2` | `z − 4` |
+| Write to `$1403`, `$0C00` or `$0C01` | `z − 2`. In the SuperGrafx, `z − 3` for `$1403` | `z − 4` |
 
 A write to the VDC acts a third of a cycle before the end of the extra cycle. A read of the status happens before the extra cycle, and this is why it is earlier.
 
@@ -420,7 +420,7 @@ The VDC has six reasons to request an interrupt, and a bit in its **status regis
 | End of the SAT transfer | The VDC has copied the list of sprites from the VRAM into its internal memory, the **SAT** (sprite attribute table) |
 | End of the VRAM transfer | The VDC has finished a copy from one part of the VRAM to another one |
 
-The signal is active while any of these bits is set. When the program reads the status register, the VDC clears the bits and the signal goes off. In the SuperGrafx, the VPC joins the signals of the two VDCs.
+The signal is active while any of these bits is set. When the program reads the status register, the VDC clears the bits and the signal goes off. The end of the SAT transfer can set its bit again after that read ([HuC6270, section 11.1](huc6270.md#111-the-end-of-the-sat-transfer)). In the SuperGrafx, the VPC joins the signals of the two VDCs.
 
 ### 8.3 The moment of the decision
 
@@ -453,7 +453,7 @@ If the timer and the VDC both have an enabled request at the moment of the decis
 
 A read of `$1403` looks at the end of its cycle, a moment after the decision of the CPU. So it can show a request that came too late for that decision.
 
-A request can also disappear at the last moment. Take a program that reads the status of the VDC in a loop, with the interrupts enabled. The request comes during the read itself, in time for the decision of the CPU. Does the handler run?
+A request can also disappear at the last moment. Take a program that reads the status of the VDC in a loop, with the raster interrupt enabled. The request comes during the read itself, in time for the decision of the CPU. Does the handler run?
 
 - At **high speed**, yes. The read of the status clears the flag, and the signal goes off one clock after the moment of the read. But that is already after the decision of the CPU. The handler starts, reads the status, and finds it empty.
 - At **low speed**, normally not. The read happens longer before the end of the instruction. When the CPU decides, the signal is already off.
@@ -474,7 +474,14 @@ These are the exact clocks for a read of the status that ends in z. A request in
 
 At low speed, a request that comes in `z − 18`, `z − 17` or `z − 16` is not taken by the read. The CPU accepts it, and its flag is still set in the handler.
 
-For the timer, a good choice for an implementation is this one: if the timer makes its request in the clock q, and the write removes it, the CPU still accepts it when `q ≤ decision < q + 3`. For example, an `STA $1403` that ends in z = 300 at high speed acts in 298, and the decision is in 299. A request of the clock 296 is canceled. One of 297 runs the handler without its request. One of 298 comes in the same clock as the write: the handler runs, but the request that it finds is not specified. One of 299 comes after the write, so the handler runs and the request stays.
+For the timer, a good choice for an implementation is this one: if the timer makes its request in the clock q, and the write removes it, the CPU still accepts it when `q ≤ decision < q + 3`. For example, an `STA $1403` at high speed that ends in z = 300 acts in 298, and in 297 in the SuperGrafx. The decision is in 299:
+
+| Clock of the request | PC Engine | SuperGrafx |
+|---:|---|---|
+| 296 | No handler | No handler |
+| 297 | The handler runs, and the request is clear | The handler runs, and the request is clear |
+| 298 | The handler runs, and the request is clear | The handler runs, and the request stays |
+| 299 | The handler runs, and the request stays | The handler runs, and the request stays |
 
 If the program disables an interrupt in the VDC, the requests that already exist do not disappear. Only a read of the status removes them.
 
@@ -503,7 +510,7 @@ The program removes the request with a write of any value to `$1403`. A read of 
 
 ### 9.2 The first period
 
-The divider starts when the timer starts. This is why the time to the first interrupt does not depend on the moment of the start. Counted from the end of the write that starts the timer, with the reload value 0, the events are these ones. In some power-ons a part of them comes one cycle earlier, as we will see below:
+The divider starts again when the timer starts. This is why the time to the first interrupt is almost the same for any moment of the start. This table is for a start at high speed, the reload value 0 and the position 0 of the timer, which we will see below. In the other positions, a part of the events comes one cycle earlier. The cycles are counted from the end of the write that starts the timer:
 
 | Cycle | Event |
 |---|---|
@@ -513,19 +520,38 @@ The divider starts when the timer starts. This is why the time to the first inte
 
 The value `$7F` is what a counter of 7 bits has when it goes below 0. For one cycle the program can see it before the reload value replaces it. The cycle 1027 is also the deadline for a new reload value. A write to `$0C00` that ends in it, or before, is used for the next period. A later one has to wait for the period after it. A write to `$0C00` never changes the counter that is running.
 
-The same cycle is the border for the acknowledgment. A write to `$1403` that ends in the cycle 1027 is too early, and the request comes after it. One that ends in 1028 normally removes the request.
+The same cycle is the border for the acknowledgment. A write to `$1403` that ends in the cycle 1027 is too early, and the request comes after it. One that ends in 1028 removes the request in the PC Engine, but not in the SuperGrafx.
 
-**Three start positions.** The timer and the CPU do not start in step. When the console is turned on, the complete timer, with its reads, its reload and its requests, is 0, 1 or 2 master clocks ahead of the table, and it stays there until the console is turned off. A read looks at the end of its cycle, but a write acts 2 clocks before the end. The interrupt depends on the decision of the CPU, 1 clock before the end. So the three positions do not move everything in the same way:
+**The clock of the timer.** The timer has a clock of its own, which never stops, not even when the timer is stopped. It has one **tick** every 3 master clocks, as many as a CPU cycle at high speed. The write that starts the timer does not start this clock. It waits for the next tick, and the 1024 cycles are counted from there.
 
-| Clocks ahead | Clock of the request | A read gives `$7F` | First read with the request | First end of an instruction that accepts it | Last write for the reload |
+When the console is turned on, the ticks take one of three positions in relation to the CPU cycles. We call them 0, 1 and 2. The position stays the same until the console is turned off, and a reset does not change it.
+
+The write acts 2 master clocks before its end at high speed, and 4 at low speed, so it can meet a different tick. This gives the clock of the request, in master clocks from the end of the write, with the reload value 0:
+
+| Position | Start at high speed | Start at low speed |
+|---|---|---|
+| 0 | 3082 | 3079 |
+| 1 | 3081 | 3078 |
+| 2 | 3080 | 3080 |
+
+The distance between the two columns is 3 clocks or 0, and never another number, because the ticks are the same ones for both.
+
+An implementation can calculate these numbers in this way. Take the first tick after the clock where the write acts. In the clock of the write itself it does not count. From this tick, count 1024 ticks more. After 6 master clocks more, the counter goes below 0, and a read gives `$7F`. After another 3 clocks, the counter takes the reload value and the timer requests its interrupt.
+
+The rest comes from this clock. A read looks at the end of its cycle, a high speed write to `$0C00` acts 2 clocks before the end, and the decision of the CPU is 1 clock before the end. A new reload value must arrive before the clock of the request. A write to `$1403` can also remove the request in its same clock. So the three positions do not move everything in the same way. The table is in CPU cycles of high speed. In the rows with a low speed start, the program goes back to high speed after it:
+
+| Start | Position | A read gives `$7F` | First read with the request | First end of an instruction that accepts it | Last write for the reload |
 |---|---|---|---|---|---|
-| 0 | 3082 | 1027 | 1028 | 1028 | 1027 |
-| 1 | 3081 | 1026 | 1027 | 1028 | 1027 |
-| 2 | 3080 | 1026 | 1027 | 1027 | 1027 |
+| High speed | 0 | 1027 | 1028 | 1028 | 1027 |
+| High speed | 1 | 1026 | 1027 | 1028 | 1027 |
+| High speed | 2 | 1026 | 1027 | 1027 | 1027 |
+| Low speed | 0 | 1026 | 1027 | 1027 | 1026 |
+| Low speed | 1 | 1025 | 1026 | 1027 | 1026 |
+| Low speed | 2 | 1026 | 1027 | 1027 | 1027 |
 
-The clocks are master clocks from the end of the write that starts the timer, and the other columns are CPU cycles.
+**Example.** In a PC Engine, the position is 0 and the start is at high speed. The request comes in the clock 3082. A read that ends in the cycle 1027 looks at `$1403` in 1027 · 3 = 3081, and does not see it. The next one looks in 3084, and does. A write to `$1403` that ends in the cycle 1028 acts in 3084 − 2 = 3082, exactly the clock of the request, and removes it.
 
-With 0 clocks, a write to `$1403` that ends in the cycle 1028 meets the request in exactly the same clock, and the request can win. A program that has to remove it must end the write in 1029 or later.
+**The SuperGrafx.** The write to `$1403` at high speed acts one clock earlier, 3 before its end. In the last example it acts in 3081. The request comes after it, and stays. So, after a start at high speed with the reload value 0, a high speed write that must remove the request in both consoles and in the three positions has to end in the cycle 1029 or later. At low speed there is no difference.
 
 ### 9.3 Starting and stopping
 
@@ -533,15 +559,15 @@ With 0 clocks, a write to `$1403` that ends in the cycle 1028 meets the request 
 - A write of 1 when the timer is already running does nothing.
 - A start after a stop takes the reload value again, and waits for a complete period.
 
-A stop has a surprise. If the program stops the timer in the **first half** of the 1024 cycles, the counter keeps its value. If it stops it in the **second half**, the counter goes down by one. And if the counter was 0, the timer requests an interrupt, although the program has just stopped it. With the reload values 0, 1 and 3, the first stop that requests the interrupt ends 513, 1537 and 3585 cycles after the start.
+A stop has a surprise. If the program stops the timer in the **first half** of the 1024 cycles, the counter keeps its value. If it stops it in the **second half**, the counter goes down by one. And if the counter was 0, the timer requests an interrupt, although the program has just stopped it. With the reload values 0, 1 and 3, the first stop that requests the interrupt ends 513, 1537 and 3585 cycles after the start, with both writes at high speed.
 
-This request does not arrive at once. If the program has `NOP` instructions after the stop, the CPU still runs two of them at high speed, and one at low speed, before it enters the handler. Near the normal end of the period it is faster. With the reload value 0 and high speed, a stop that ends 1026 or 1027 cycles after the start lets one `NOP` run, and from 1028 none, because the normal request has already come.
+This request does not arrive at once. If the program has `NOP` instructions after the stop, the CPU still runs two of them at high speed, and one at low speed, before it enters the handler. Near the normal end of the period it is faster. With the reload value 0, high speed and the position 0, a stop that ends 1026 or 1027 cycles after the start lets one `NOP` run, and from 1028 none, because the normal request has already come.
 
 A write to `$0C00` with the timer stopped does not change what a read gives. The new value is used in the next start.
 
 **Example.** The reload value is 5. A stop that ends 512 cycles after the start leaves 5 in the counter. With 513 it leaves 4, and with 1537 it leaves 3. None of these stops requests an interrupt.
 
-One circuit explains the extra step. The divider is a binary counter, and the timer goes down when the highest bit of the divider changes from 1 to 0. Normally this happens every 1024 cycles, when the divider goes back to 0. This bit is 0 in the first half and 1 in the second half. If a stop clears the divider in the second half, the bit also changes from 1 to 0, and the counter takes a normal step. An implementation has to add the delays of section 9.2 to it.
+A possible explanation of the extra step is a binary divider, where the timer goes down when the highest bit of the divider changes from 1 to 0. Normally this happens every 1024 cycles, when the divider goes back to 0. This bit is 0 in the first half and 1 in the second half. If a stop clears the divider in the second half, the bit also changes from 1 to 0, and the counter takes a normal step. An implementation has to add the delays of section 9.2 to it.
 
 ![The first period and the stop of the timer](images/system-timer.svg)
 
@@ -561,6 +587,8 @@ The other areas of the hardware page do not belong to the picture. But a program
 | `$1403` | Bits 0–2: the requests. Bits 3–7: the buffer |
 
 The buffer changes with any write to this area, and with a read of the timer, the pad, `$1402` or `$1403`. The accesses to the video chips, to the memory and to `$1800–$1FFF` do not change it.
+
+The buffer takes the request of the timer one clock later than the instruction. If the request comes in the clock `z + 1` of a read of `$1403`, the program reads 0 in the bit 2, and the buffer has 1. The request at the end of a SAT transfer does not have this extra clock: a block transfer from `$1403` sees it in the same cycle as `LDA`.
 
 **Block transfers from this area.** If the source of a block transfer is between `$0800` and `$17FF`, the CPU copies zeros. The buffer, however, takes the real value of the register, as in a normal read. From the video chips and from `$1800–$1FFF`, a block transfer copies the same values as `LDA`.
 
@@ -704,7 +732,7 @@ Each value is the last z, at high speed, of a write that arrives in time.
 | RCR | Interrupt of this line, for the next row | 1224 | 1255 | 1268 |
 | CR, raster disable | Interrupt of this line, for the next row | 1228 | 1258 | 1270 |
 | CR, raster enable | Interrupt of this line, for the next row | 1232 | 1261 | 1272 |
-| DVSSR, DCR | Request of the SAT transfer in this blank | 140 | 154 | 215 |
+| DVSSR, high byte. DCR, bit 4 | Request of the SAT transfer in this blank | 140 | 154 | 215 |
 | CR, vertical blank enable | Interrupt of this frame | 164 | 172 | 227 |
 | MWR | Next frame | 164 | 172 | 227 |
 | DVSSR | Address of the SAT transfer of this blank | 170 | 176 | 229 |
@@ -723,7 +751,9 @@ The values are master clocks.
 | Raster interrupt | Sprite overflow interrupt | 309 | 285 | 325 |
 | Raster interrupt | Collision interrupt in the pixel 0 | 399 | 352 | 370 |
 | Raster interrupt of the row after the last one | Vertical blank interrupt | 299 | 277 | 320 |
-| Vertical blank interrupt | Interrupt of the end of the SAT transfer, in the VRAM modes 0 to 2 | 4161 | 3116 | 2054 |
+| Vertical blank interrupt | Request of the end of the SAT transfer, in the VRAM modes 0 to 2 | 4161 | 3116 | 2054 |
+
+The last row is the moment when `$1403` shows the request. In some cases the CPU can recognize it one clock later ([HuC6270, section 11.1](huc6270.md#111-the-end-of-the-sat-transfer)).
 
 ## 14. When two events meet
 
@@ -733,6 +763,7 @@ What happens if the CPU writes to a register in the same clock in which the chip
 2. **Reads of the status.** The read looks at the flags in the clock of [section 7.6](#76-the-end-of-an-access). It includes a request that comes in that same clock. Later requests stay for the next read. Two flags have an exception: the collision ([HuC6270, section 8.5](huc6270.md#85-collisions)) and the end of the SAT transfer ([section 11.1](huc6270.md#111-the-end-of-the-sat-transfer)).
 3. **Requests of the VRAM.** A slot accepts a request that arrives in its same clock.
 4. **A request is not taken back.** A write that disables an interrupt of the VDC does not remove a request that already exists. Only a read of the status does it.
+5. **The timer.** A new reload value must arrive before the clock of the request. An acknowledgment that acts in the clock of the request removes it, if there was no request before.
 
 ## 15. Unspecified behavior
 
@@ -742,9 +773,10 @@ A good reference also says what it does not define. The next points can change f
 |---|---|
 | Position of the CPU cycles in the line after power on | One of three |
 | Position of the timer after power on | One of three (section 9.2) |
-| An acknowledgment of the timer in the same clock as the request | Which one wins |
+| An acknowledgment of the timer in the clock where another period ends, with an old request still there | If the new request stays |
+| A stop of the timer at another speed than the start | The exact border between the two halves |
 | Counter of the timer before the first start | It must not be used |
-| Low speed, exact moments inside an access | The CPU waits in complete cycles. The exact clock in which a request arrives, or in which the VDC lets the CPU continue, is not defined |
+| Low speed, exact moments inside an access to the video chips | The CPU waits in complete cycles. The exact clock in which a request arrives, or in which the VDC lets the CPU continue, is not defined |
 | Code in the hardware page | The result of running instructions from the registers |
 | Absolute delay of the analog video output | The positions of the colors in relation to each other are defined |
 | Length of the horizontal and the vertical sync pulses | These chips use only the start of each one |
