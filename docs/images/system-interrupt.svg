@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="650" viewBox="0 0 900 650" font-family="Arial, Helvetica, sans-serif">
+<title>When the CPU decides</title><desc>High speed   ·   One CPU cycle lasts three master clocks. The request is enabled and stays active.</desc>
+<rect x="0" y="0" width="900.000" height="650" rx="0" fill="#ffffff" stroke="none"/>
+<rect x="0" y="0" width="900.000" height="5" rx="0" fill="#006f66" stroke="none"/>
+<text x="30" y="40" text-anchor="start" font-size="26" font-weight="700" fill="#122d43">When the CPU decides</text>
+<text x="870" y="40" text-anchor="end" font-size="17" font-weight="700" fill="#006f66">SYSTEM</text>
+<text x="30" y="70" text-anchor="start" font-size="17" font-weight="400" fill="#405a70">High speed   ·   One CPU cycle lasts three master clocks. The request is enabled and stays active.</text>
+<polyline points="30,90 870,90" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="30" y="120" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">STA without a wait</text>
+<text x="30" y="150" text-anchor="start" font-size="16" font-weight="700" fill="#405a70">Master clock</text>
+<polyline points="168.0,162 168.0,269" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="168.0" y="151.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">282</text>
+<polyline points="243.0,162 243.0,269" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="243.0" y="151.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">285</text>
+<polyline points="318.0,162 318.0,269" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="318.0" y="151.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">288</text>
+<polyline points="393.0,162 393.0,269" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="393.0" y="151.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">291</text>
+<polyline points="468.0,162 468.0,269" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="468.0" y="151.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">294</text>
+<polyline points="543.0,162 543.0,269" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="543.0" y="151.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">297</text>
+<polyline points="618.0,162 618.0,269" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="618.0" y="151.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">300</text>
+<polyline points="168.0,162 618.0,162" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="30" y="197" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">CPU cycle</text>
+<rect x="168.0" y="176.0" width="75.000" height="32" rx="0" fill="#e5f0ff" stroke="none"/>
+<polyline points="168.0,176.0 168.0,208.0" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="205.5" y="197.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">1</text>
+<rect x="243.0" y="176.0" width="75.000" height="32" rx="0" fill="#eff3f7" stroke="none"/>
+<polyline points="243.0,176.0 243.0,208.0" fill="none" stroke="#122d43" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="280.5" y="197.44" text-anchor="middle" font-size="16" font-weight="700" fill="#122d43">2</text>
+<rect x="318.0" y="176.0" width="75.000" height="32" rx="0" fill="#e5f0ff" stroke="none"/>
+<polyline points="318.0,176.0 318.0,208.0" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="355.5" y="197.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">3</text>
+<rect x="393.0" y="176.0" width="75.000" height="32" rx="0" fill="#eff3f7" stroke="none"/>
+<polyline points="393.0,176.0 393.0,208.0" fill="none" stroke="#122d43" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="430.5" y="197.44" text-anchor="middle" font-size="16" font-weight="700" fill="#122d43">4</text>
+<rect x="468.0" y="176.0" width="75.000" height="32" rx="0" fill="#e5f0ff" stroke="none"/>
+<polyline points="468.0,176.0 468.0,208.0" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="505.5" y="197.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">5</text>
+<rect x="543.0" y="176.0" width="75.000" height="32" rx="0" fill="#fff1cf" stroke="none"/>
+<polyline points="543.0,176.0 543.0,208.0" fill="none" stroke="#965306" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="580.5" y="197.44" text-anchor="middle" font-size="16" font-weight="700" fill="#965306">Extra</text>
+<polyline points="618.0,172 618.0,231" fill="none" stroke="#122d43" stroke-width="2" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="618.0" y="249" text-anchor="end" font-size="16" font-weight="700" fill="#122d43">z = 300</text>
+<polyline points="518.0,168 518.0,229" fill="none" stroke="#006f66" stroke-width="3" stroke-dasharray="none" stroke-linejoin="round"/>
+<circle cx="518.0" cy="229" r="5" fill="#006f66"/>
+<text x="508.0" y="234" text-anchor="end" font-size="16" font-weight="700" fill="#006f66">Decision at 296</text>
+<polyline points="543.0,258 543.0,279" fill="none" stroke="#ac3540" stroke-width="2" stroke-dasharray="none" stroke-linejoin="round"/>
+<circle cx="543.0" cy="258" r="5" fill="#ac3540"/>
+<text x="543.0" y="300.44" text-anchor="middle" font-size="16" font-weight="700" fill="#ac3540">Request at 297 is late</text>
+<text x="30" y="300" text-anchor="start" font-size="17" font-weight="700" fill="#122d43">300 − 3 − 1 = 296</text>
+<text x="30" y="353" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">ST1 with four wait cycles</text>
+<text x="30" y="383" text-anchor="start" font-size="16" font-weight="700" fill="#405a70">Master clock</text>
+<polyline points="168.0,395 168.0,502" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="168.0" y="384.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">402</text>
+<polyline points="243.0,395 243.0,502" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="243.0" y="384.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">405</text>
+<polyline points="318.0,395 318.0,502" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="318.0" y="384.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">408</text>
+<polyline points="393.0,395 393.0,502" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="393.0" y="384.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">411</text>
+<polyline points="468.0,395 468.0,502" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="468.0" y="384.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">414</text>
+<polyline points="543.0,395 543.0,502" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="543.0" y="384.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">417</text>
+<polyline points="618.0,395 618.0,502" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="618.0" y="384.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">420</text>
+<polyline points="693.0,395 693.0,502" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="693.0" y="384.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">423</text>
+<polyline points="768.0,395 768.0,502" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="768.0" y="384.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">426</text>
+<polyline points="843.0,395 843.0,502" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="843.0" y="384.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">429</text>
+<polyline points="168.0,395 843.0,395" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="30" y="430" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">CPU cycle</text>
+<rect x="168.0" y="409.0" width="75.000" height="32" rx="0" fill="#e5f0ff" stroke="none"/>
+<polyline points="168.0,409.0 168.0,441.0" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="205.5" y="430.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">1</text>
+<rect x="243.0" y="409.0" width="75.000" height="32" rx="0" fill="#eff3f7" stroke="none"/>
+<polyline points="243.0,409.0 243.0,441.0" fill="none" stroke="#122d43" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="280.5" y="430.44" text-anchor="middle" font-size="16" font-weight="700" fill="#122d43">2</text>
+<rect x="318.0" y="409.0" width="75.000" height="32" rx="0" fill="#e5f0ff" stroke="none"/>
+<polyline points="318.0,409.0 318.0,441.0" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="355.5" y="430.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">3</text>
+<rect x="393.0" y="409.0" width="75.000" height="32" rx="0" fill="#eff3f7" stroke="none"/>
+<polyline points="393.0,409.0 393.0,441.0" fill="none" stroke="#122d43" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="430.5" y="430.44" text-anchor="middle" font-size="16" font-weight="700" fill="#122d43">4</text>
+<rect x="468.0" y="409.0" width="75.000" height="32" rx="0" fill="#fff1cf" stroke="none"/>
+<polyline points="468.0,409.0 468.0,441.0" fill="none" stroke="#965306" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="505.5" y="430.44" text-anchor="middle" font-size="16" font-weight="700" fill="#965306">Extra</text>
+<rect x="543.0" y="409.0" width="75.000" height="32" rx="0" fill="#f0ebff" stroke="none"/>
+<polyline points="543.0,409.0 543.0,441.0" fill="none" stroke="#634397" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="580.5" y="430.44" text-anchor="middle" font-size="16" font-weight="700" fill="#634397">Wait</text>
+<rect x="618.0" y="409.0" width="75.000" height="32" rx="0" fill="#f0ebff" stroke="none"/>
+<polyline points="618.0,409.0 618.0,441.0" fill="none" stroke="#634397" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="655.5" y="430.44" text-anchor="middle" font-size="16" font-weight="700" fill="#634397">Wait</text>
+<rect x="693.0" y="409.0" width="75.000" height="32" rx="0" fill="#f0ebff" stroke="none"/>
+<polyline points="693.0,409.0 693.0,441.0" fill="none" stroke="#634397" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="730.5" y="430.44" text-anchor="middle" font-size="16" font-weight="700" fill="#634397">Wait</text>
+<rect x="768.0" y="409.0" width="75.000" height="32" rx="0" fill="#f0ebff" stroke="none"/>
+<polyline points="768.0,409.0 768.0,441.0" fill="none" stroke="#634397" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="805.5" y="430.44" text-anchor="middle" font-size="16" font-weight="700" fill="#634397">Wait</text>
+<polyline points="843.0,405 843.0,464" fill="none" stroke="#122d43" stroke-width="2" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="843.0" y="482" text-anchor="end" font-size="16" font-weight="700" fill="#122d43">z = 429</text>
+<polyline points="443.0,401 443.0,462" fill="none" stroke="#006f66" stroke-width="3" stroke-dasharray="none" stroke-linejoin="round"/>
+<circle cx="443.0" cy="462" r="5" fill="#006f66"/>
+<text x="433.0" y="467" text-anchor="end" font-size="16" font-weight="700" fill="#006f66">Decision at 413</text>
+<polyline points="618.0,491 618.0,512" fill="none" stroke="#ac3540" stroke-width="2" stroke-dasharray="none" stroke-linejoin="round"/>
+<circle cx="618.0" cy="491" r="5" fill="#ac3540"/>
+<text x="618.0" y="533.44" text-anchor="middle" font-size="16" font-weight="700" fill="#ac3540">Request at 420 is late</text>
+<text x="30" y="533" text-anchor="start" font-size="17" font-weight="700" fill="#122d43">417 − 3 − 1 = 413</text>
+<rect x="30" y="555" width="840.000" height="66" rx="5" fill="#dcf5ee" stroke="none"/>
+<rect x="30" y="555" width="4.000" height="66" rx="0" fill="#006f66" stroke="none"/>
+<text x="46" y="581" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">A request at the decision clock is in time. The CPU finishes the instruction before it enters the handler.</text>
+<text x="46" y="604" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">A wait moves the end of the access. The decision stays one clock before the extra cycle.</text>
+</svg>

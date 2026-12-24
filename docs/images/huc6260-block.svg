@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="475" viewBox="0 0 900 475" font-family="Arial, Helvetica, sans-serif">
+<title>Color encoder</title><desc>The timing path drives the display system. The color path converts each 9-bit index.</desc>
+<rect x="0" y="0" width="900.000" height="475" rx="0" fill="#ffffff" stroke="none"/>
+<rect x="0" y="0" width="900.000" height="5" rx="0" fill="#006f66" stroke="none"/>
+<text x="30" y="40" text-anchor="start" font-size="26" font-weight="700" fill="#122d43">Color encoder</text>
+<text x="870" y="40" text-anchor="end" font-size="17" font-weight="700" fill="#006f66">HuC6260</text>
+<text x="30" y="70" text-anchor="start" font-size="17" font-weight="400" fill="#405a70">The timing path drives the display system. The color path converts each 9-bit index.</text>
+<polyline points="30,90 870,90" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<rect x="30" y="131" width="222.000" height="79" rx="7" fill="#eff3f7" stroke="#122d43"/>
+<text x="141.0" y="164.62" text-anchor="middle" font-size="18" font-weight="700" fill="#122d43">Master clock</text>
+<text x="141.0" y="188.94" text-anchor="middle" font-size="16" font-weight="400" fill="#122d43">Control register</text>
+<rect x="339" y="131" width="222.000" height="79" rx="7" fill="#dcf5ee" stroke="#006f66"/>
+<text x="450.0" y="164.62" text-anchor="middle" font-size="18" font-weight="700" fill="#006f66">Dot counter</text>
+<text x="450.0" y="188.94" text-anchor="middle" font-size="16" font-weight="400" fill="#122d43">Clock selection</text>
+<rect x="648" y="131" width="222.000" height="79" rx="7" fill="#dcf5ee" stroke="#006f66"/>
+<text x="759.0" y="164.62" text-anchor="middle" font-size="18" font-weight="700" fill="#006f66">Line and frame counts</text>
+<text x="759.0" y="188.94" text-anchor="middle" font-size="16" font-weight="400" fill="#122d43">Sync generation</text>
+<polyline points="252,171 339,171" fill="none" stroke="#006f66" stroke-width="2.2" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="329,176 339,171 329,166" fill="#006f66" stroke="#006f66" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="141,131 141,110 759,110 759,131" fill="none" stroke="#006f66" stroke-width="2.2" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="754,121 759,131 764,121" fill="#006f66" stroke="#006f66" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<rect x="30" y="302" width="222.000" height="79" rx="7" fill="#e5f0ff" stroke="#1857a0"/>
+<text x="141.0" y="335.62" text-anchor="middle" font-size="18" font-weight="700" fill="#1857a0">Palette address</text>
+<text x="141.0" y="359.94" text-anchor="middle" font-size="16" font-weight="400" fill="#122d43">Index or CPU</text>
+<rect x="339" y="302" width="222.000" height="79" rx="7" fill="#fff1cf" stroke="#965306"/>
+<text x="450.0" y="335.62" text-anchor="middle" font-size="18" font-weight="700" fill="#965306">Palette RAM</text>
+<text x="450.0" y="359.94" text-anchor="middle" font-size="16" font-weight="400" fill="#122d43">512 × 9 bits</text>
+<rect x="648" y="302" width="222.000" height="79" rx="7" fill="#dcf5ee" stroke="#006f66"/>
+<text x="759.0" y="335.62" text-anchor="middle" font-size="18" font-weight="700" fill="#006f66">Color output</text>
+<text x="759.0" y="359.94" text-anchor="middle" font-size="16" font-weight="400" fill="#122d43">Hold and encode</text>
+<polyline points="252,342 339,342" fill="none" stroke="#965306" stroke-width="2.2" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="329,347 339,342 329,337" fill="#965306" stroke="#965306" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="561,342 648,342" fill="none" stroke="#965306" stroke-width="2.2" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="638,347 648,342 638,337" fill="#965306" stroke="#965306" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="450,210 450,302" fill="none" stroke="#006f66" stroke-width="2.2" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="445,292 450,302 455,292" fill="#006f66" stroke="#006f66" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="383" y="256.44" text-anchor="middle" font-size="16" font-weight="700" fill="#006f66">Dot timing</text>
+<polyline points="759,210 759,302" fill="none" stroke="#006f66" stroke-width="2.2" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="754,292 759,302 764,292" fill="#006f66" stroke="#006f66" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="810" y="256.44" text-anchor="middle" font-size="16" font-weight="700" fill="#006f66">Sync</text>
+<polyline points="141,252 141,302" fill="none" stroke="#1857a0" stroke-width="2.2" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="136,292 141,302 146,292" fill="#1857a0" stroke="#1857a0" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="141" y="241.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">Pixel index</text>
+<polyline points="141,427 141,381" fill="none" stroke="#965306" stroke-width="2.2" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="146,391 141,381 136,391" fill="#965306" stroke="#965306" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="450,427 450,381" fill="none" stroke="#965306" stroke-width="2.2" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="455,391 450,381 445,391" fill="#965306" stroke="#965306" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="445,417 450,427 455,417" fill="#965306" stroke="#965306" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="141,427 450,427" fill="none" stroke="#965306" stroke-width="2" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="293,427 293,437" fill="none" stroke="#965306" stroke-width="2" stroke-dasharray="none" stroke-linejoin="round"/>
+<circle cx="293" cy="427" r="4" fill="#965306"/>
+<text x="298" y="454.44" text-anchor="middle" font-size="16" font-weight="700" fill="#965306">CPU address and data access</text>
+<polyline points="759,381 759,425" fill="none" stroke="#006f66" stroke-width="2.2" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="754,415 759,425 764,415" fill="#006f66" stroke="#006f66" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="759" y="452.44" text-anchor="middle" font-size="16" font-weight="700" fill="#006f66">Video</text>
+</svg>

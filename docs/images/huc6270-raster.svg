@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="589" viewBox="0 0 900 589" font-family="Arial, Helvetica, sans-serif">
+<title>Raster comparison at a sync cut</title><desc>D = 4   ·   Horizontal sync cuts an active HDW. Dot S starts HDS and arms the old row’s raster event.</desc>
+<rect x="0" y="0" width="900.000" height="589" rx="0" fill="#ffffff" stroke="none"/>
+<rect x="0" y="0" width="900.000" height="5" rx="0" fill="#006f66" stroke="none"/>
+<text x="30" y="40" text-anchor="start" font-size="26" font-weight="700" fill="#122d43">Raster comparison at a sync cut</text>
+<text x="870" y="40" text-anchor="end" font-size="17" font-weight="700" fill="#006f66">HuC6270</text>
+<text x="30" y="70" text-anchor="start" font-size="17" font-weight="400" fill="#405a70">D = 4   ·   Horizontal sync cuts an active HDW. Dot S starts HDS and arms the old row’s raster event.</text>
+<polyline points="30,90 870,90" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="172.0,156 172.0,411" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polyline points="206.0,156 206.0,411" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polyline points="240.0,156 240.0,411" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polyline points="274.0,156 274.0,411" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polyline points="308.0,156 308.0,411" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polyline points="342.0,156 342.0,411" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polyline points="376.0,156 376.0,411" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polyline points="410.0,156 410.0,411" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polyline points="444.0,156 444.0,411" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polyline points="478.0,156 478.0,411" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polyline points="512.0,156 512.0,411" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polyline points="546.0,156 546.0,411" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polyline points="580.0,156 580.0,411" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polyline points="614.0,156 614.0,411" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polyline points="648.0,156 648.0,411" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polyline points="682.0,156 682.0,411" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polyline points="716.0,156 716.0,411" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polyline points="750.0,156 750.0,411" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polyline points="784.0,156 784.0,411" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polyline points="818.0,156 818.0,411" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polyline points="852.0,156 852.0,411" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polyline points="172.0,156 852.0,156" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="30" y="117" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">Dot after S</text>
+<text x="30" y="144" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">Clock K</text>
+<text x="172.0" y="117.1" text-anchor="middle" font-size="15" font-weight="700" fill="#122d43">0</text>
+<text x="172.0" y="145.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">42</text>
+<text x="206.0" y="117.1" text-anchor="middle" font-size="15" font-weight="700" fill="#122d43">1</text>
+<text x="206.0" y="145.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">46</text>
+<text x="240.0" y="117.1" text-anchor="middle" font-size="15" font-weight="700" fill="#122d43">2</text>
+<text x="240.0" y="145.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">50</text>
+<text x="274.0" y="117.1" text-anchor="middle" font-size="15" font-weight="700" fill="#122d43">3</text>
+<text x="274.0" y="145.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">54</text>
+<text x="308.0" y="117.1" text-anchor="middle" font-size="15" font-weight="700" fill="#122d43">4</text>
+<text x="308.0" y="145.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">58</text>
+<text x="342.0" y="117.1" text-anchor="middle" font-size="15" font-weight="700" fill="#122d43">5</text>
+<text x="342.0" y="145.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">62</text>
+<text x="376.0" y="117.1" text-anchor="middle" font-size="15" font-weight="700" fill="#122d43">6</text>
+<text x="376.0" y="145.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">66</text>
+<text x="410.0" y="117.1" text-anchor="middle" font-size="15" font-weight="700" fill="#122d43">7</text>
+<text x="410.0" y="145.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">70</text>
+<text x="444.0" y="117.1" text-anchor="middle" font-size="15" font-weight="700" fill="#122d43">8</text>
+<text x="444.0" y="145.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">74</text>
+<text x="478.0" y="117.1" text-anchor="middle" font-size="15" font-weight="700" fill="#122d43">9</text>
+<text x="478.0" y="145.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">78</text>
+<text x="512.0" y="117.1" text-anchor="middle" font-size="15" font-weight="700" fill="#122d43">10</text>
+<text x="512.0" y="145.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">82</text>
+<text x="546.0" y="117.1" text-anchor="middle" font-size="15" font-weight="700" fill="#122d43">11</text>
+<text x="546.0" y="145.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">86</text>
+<text x="580.0" y="117.1" text-anchor="middle" font-size="15" font-weight="700" fill="#122d43">12</text>
+<text x="580.0" y="145.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">90</text>
+<text x="614.0" y="117.1" text-anchor="middle" font-size="15" font-weight="700" fill="#122d43">13</text>
+<text x="614.0" y="145.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">94</text>
+<text x="648.0" y="117.1" text-anchor="middle" font-size="15" font-weight="700" fill="#122d43">14</text>
+<text x="648.0" y="145.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">98</text>
+<text x="682.0" y="117.1" text-anchor="middle" font-size="15" font-weight="700" fill="#122d43">15</text>
+<text x="682.0" y="145.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">102</text>
+<text x="716.0" y="117.1" text-anchor="middle" font-size="15" font-weight="700" fill="#122d43">16</text>
+<text x="716.0" y="145.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">106</text>
+<text x="750.0" y="117.1" text-anchor="middle" font-size="15" font-weight="700" fill="#122d43">17</text>
+<text x="750.0" y="145.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">110</text>
+<text x="784.0" y="117.1" text-anchor="middle" font-size="15" font-weight="700" fill="#122d43">18</text>
+<text x="784.0" y="145.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">114</text>
+<text x="818.0" y="117.1" text-anchor="middle" font-size="15" font-weight="700" fill="#122d43">19</text>
+<text x="818.0" y="145.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">118</text>
+<text x="852.0" y="117.1" text-anchor="middle" font-size="15" font-weight="700" fill="#122d43">20</text>
+<text x="852.0" y="145.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">122</text>
+<text x="30" y="197" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">HDS = 0</text>
+<rect x="172.0" y="176.0" width="272.000" height="32" rx="0" fill="#fff1cf" stroke="none"/>
+<polyline points="172.0,176.0 172.0,208.0" fill="none" stroke="#965306" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="308.0" y="197.44" text-anchor="middle" font-size="16" font-weight="700" fill="#965306">HDS</text>
+<rect x="444.0" y="176.0" width="408.000" height="32" rx="0" fill="#e5f0ff" stroke="none"/>
+<polyline points="444.0,176.0 444.0,208.0" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="648.0" y="197.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">Next HDW</text>
+<text x="30" y="246" text-anchor="start" font-size="16" font-weight="700" fill="#405a70">Old row</text>
+<rect x="172.0" y="225.0" width="272.000" height="32" rx="0" fill="#dcf5ee" stroke="none"/>
+<polyline points="172.0,225.0 172.0,257.0" fill="none" stroke="#006f66" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="308.0" y="246.44" text-anchor="middle" font-size="16" font-weight="700" fill="#006f66">Armed</text>
+<rect x="444.0" y="225.0" width="408.000" height="32" rx="0" fill="#ffe6e6" stroke="none"/>
+<polyline points="444.0,225.0 444.0,257.0" fill="none" stroke="#ac3540" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="648.0" y="246.44" text-anchor="middle" font-size="16" font-weight="700" fill="#ac3540">Canceled before comparison</text>
+<polyline points="444.0,169 444.0,226" fill="none" stroke="#1857a0" stroke-width="2" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="30" y="329" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">HDS = 1</text>
+<rect x="172.0" y="308.0" width="544.000" height="32" rx="0" fill="#fff1cf" stroke="none"/>
+<polyline points="172.0,308.0 172.0,340.0" fill="none" stroke="#965306" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="444.0" y="329.44" text-anchor="middle" font-size="16" font-weight="700" fill="#965306">HDS</text>
+<rect x="716.0" y="308.0" width="136.000" height="32" rx="0" fill="#e5f0ff" stroke="none"/>
+<polyline points="716.0,308.0 716.0,340.0" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="784.0" y="329.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">Next HDW</text>
+<text x="30" y="378" text-anchor="start" font-size="16" font-weight="700" fill="#405a70">Old row</text>
+<rect x="172.0" y="357.0" width="544.000" height="32" rx="0" fill="#dcf5ee" stroke="none"/>
+<polyline points="172.0,357.0 172.0,389.0" fill="none" stroke="#006f66" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="444.0" y="378.44" text-anchor="middle" font-size="16" font-weight="700" fill="#006f66">Armed</text>
+<polyline points="716.0,373 750.0,373" fill="none" stroke="#634397" stroke-width="3" stroke-dasharray="none" stroke-linejoin="round"/>
+<circle cx="716.0" cy="373" r="5" fill="#634397"/>
+<circle cx="750.0" cy="373" r="5" fill="#ac3540"/>
+<polyline points="716.0,301 716.0,358" fill="none" stroke="#1857a0" stroke-width="2" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="174" y="442" text-anchor="start" font-size="16" font-weight="700" fill="#634397">Compare at K(S + 16) = 106</text>
+<text x="559" y="442" text-anchor="start" font-size="16" font-weight="700" fill="#ac3540">Interrupt at K(S + 17) = 110</text>
+<rect x="30" y="470" width="840.000" height="89" rx="5" fill="#dcf5ee" stroke="none"/>
+<rect x="30" y="470" width="4.000" height="89" rx="0" fill="#006f66" stroke="none"/>
+<text x="46" y="496" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">HDW cancels a pending raster event only if it begins before the comparison.</text>
+<text x="46" y="519" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">With HDS = 1, the next HDW begins on the comparison edge. The old row still counts.</text>
+<text x="46" y="542" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">The interrupt requires a matching RCR and an enabled request.</text>
+</svg>

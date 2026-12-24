@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="642" viewBox="0 0 900 642" font-family="Arial, Helvetica, sans-serif">
+<title>SAT transfer followed by a VRAM transfer</title><desc>D = 4   ·   The VRAM transfer is pending when the first line of vertical blank starts.</desc>
+<rect x="0" y="0" width="900.000" height="642" rx="0" fill="#ffffff" stroke="none"/>
+<rect x="0" y="0" width="900.000" height="5" rx="0" fill="#006f66" stroke="none"/>
+<text x="30" y="40" text-anchor="start" font-size="26" font-weight="700" fill="#122d43">SAT transfer followed by a VRAM transfer</text>
+<text x="870" y="40" text-anchor="end" font-size="17" font-weight="700" fill="#006f66">HuC6270</text>
+<text x="30" y="70" text-anchor="start" font-size="17" font-weight="400" fill="#405a70">D = 4   ·   The VRAM transfer is pending when the first line of vertical blank starts.</text>
+<polyline points="30,90 870,90" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="30" y="118" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">4 dots per word     /     Blank line +3     /     Master clocks</text>
+<polyline points="163.0,157 163.0,264" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polyline points="206.312,157 206.312,264" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polyline points="249.625,157 249.625,264" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="249.625" y="146.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">198</text>
+<polyline points="292.938,157 292.938,264" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polyline points="336.25,157 336.25,264" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polyline points="379.562,157 379.562,264" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polyline points="422.875,157 422.875,264" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polyline points="466.188,157 466.188,264" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polyline points="509.5,157 509.5,264" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polyline points="552.812,157 552.812,264" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polyline points="596.125,157 596.125,264" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="596.125" y="146.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">230</text>
+<polyline points="639.438,157 639.438,264" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polyline points="682.75,157 682.75,264" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polyline points="726.062,157 726.062,264" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polyline points="769.375,157 769.375,264" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polyline points="812.688,157 812.688,264" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polyline points="856.0,157 856.0,264" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="856.0" y="146.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">254</text>
+<polyline points="163.0,157 856.0,157" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="30" y="187" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">SAT transfer</text>
+<rect x="163.0" y="166.0" width="86.625" height="32" rx="0" fill="#e5f0ff" stroke="none"/>
+<polyline points="163.0,166.0 163.0,198.0" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="206.3125" y="187.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">…</text>
+<rect x="249.625" y="167.0" width="346.500" height="30" rx="0" fill="#1857a0" stroke="none"/>
+<polyline points="249.625,167.0 249.625,197.0" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="422.875" y="187.44" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">Last word to K(m)</text>
+<text x="30" y="229" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">VRAM transfer</text>
+<rect x="163.0" y="208.0" width="433.125" height="32" rx="0" fill="#eff3f7" stroke="none"/>
+<polyline points="163.0,208.0 163.0,240.0" fill="none" stroke="#122d43" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="379.5625" y="229.44" text-anchor="middle" font-size="16" font-weight="700" fill="#122d43">Pending</text>
+<rect x="596.125" y="209.0" width="259.875" height="30" rx="0" fill="#006f66" stroke="none"/>
+<polyline points="596.125,209.0 596.125,239.0" fill="none" stroke="#006f66" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="726.0625" y="229.44" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">Active</text>
+<polyline points="596.125,162 596.125,254" fill="none" stroke="#ac3540" stroke-width="2" stroke-dasharray="none" stroke-linejoin="round"/>
+<circle cx="596.125" cy="254" r="5" fill="#ac3540"/>
+<text x="605.125" y="259" text-anchor="start" font-size="16" font-weight="700" fill="#ac3540">Interrupt 230</text>
+<text x="30" y="289" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">8 dots per word     /     Blank line +6     /     Master clocks</text>
+<polyline points="163.0,328 163.0,435" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polyline points="194.5,328 194.5,435" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polyline points="226.0,328 226.0,435" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="226.0" y="317.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">238</text>
+<polyline points="257.5,328 257.5,435" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polyline points="289.0,328 289.0,435" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polyline points="320.5,328 320.5,435" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polyline points="352.0,328 352.0,435" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polyline points="383.5,328 383.5,435" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polyline points="415.0,328 415.0,435" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polyline points="446.5,328 446.5,435" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polyline points="478.0,328 478.0,435" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polyline points="509.5,328 509.5,435" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polyline points="541.0,328 541.0,435" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polyline points="572.5,328 572.5,435" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polyline points="604.0,328 604.0,435" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polyline points="635.5,328 635.5,435" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polyline points="667.0,328 667.0,435" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="667.0" y="317.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">294</text>
+<polyline points="698.5,328 698.5,435" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polyline points="730.0,328 730.0,435" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="730.0" y="317.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">302</text>
+<polyline points="761.5,328 761.5,435" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polyline points="793.0,328 793.0,435" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polyline points="824.5,328 824.5,435" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<polyline points="856.0,328 856.0,435" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="856.0" y="317.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">318</text>
+<polyline points="163.0,328 856.0,328" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="30" y="358" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">SAT transfer</text>
+<rect x="163.0" y="337.0" width="63.000" height="32" rx="0" fill="#e5f0ff" stroke="none"/>
+<polyline points="163.0,337.0 163.0,369.0" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="194.5" y="358.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">…</text>
+<rect x="226.0" y="338.0" width="441.000" height="30" rx="0" fill="#1857a0" stroke="none"/>
+<polyline points="226.0,338.0 226.0,368.0" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="446.5" y="358.44" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">Last word to K(m)</text>
+<text x="30" y="400" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">VRAM transfer</text>
+<rect x="163.0" y="379.0" width="567.000" height="32" rx="0" fill="#eff3f7" stroke="none"/>
+<polyline points="163.0,379.0 163.0,411.0" fill="none" stroke="#122d43" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="446.5" y="400.44" text-anchor="middle" font-size="16" font-weight="700" fill="#122d43">Pending</text>
+<rect x="730.0" y="380.0" width="126.000" height="30" rx="0" fill="#006f66" stroke="none"/>
+<polyline points="730.0,380.0 730.0,410.0" fill="none" stroke="#006f66" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="793.0" y="400.44" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">Active</text>
+<polyline points="667.0,333 667.0,425" fill="none" stroke="#ac3540" stroke-width="2" stroke-dasharray="none" stroke-linejoin="round"/>
+<circle cx="667.0" cy="425" r="5" fill="#ac3540"/>
+<text x="676.0" y="430" text-anchor="start" font-size="16" font-weight="700" fill="#ac3540">Interrupt 294</text>
+<rect x="30" y="450.5" width="840.000" height="31" rx="3" fill="#122d43" stroke="none"/>
+<text x="43" y="471" text-anchor="start" font-size="16" font-weight="700" fill="#ffffff">Dots per word</text>
+<text x="202" y="471" text-anchor="start" font-size="16" font-weight="700" fill="#ffffff">First K(f)</text>
+<text x="378" y="471" text-anchor="start" font-size="16" font-weight="700" fill="#ffffff">K(m)</text>
+<text x="550" y="471" text-anchor="start" font-size="16" font-weight="700" fill="#ffffff">VRAM start K(n)</text>
+<text x="722" y="471" text-anchor="start" font-size="16" font-weight="700" fill="#ffffff">SAT interrupt</text>
+<text x="43" y="502" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">T = 4</text>
+<text x="202" y="502" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">150</text>
+<text x="378" y="502" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">+3   /   230</text>
+<text x="550" y="502" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">+3   /   230</text>
+<text x="722" y="502" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">+3   /   230</text>
+<rect x="30" y="512.5" width="840.000" height="31" rx="3" fill="#eff3f7" stroke="none"/>
+<text x="43" y="533" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">T = 8</text>
+<text x="202" y="533" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">142</text>
+<text x="378" y="533" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">+6   /   294</text>
+<text x="550" y="533" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">+6   /   302</text>
+<text x="722" y="533" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">+6   /   294</text>
+<rect x="30" y="563" width="840.000" height="43" rx="5" fill="#dcf5ee" stroke="none"/>
+<rect x="30" y="563" width="4.000" height="43" rx="0" fill="#006f66" stroke="none"/>
+<text x="46" y="589" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">K(n) is the first word edge from K(m) onwards. The word position for CPU access is K(n) − 3.</text>
+</svg>

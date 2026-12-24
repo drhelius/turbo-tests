@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="806" viewBox="0 0 900 806" font-family="Arial, Helvetica, sans-serif">
+<title>Vertical geometry</title><desc>VSR $1702   ·   VDR $00DF   ·   VCR $000C   ·   A frame has 263 lines.</desc>
+<rect x="0.00" y="0.00" width="900.00" height="806.00" rx="0" fill="#ffffff" stroke="none"/>
+<rect x="0.00" y="0.00" width="900.00" height="5.00" rx="0" fill="#006f66" stroke="none"/>
+<text x="30.00" y="40.00" text-anchor="start" font-size="26" font-weight="700" fill="#122d43">Vertical geometry</text>
+<text x="870.00" y="40.00" text-anchor="end" font-size="17" font-weight="700" fill="#006f66">HuC6270</text>
+<text x="30.00" y="70.00" text-anchor="start" font-size="17" font-weight="400" fill="#405a70">VSR $1702   ·   VDR $00DF   ·   VCR $000C   ·   A frame has 263 lines.</text>
+<polyline points="30.00,90.00 870.00,90.00" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="30.00" y="114.00" text-anchor="start" font-size="15" font-weight="700" fill="#405a70">Line</text>
+<rect x="100.00" y="122.00" width="120.00" height="35.95" rx="0" fill="#965306" stroke="none"/>
+<text x="160.00" y="144.98" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">VDS</text>
+<rect x="100.00" y="157.95" width="120.00" height="335.57" rx="0" fill="#1857a0" stroke="none"/>
+<text x="160.00" y="330.74" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">VDW</text>
+<rect x="100.00" y="493.53" width="120.00" height="17.98" rx="0" fill="#634397" stroke="none"/>
+<text x="160.00" y="507.52" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">VCR</text>
+<rect x="100.00" y="511.51" width="120.00" height="4.49" rx="0" fill="#ac3540" stroke="none"/>
+<text x="160.00" y="351.74" text-anchor="middle" font-size="14" font-weight="400" fill="#ffffff">224 lines</text>
+<text x="82.00" y="127.00" text-anchor="end" font-size="14" font-weight="700" fill="#405a70">0</text>
+<polyline points="88.00,122.00 98.00,122.00" fill="none" stroke="#405a70" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="82.00" y="162.95" text-anchor="end" font-size="14" font-weight="700" fill="#405a70">24</text>
+<polyline points="88.00,157.95 98.00,157.95" fill="none" stroke="#405a70" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="82.00" y="494.53" text-anchor="end" font-size="14" font-weight="700" fill="#405a70">248</text>
+<polyline points="88.00,493.53 98.00,493.53" fill="none" stroke="#405a70" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="82.00" y="518.51" text-anchor="end" font-size="14" font-weight="700" fill="#405a70">260</text>
+<polyline points="88.00,511.51 98.00,511.51" fill="none" stroke="#405a70" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<rect x="300.00" y="122.00" width="560.00" height="394.00" rx="0" fill="#eff3f7" stroke="#c5d3df"/>
+<rect x="360.00" y="159.45" width="440.00" height="335.57" rx="0" fill="#dcf5ee" stroke="#006f66"/>
+<polyline points="220.00,157.95 860.00,157.95" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="4 4" stroke-linejoin="round"/>
+<polyline points="220.00,493.53 860.00,493.53" fill="none" stroke="#634397" stroke-width="1.5" stroke-dasharray="4 4" stroke-linejoin="round"/>
+<text x="580.00" y="317.74" text-anchor="middle" font-size="28" font-weight="700" fill="#006f66">224 rows</text>
+<text x="580.00" y="345.74" text-anchor="middle" font-size="18" font-weight="700" fill="#122d43">Lines 25 to 248</text>
+<text x="580.00" y="371.74" text-anchor="middle" font-size="16" font-weight="400" fill="#405a70">The row r is in the line r + 25</text>
+<text x="580.00" y="144.00" text-anchor="middle" font-size="14" font-weight="400" fill="#405a70">Top border</text>
+<polyline points="220.00,511.51 860.00,511.51" fill="none" stroke="#ac3540" stroke-width="2" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="260.00,540.00 260.00,514.51" fill="none" stroke="#ac3540" stroke-width="2" stroke-dasharray="none" stroke-linejoin="round"/>
+<polygon points="255.00,522.51 260.00,514.51 265.00,522.51" fill="#ac3540"/>
+<text x="272.00" y="540.00" text-anchor="start" font-size="15" font-weight="700" fill="#ac3540">Line 260   ·   sync in the clock 0, VSW in K(L)</text>
+<rect x="30.00" y="562.00" width="840.00" height="32.00" rx="2" fill="#122d43" stroke="none"/>
+<text x="46.00" y="583.00" text-anchor="start" font-size="15" font-weight="700" fill="#ffffff">Field</text>
+<text x="140.00" y="583.00" text-anchor="start" font-size="15" font-weight="700" fill="#ffffff">Register bits</text>
+<text x="310.00" y="583.00" text-anchor="start" font-size="15" font-weight="700" fill="#ffffff">Value</text>
+<text x="400.00" y="583.00" text-anchor="start" font-size="15" font-weight="700" fill="#ffffff">Length = value + 1</text>
+<text x="610.00" y="583.00" text-anchor="start" font-size="15" font-weight="700" fill="#ffffff">Lines</text>
+<text x="46.00" y="614.00" text-anchor="start" font-size="15" font-weight="700" fill="#ac3540">VSW</text>
+<text x="140.00" y="614.00" text-anchor="start" font-size="15" font-weight="400" fill="#122d43">VSR bits 0–4</text>
+<text x="310.00" y="614.00" text-anchor="start" font-size="15" font-weight="400" fill="#122d43">$02</text>
+<text x="400.00" y="614.00" text-anchor="start" font-size="15" font-weight="400" fill="#122d43">3 lines</text>
+<text x="610.00" y="614.00" text-anchor="start" font-size="15" font-weight="400" fill="#122d43">260 to 262</text>
+<rect x="30.00" y="624.00" width="840.00" height="30.00" rx="0" fill="#eff3f7" stroke="none"/>
+<text x="46.00" y="644.00" text-anchor="start" font-size="15" font-weight="700" fill="#965306">VDS</text>
+<text x="140.00" y="644.00" text-anchor="start" font-size="15" font-weight="400" fill="#122d43">VSR bits 8–15</text>
+<text x="310.00" y="644.00" text-anchor="start" font-size="15" font-weight="400" fill="#122d43">$17</text>
+<text x="400.00" y="644.00" text-anchor="start" font-size="15" font-weight="400" fill="#122d43">24 lines</text>
+<text x="610.00" y="644.00" text-anchor="start" font-size="15" font-weight="400" fill="#122d43">0 to 23</text>
+<text x="46.00" y="674.00" text-anchor="start" font-size="15" font-weight="700" fill="#1857a0">VDW</text>
+<text x="140.00" y="674.00" text-anchor="start" font-size="15" font-weight="400" fill="#122d43">VDR bits 0–8</text>
+<text x="310.00" y="674.00" text-anchor="start" font-size="15" font-weight="400" fill="#122d43">$DF</text>
+<text x="400.00" y="674.00" text-anchor="start" font-size="15" font-weight="400" fill="#122d43">224 lines</text>
+<text x="610.00" y="674.00" text-anchor="start" font-size="15" font-weight="400" fill="#122d43">24 to 247</text>
+<rect x="30.00" y="684.00" width="840.00" height="30.00" rx="0" fill="#eff3f7" stroke="none"/>
+<text x="46.00" y="704.00" text-anchor="start" font-size="15" font-weight="700" fill="#634397">VCR</text>
+<text x="140.00" y="704.00" text-anchor="start" font-size="15" font-weight="400" fill="#122d43">VCR bits 0–7</text>
+<text x="310.00" y="704.00" text-anchor="start" font-size="15" font-weight="400" fill="#122d43">$0C</text>
+<text x="400.00" y="704.00" text-anchor="start" font-size="15" font-weight="400" fill="#122d43">13 lines, cut by the sync</text>
+<text x="610.00" y="704.00" text-anchor="start" font-size="15" font-weight="400" fill="#122d43">248 to 259</text>
+<rect x="30.00" y="730.00" width="840.00" height="62.00" rx="3" fill="#dcf5ee" stroke="none"/>
+<rect x="30.00" y="730.00" width="4.00" height="62.00" rx="0" fill="#006f66" stroke="none"/>
+<text x="46.00" y="755.00" text-anchor="start" font-size="15" font-weight="400" fill="#122d43">VSW starts after each vertical sync. A larger VDS moves the picture down.</text>
+<text x="46.00" y="777.00" text-anchor="start" font-size="15" font-weight="400" fill="#122d43">The rows are one line later than the part VDW.</text>
+</svg>

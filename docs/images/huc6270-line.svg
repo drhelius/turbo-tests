@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="693" viewBox="0 0 900 693" font-family="Arial, Helvetica, sans-serif">
+<title>One display line</title><desc>256 pixels   ·   D = 4   ·   HSR $0202   ·   HDR $031F   ·   Master clocks from horizontal sync</desc>
+<rect x="0" y="0" width="900.000" height="693" rx="0" fill="#ffffff" stroke="none"/>
+<rect x="0" y="0" width="900.000" height="5" rx="0" fill="#006f66" stroke="none"/>
+<text x="30" y="40" text-anchor="start" font-size="26" font-weight="700" fill="#122d43">One display line</text>
+<text x="870" y="40" text-anchor="end" font-size="17" font-weight="700" fill="#006f66">HuC6270</text>
+<text x="30" y="70" text-anchor="start" font-size="17" font-weight="400" fill="#405a70">256 pixels   ·   D = 4   ·   HSR $0202   ·   HDR $031F   ·   Master clocks from horizontal sync</text>
+<polyline points="30,90 870,90" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="146.0,139 146.0,328" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="146.0" y="128.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">0</text>
+<polyline points="217.477,139 217.477,328" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="217.477" y="128.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">138</text>
+<polyline points="282.738,139 282.738,328" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="282.738" y="128.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">264</text>
+<polyline points="411.19,139 411.19,328" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="411.19" y="128.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">512</text>
+<polyline points="543.785,139 543.785,328" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="543.785" y="128.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">768</text>
+<polyline points="676.379,139 676.379,328" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="676.379" y="128.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">1024</text>
+<polyline points="747.856,139 747.856,328" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="747.856" y="128.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">1162</text>
+<polyline points="853.0,139 853.0,328" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="853.0" y="128.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">1365</text>
+<polyline points="146.0,139 853.0,139" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="30" y="127" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">Clock</text>
+<text x="30" y="175" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">Counter</text>
+<text x="30" y="222" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">VRAM</text>
+<text x="30" y="268" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">VDC index</text>
+<text x="30" y="314" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">Color</text>
+<rect x="146.0" y="154.0" width="21.754" height="32" rx="0" fill="#eff3f7" stroke="none"/>
+<polyline points="146.0,154.0 146.0,186.0" fill="none" stroke="#122d43" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<rect x="167.754" y="154.0" width="49.723" height="32" rx="0" fill="#fff1cf" stroke="none"/>
+<polyline points="167.754,154.0 167.754,186.0" fill="none" stroke="#965306" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="192.6155" y="175.44" text-anchor="middle" font-size="16" font-weight="700" fill="#965306">HDS</text>
+<rect x="217.477" y="154.0" width="530.379" height="32" rx="0" fill="#e5f0ff" stroke="none"/>
+<polyline points="217.477,154.0 217.477,186.0" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="482.6665" y="175.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">HDW</text>
+<rect x="747.856" y="154.0" width="66.298" height="32" rx="0" fill="#fff1cf" stroke="none"/>
+<polyline points="747.856,154.0 747.856,186.0" fill="none" stroke="#965306" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="781.005" y="175.44" text-anchor="middle" font-size="16" font-weight="700" fill="#965306">HDE</text>
+<rect x="814.154" y="154.0" width="38.846" height="32" rx="0" fill="#eff3f7" stroke="none"/>
+<polyline points="814.154,154.0 814.154,186.0" fill="none" stroke="#122d43" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<rect x="221.103" y="201.0" width="563.528" height="32" rx="0" fill="#e5f0ff" stroke="none"/>
+<polyline points="221.103,201.0 221.103,233.0" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="502.86699999999996" y="222.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">Background interval</text>
+<rect x="784.631" y="201.0" width="68.369" height="32" rx="0" fill="#f0ebff" stroke="none"/>
+<polyline points="784.631,201.0 784.631,233.0" fill="none" stroke="#634397" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<rect x="282.738" y="247.0" width="530.380" height="32" rx="0" fill="#006f66" stroke="none"/>
+<polyline points="282.738,247.0 282.738,279.0" fill="none" stroke="#006f66" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="547.928" y="268.44" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">Pixel indices</text>
+<rect x="288.954" y="293.0" width="530.379" height="32" rx="0" fill="#006f66" stroke="none"/>
+<polyline points="288.954,293.0 288.954,325.0" fill="none" stroke="#006f66" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="554.1435" y="314.44" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">Screen colors</text>
+<polyline points="783.077,188 783.077,336" fill="none" stroke="#ac3540" stroke-width="2" stroke-dasharray="none" stroke-linejoin="round"/>
+<circle cx="783.077" cy="147" r="5" fill="#ac3540"/>
+<text x="790.077" y="128.1" text-anchor="middle" font-size="15" font-weight="700" fill="#ac3540">1230</text>
+<rect x="30" y="356.5" width="840.000" height="29" rx="3" fill="#122d43" stroke="none"/>
+<text x="45" y="376" text-anchor="start" font-size="16" font-weight="700" fill="#ffffff">Clock</text>
+<text x="157" y="376" text-anchor="start" font-size="16" font-weight="700" fill="#ffffff">Start of line</text>
+<text x="483" y="376" text-anchor="start" font-size="16" font-weight="700" fill="#ffffff">Clock</text>
+<text x="588" y="376" text-anchor="start" font-size="16" font-weight="700" fill="#ffffff">End of line</text>
+<text x="45" y="405" text-anchor="start" font-size="16" font-weight="700" fill="#1857a0">42</text>
+<text x="157" y="405" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">HDS load   K(S)</text>
+<text x="483" y="405" text-anchor="start" font-size="16" font-weight="400" fill="#1857a0">1162</text>
+<text x="588" y="405" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">HDE load   K(E)</text>
+<rect x="30" y="414.5" width="840.000" height="29" rx="3" fill="#eff3f7" stroke="none"/>
+<text x="45" y="434" text-anchor="start" font-size="16" font-weight="700" fill="#1857a0">134</text>
+<text x="157" y="434" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">CR and BYR request</text>
+<text x="483" y="434" text-anchor="start" font-size="16" font-weight="400" fill="#1857a0">1226</text>
+<text x="588" y="434" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">RCR comparison</text>
+<text x="45" y="463" text-anchor="start" font-size="16" font-weight="700" fill="#1857a0">138</text>
+<text x="157" y="463" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">HDW load and request clear</text>
+<text x="483" y="463" text-anchor="start" font-size="16" font-weight="400" fill="#1857a0">1230</text>
+<text x="588" y="463" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">Raster interrupt   K(E + 17)</text>
+<rect x="30" y="472.5" width="840.000" height="29" rx="3" fill="#eff3f7" stroke="none"/>
+<text x="45" y="492" text-anchor="start" font-size="16" font-weight="700" fill="#1857a0">140</text>
+<text x="157" y="492" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">BXR and BYR values</text>
+<text x="483" y="492" text-anchor="start" font-size="16" font-weight="400" fill="#1857a0">1233</text>
+<text x="588" y="492" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">Next row sprite interval</text>
+<text x="45" y="521" text-anchor="start" font-size="16" font-weight="700" fill="#1857a0">145</text>
+<text x="157" y="521" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">Background interval</text>
+<text x="483" y="521" text-anchor="start" font-size="16" font-weight="400" fill="#1857a0">1284</text>
+<text x="588" y="521" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">Last VDC pixel</text>
+<rect x="30" y="530.5" width="840.000" height="29" rx="3" fill="#eff3f7" stroke="none"/>
+<text x="45" y="550" text-anchor="start" font-size="16" font-weight="700" fill="#1857a0">174</text>
+<text x="157" y="550" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">Overflow interrupt</text>
+<text x="483" y="550" text-anchor="start" font-size="16" font-weight="400" fill="#1857a0">1290</text>
+<text x="588" y="550" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">HSW load</text>
+<text x="45" y="579" text-anchor="start" font-size="16" font-weight="700" fill="#1857a0">264</text>
+<text x="157" y="579" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">First VDC pixel and collision</text>
+<text x="483" y="579" text-anchor="start" font-size="16" font-weight="400" fill="#1857a0">1296</text>
+<text x="588" y="579" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">Last color V(E + 30)</text>
+<rect x="30" y="588.5" width="840.000" height="29" rx="3" fill="#eff3f7" stroke="none"/>
+<text x="45" y="608" text-anchor="start" font-size="16" font-weight="700" fill="#1857a0">276</text>
+<text x="157" y="608" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">First color V(L + 31)</text>
+<text x="483" y="608" text-anchor="start" font-size="16" font-weight="400" fill="#1857a0">1365</text>
+<text x="588" y="608" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">Next horizontal sync</text>
+<rect x="30" y="625" width="840.000" height="43" rx="5" fill="#dcf5ee" stroke="none"/>
+<rect x="30" y="625" width="4.000" height="43" rx="0" fill="#006f66" stroke="none"/>
+<text x="46" y="651" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">Red line: the raster event of the next row. The limits 145 and 1233 are the ones of the CPU requests.</text>
+</svg>

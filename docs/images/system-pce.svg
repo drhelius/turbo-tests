@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="434" viewBox="0 0 900 434" font-family="Arial, Helvetica, sans-serif">
+<title>PC Engine</title><desc>One display controller supplies a palette index on each dot.</desc>
+<rect x="0" y="0" width="900.000" height="434" rx="0" fill="#ffffff" stroke="none"/>
+<rect x="0" y="0" width="900.000" height="5" rx="0" fill="#006f66" stroke="none"/>
+<text x="30" y="40" text-anchor="start" font-size="26" font-weight="700" fill="#122d43">PC Engine</text>
+<text x="870" y="40" text-anchor="end" font-size="17" font-weight="700" fill="#006f66">SYSTEM</text>
+<text x="30" y="70" text-anchor="start" font-size="17" font-weight="400" fill="#405a70">One display controller supplies a palette index on each dot.</text>
+<polyline points="30,90 870,90" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<rect x="30" y="141" width="174.000" height="88" rx="7" fill="#eff3f7" stroke="#122d43"/>
+<text x="117.0" y="179.12" text-anchor="middle" font-size="18" font-weight="700" fill="#122d43">HuC6280</text>
+<text x="117.0" y="203.44" text-anchor="middle" font-size="16" font-weight="400" fill="#122d43">CPU</text>
+<rect x="336" y="141" width="207.000" height="88" rx="7" fill="#e5f0ff" stroke="#1857a0"/>
+<text x="439.5" y="179.12" text-anchor="middle" font-size="18" font-weight="700" fill="#1857a0">HuC6270</text>
+<text x="439.5" y="203.44" text-anchor="middle" font-size="16" font-weight="400" fill="#122d43">Display controller</text>
+<rect x="660" y="141" width="210.000" height="88" rx="7" fill="#dcf5ee" stroke="#006f66"/>
+<text x="765.0" y="179.12" text-anchor="middle" font-size="18" font-weight="700" fill="#006f66">HuC6260</text>
+<text x="765.0" y="203.44" text-anchor="middle" font-size="16" font-weight="400" fill="#122d43">Color encoder</text>
+<rect x="336" y="302" width="207.000" height="70" rx="7" fill="#fff1cf" stroke="#965306"/>
+<text x="439.5" y="331.12" text-anchor="middle" font-size="18" font-weight="700" fill="#965306">VRAM</text>
+<text x="439.5" y="355.44" text-anchor="middle" font-size="16" font-weight="400" fill="#122d43">32 K × 16 bits</text>
+<rect x="660" y="302" width="210.000" height="70" rx="7" fill="#dcf5ee" stroke="#006f66"/>
+<text x="765.0" y="331.12" text-anchor="middle" font-size="18" font-weight="700" fill="#006f66">Video output</text>
+<text x="765.0" y="355.44" text-anchor="middle" font-size="16" font-weight="400" fill="#122d43">Color and sync</text>
+<polyline points="204,169 336,169" fill="none" stroke="#405a70" stroke-width="2.2" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="326,174 336,169 326,164" fill="#405a70" stroke="#405a70" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="214,164 204,169 214,174" fill="#405a70" stroke="#405a70" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="270" y="157.44" text-anchor="middle" font-size="16" font-weight="700" fill="#405a70">CPU ports</text>
+<polyline points="336,209 204,209" fill="none" stroke="#ac3540" stroke-width="2.2" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="214,204 204,209 214,214" fill="#ac3540" stroke="#ac3540" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="270" y="198.44" text-anchor="middle" font-size="16" font-weight="700" fill="#ac3540">IRQ1</text>
+<polyline points="543,184 660,184" fill="none" stroke="#1857a0" stroke-width="2.2" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="650,189 660,184 650,179" fill="#1857a0" stroke="#1857a0" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="601" y="169.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">9 bits</text>
+<polyline points="763,141 763,112 441,112 441,141" fill="none" stroke="#006f66" stroke-width="2.2" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="436,131 441,141 446,131" fill="#006f66" stroke="#006f66" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="602" y="137.44" text-anchor="middle" font-size="16" font-weight="700" fill="#006f66">Dot clock and sync</text>
+<polyline points="441,229 441,302" fill="none" stroke="#965306" stroke-width="2.2" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="436,292 441,302 446,292" fill="#965306" stroke="#965306" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="446,239 441,229 436,239" fill="#965306" stroke="#965306" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="765,229 765,302" fill="none" stroke="#006f66" stroke-width="2.2" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="760,292 765,302 770,292" fill="#006f66" stroke="#006f66" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="112,229 112,265 280,265 280,399 602,399 602,217 660,217" fill="none" stroke="#405a70" stroke-width="2.2" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="650,222 660,217 650,212" fill="#405a70" stroke="#405a70" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="117,239 112,229 107,239" fill="#405a70" stroke="#405a70" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="447" y="389.44" text-anchor="middle" font-size="16" font-weight="700" fill="#405a70">VCE ports</text>
+</svg>

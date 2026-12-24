@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="725" viewBox="0 0 900 725" font-family="Arial, Helvetica, sans-serif">
+<title>The path of pixel 0</title><desc>D = 4   ·   256 pixels   ·   VRAM access mode 0   ·   BXR = 0   ·   No palette access by the CPU</desc>
+<rect x="0" y="0" width="900.000" height="725" rx="0" fill="#ffffff" stroke="none"/>
+<rect x="0" y="0" width="900.000" height="5" rx="0" fill="#006f66" stroke="none"/>
+<text x="30" y="40" text-anchor="start" font-size="26" font-weight="700" fill="#122d43">The path of pixel 0</text>
+<text x="870" y="40" text-anchor="end" font-size="17" font-weight="700" fill="#006f66">SYSTEM</text>
+<text x="30" y="70" text-anchor="start" font-size="17" font-weight="400" fill="#405a70">D = 4   ·   256 pixels   ·   VRAM access mode 0   ·   BXR = 0   ·   No palette access by the CPU</text>
+<polyline points="30,90 870,90" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<rect x="42.0" y="109.0" width="408.000" height="34" rx="0" fill="#eff3f7" stroke="none"/>
+<polyline points="42.0,109.0 42.0,143.0" fill="none" stroke="#122d43" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="246.0" y="131.44" text-anchor="middle" font-size="16" font-weight="700" fill="#122d43">Previous line</text>
+<rect x="450.0" y="109.0" width="408.000" height="34" rx="0" fill="#dcf5ee" stroke="none"/>
+<polyline points="450.0,109.0 450.0,143.0" fill="none" stroke="#006f66" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="654.0" y="131.44" text-anchor="middle" font-size="16" font-weight="700" fill="#006f66">Line of pixel 0</text>
+<polyline points="42.0,205 858.0,205" fill="none" stroke="#405a70" stroke-width="2" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="450.0,106 450.0,157" fill="none" stroke="#006f66" stroke-width="2" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="450.0,183 450.0,214" fill="none" stroke="#006f66" stroke-width="2" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="450.0,240 450.0,295" fill="none" stroke="#006f66" stroke-width="2" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="450.0" y="175.44" text-anchor="middle" font-size="16" font-weight="700" fill="#006f66">Horizontal sync</text>
+<polyline points="42.0,199 42.0,211" fill="none" stroke="#405a70" stroke-width="2" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="42.0" y="232.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">1065</text>
+<polyline points="144.0,199 144.0,211" fill="none" stroke="#405a70" stroke-width="2" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="144.0" y="232.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">1140</text>
+<polyline points="348.0,199 348.0,211" fill="none" stroke="#405a70" stroke-width="2" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="348.0" y="232.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">1290</text>
+<polyline points="450.0,199 450.0,211" fill="none" stroke="#405a70" stroke-width="2" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="450.0" y="232.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">0</text>
+<polyline points="552.0,199 552.0,211" fill="none" stroke="#405a70" stroke-width="2" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="552.0" y="232.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">75</text>
+<polyline points="756.0,199 756.0,211" fill="none" stroke="#405a70" stroke-width="2" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="756.0" y="232.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">225</text>
+<polyline points="858.0,199 858.0,211" fill="none" stroke="#405a70" stroke-width="2" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="858.0" y="232.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">300</text>
+<polyline points="266.4,205 266.4,175" fill="none" stroke="#ac3540" stroke-width="2" stroke-dasharray="none" stroke-linejoin="round"/>
+<circle cx="266.4" cy="205" r="2.6" fill="#ac3540"/>
+<text x="266.4" y="167.44" text-anchor="middle" font-size="16" font-weight="700" fill="#ac3540">Raster   1230</text>
+<polyline points="270.48,205 270.48,261" fill="none" stroke="#634397" stroke-width="2" stroke-dasharray="none" stroke-linejoin="round"/>
+<circle cx="270.48" cy="205" r="2.6" fill="#634397"/>
+<text x="270.48" y="279.44" text-anchor="middle" font-size="16" font-weight="700" fill="#634397">CPU limit 1233</text>
+<polyline points="632.24,205 632.24,175" fill="none" stroke="#1857a0" stroke-width="2" stroke-dasharray="none" stroke-linejoin="round"/>
+<circle cx="632.24" cy="205" r="2.6" fill="#1857a0"/>
+<text x="632.24" y="167.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">Layers   134</text>
+<polyline points="640.4,205 640.4,261" fill="none" stroke="#1857a0" stroke-width="2" stroke-dasharray="none" stroke-linejoin="round"/>
+<circle cx="640.4" cy="205" r="2.6" fill="#1857a0"/>
+<text x="640.4" y="279.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">Scroll   140</text>
+<polyline points="809.04,205 809.04,175" fill="none" stroke="#006f66" stroke-width="2" stroke-dasharray="none" stroke-linejoin="round"/>
+<circle cx="809.04" cy="205" r="2.6" fill="#006f66"/>
+<text x="809.04" y="167.44" text-anchor="middle" font-size="16" font-weight="700" fill="#006f66">Index   264</text>
+<polyline points="825.36,205 825.36,261" fill="none" stroke="#965306" stroke-width="2" stroke-dasharray="none" stroke-linejoin="round"/>
+<circle cx="825.36" cy="205" r="2.6" fill="#965306"/>
+<text x="825.36" y="279.44" text-anchor="middle" font-size="16" font-weight="700" fill="#965306">Color   276</text>
+<rect x="30" y="307.5" width="840.000" height="31" rx="3" fill="#122d43" stroke="none"/>
+<text x="45" y="328" text-anchor="start" font-size="16" font-weight="700" fill="#ffffff">Line</text>
+<text x="212" y="328" text-anchor="start" font-size="16" font-weight="700" fill="#ffffff">Clock</text>
+<text x="350" y="328" text-anchor="start" font-size="16" font-weight="700" fill="#ffffff">Pixel 0</text>
+<text x="45" y="359" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">Previous</text>
+<text x="212" y="359" text-anchor="start" font-size="16" font-weight="400" fill="#006f66">1230</text>
+<text x="350" y="359" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">The VDC compares the sprites with the next row number.</text>
+<rect x="30" y="369.5" width="840.000" height="31" rx="3" fill="#eff3f7" stroke="none"/>
+<text x="45" y="390" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">Previous</text>
+<text x="212" y="390" text-anchor="start" font-size="16" font-weight="400" fill="#006f66">1233</text>
+<text x="350" y="390" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">CPU limit. After it, the VDC reads the sprites.</text>
+<text x="45" y="421" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">Current</text>
+<text x="212" y="421" text-anchor="start" font-size="16" font-weight="400" fill="#006f66">0</text>
+<text x="350" y="421" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">Horizontal sync starts. The VPC takes its six bytes on SuperGrafx.</text>
+<rect x="30" y="431.5" width="840.000" height="31" rx="3" fill="#eff3f7" stroke="none"/>
+<text x="45" y="452" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">Current</text>
+<text x="212" y="452" text-anchor="start" font-size="16" font-weight="400" fill="#006f66">134 to 140</text>
+<text x="350" y="452" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">The VDC selects the layers and takes BXR and BYR.</text>
+<text x="45" y="483" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">Current</text>
+<text x="212" y="483" text-anchor="start" font-size="16" font-weight="400" fill="#006f66">153, 201, 209</text>
+<text x="350" y="483" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">Last CPU slots for the map entry and the two tile words, in order.</text>
+<rect x="30" y="493.5" width="840.000" height="31" rx="3" fill="#eff3f7" stroke="none"/>
+<text x="45" y="514" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">Current</text>
+<text x="212" y="514" text-anchor="start" font-size="16" font-weight="400" fill="#006f66">264</text>
+<text x="350" y="514" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">The VDC gives the index. A collision here can request an interrupt.</text>
+<text x="45" y="545" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">SuperGrafx</text>
+<text x="212" y="545" text-anchor="start" font-size="16" font-weight="400" fill="#006f66">Dot 65</text>
+<text x="350" y="545" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">The VPC uses the windows and the two indices to select the output.</text>
+<rect x="30" y="555.5" width="840.000" height="31" rx="3" fill="#eff3f7" stroke="none"/>
+<text x="45" y="576" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">Current</text>
+<text x="212" y="576" text-anchor="start" font-size="16" font-weight="400" fill="#006f66">266</text>
+<text x="350" y="576" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">U: the VCE starts with the palette.</text>
+<text x="45" y="607" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">Current</text>
+<text x="212" y="607" text-anchor="start" font-size="16" font-weight="400" fill="#006f66">276</text>
+<text x="350" y="607" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">The color reaches the output.</text>
+<rect x="30" y="644" width="840.000" height="43" rx="5" fill="#dcf5ee" stroke="none"/>
+<rect x="30" y="644" width="4.000" height="43" rx="0" fill="#006f66" stroke="none"/>
+<text x="46" y="670" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">Dot 65     ·     B(65) = 262     ·     P(65) = 264     ·     U(65) = 266     ·     V(65) = 276</text>
+</svg>

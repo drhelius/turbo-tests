@@ -1,0 +1,250 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="562" viewBox="0 0 900 562" font-family="Arial, Helvetica, sans-serif">
+<title>Character restart at sync</title><desc>The previous line leaves r dots beyond its last complete character. Each column spans one dot.</desc>
+<rect x="0" y="0" width="900.000" height="562" rx="0" fill="#ffffff" stroke="none"/>
+<rect x="0" y="0" width="900.000" height="5" rx="0" fill="#006f66" stroke="none"/>
+<text x="30" y="40" text-anchor="start" font-size="26" font-weight="700" fill="#122d43">Character restart at sync</text>
+<text x="870" y="40" text-anchor="end" font-size="17" font-weight="700" fill="#006f66">HuC6270</text>
+<text x="30" y="70" text-anchor="start" font-size="17" font-weight="400" fill="#405a70">The previous line leaves r dots beyond its last complete character. Each column spans one dot.</text>
+<polyline points="30,90 870,90" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="166.0,144 166.0,416" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="166.0" y="133.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">0</text>
+<polyline points="200.5,144 200.5,416" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="200.5" y="133.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">1</text>
+<polyline points="235.0,144 235.0,416" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="235.0" y="133.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">2</text>
+<polyline points="269.5,144 269.5,416" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="269.5" y="133.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">3</text>
+<polyline points="304.0,144 304.0,416" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="304.0" y="133.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">4</text>
+<polyline points="338.5,144 338.5,416" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="338.5" y="133.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">5</text>
+<polyline points="373.0,144 373.0,416" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="373.0" y="133.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">6</text>
+<polyline points="407.5,144 407.5,416" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="407.5" y="133.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">7</text>
+<polyline points="442.0,144 442.0,416" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="442.0" y="133.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">8</text>
+<polyline points="476.5,144 476.5,416" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="476.5" y="133.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">9</text>
+<polyline points="511.0,144 511.0,416" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="511.0" y="133.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">10</text>
+<polyline points="545.5,144 545.5,416" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="545.5" y="133.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">11</text>
+<polyline points="580.0,144 580.0,416" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="580.0" y="133.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">12</text>
+<polyline points="614.5,144 614.5,416" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="614.5" y="133.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">13</text>
+<polyline points="649.0,144 649.0,416" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="649.0" y="133.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">14</text>
+<polyline points="683.5,144 683.5,416" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="683.5" y="133.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">15</text>
+<polyline points="718.0,144 718.0,416" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="718.0" y="133.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">16</text>
+<polyline points="752.5,144 752.5,416" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="752.5" y="133.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">17</text>
+<polyline points="787.0,144 787.0,416" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="787.0" y="133.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">18</text>
+<polyline points="821.5,144 821.5,416" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="821.5" y="133.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">19</text>
+<polyline points="856.0,144 856.0,416" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="856.0" y="133.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">20</text>
+<polyline points="166.0,144 856.0,144" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="30" y="133" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">Dot n</text>
+<text x="30" y="188" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">D = 4   /   r = 5</text>
+<rect x="166.0" y="167.0" width="69.000" height="32" rx="0" fill="#eff3f7" stroke="none"/>
+<polyline points="166.0,167.0 166.0,199.0" fill="none" stroke="#122d43" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<rect x="235.0" y="167.0" width="34.500" height="32" rx="0" fill="#1857a0" stroke="none"/>
+<polyline points="235.0,167.0 235.0,199.0" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="252.25" y="188.44" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">0</text>
+<rect x="269.5" y="167.0" width="34.500" height="32" rx="0" fill="#e5f0ff" stroke="none"/>
+<polyline points="269.5,167.0 269.5,199.0" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="286.75" y="188.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">1</text>
+<rect x="304.0" y="167.0" width="34.500" height="32" rx="0" fill="#e5f0ff" stroke="none"/>
+<polyline points="304.0,167.0 304.0,199.0" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="321.25" y="188.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">2</text>
+<rect x="338.5" y="167.0" width="34.500" height="32" rx="0" fill="#e5f0ff" stroke="none"/>
+<polyline points="338.5,167.0 338.5,199.0" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="355.75" y="188.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">3</text>
+<rect x="373.0" y="167.0" width="34.500" height="32" rx="0" fill="#e5f0ff" stroke="none"/>
+<polyline points="373.0,167.0 373.0,199.0" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="390.25" y="188.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">4</text>
+<rect x="407.5" y="167.0" width="34.500" height="32" rx="0" fill="#e5f0ff" stroke="none"/>
+<polyline points="407.5,167.0 407.5,199.0" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="424.75" y="188.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">5</text>
+<rect x="442.0" y="167.0" width="34.500" height="32" rx="0" fill="#e5f0ff" stroke="none"/>
+<polyline points="442.0,167.0 442.0,199.0" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="459.25" y="188.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">6</text>
+<rect x="476.5" y="167.0" width="34.500" height="32" rx="0" fill="#e5f0ff" stroke="none"/>
+<polyline points="476.5,167.0 476.5,199.0" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="493.75" y="188.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">7</text>
+<rect x="511.0" y="167.0" width="34.500" height="32" rx="0" fill="#006f66" stroke="none"/>
+<polyline points="511.0,167.0 511.0,199.0" fill="none" stroke="#006f66" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="528.25" y="188.44" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">0</text>
+<rect x="545.5" y="167.0" width="34.500" height="32" rx="0" fill="#dcf5ee" stroke="none"/>
+<polyline points="545.5,167.0 545.5,199.0" fill="none" stroke="#006f66" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="562.75" y="188.44" text-anchor="middle" font-size="16" font-weight="700" fill="#006f66">1</text>
+<rect x="580.0" y="167.0" width="34.500" height="32" rx="0" fill="#dcf5ee" stroke="none"/>
+<polyline points="580.0,167.0 580.0,199.0" fill="none" stroke="#006f66" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="597.25" y="188.44" text-anchor="middle" font-size="16" font-weight="700" fill="#006f66">2</text>
+<rect x="614.5" y="167.0" width="34.500" height="32" rx="0" fill="#dcf5ee" stroke="none"/>
+<polyline points="614.5,167.0 614.5,199.0" fill="none" stroke="#006f66" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="631.75" y="188.44" text-anchor="middle" font-size="16" font-weight="700" fill="#006f66">3</text>
+<rect x="649.0" y="167.0" width="34.500" height="32" rx="0" fill="#dcf5ee" stroke="none"/>
+<polyline points="649.0,167.0 649.0,199.0" fill="none" stroke="#006f66" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="666.25" y="188.44" text-anchor="middle" font-size="16" font-weight="700" fill="#006f66">4</text>
+<rect x="683.5" y="167.0" width="34.500" height="32" rx="0" fill="#dcf5ee" stroke="none"/>
+<polyline points="683.5,167.0 683.5,199.0" fill="none" stroke="#006f66" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="700.75" y="188.44" text-anchor="middle" font-size="16" font-weight="700" fill="#006f66">5</text>
+<rect x="718.0" y="167.0" width="34.500" height="32" rx="0" fill="#dcf5ee" stroke="none"/>
+<polyline points="718.0,167.0 718.0,199.0" fill="none" stroke="#006f66" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="735.25" y="188.44" text-anchor="middle" font-size="16" font-weight="700" fill="#006f66">6</text>
+<rect x="752.5" y="167.0" width="34.500" height="32" rx="0" fill="#dcf5ee" stroke="none"/>
+<polyline points="752.5,167.0 752.5,199.0" fill="none" stroke="#006f66" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="769.75" y="188.44" text-anchor="middle" font-size="16" font-weight="700" fill="#006f66">7</text>
+<rect x="787.0" y="167.0" width="34.500" height="32" rx="0" fill="#006f66" stroke="none"/>
+<polyline points="787.0,167.0 787.0,199.0" fill="none" stroke="#006f66" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="804.25" y="188.44" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">0</text>
+<rect x="821.5" y="167.0" width="34.500" height="32" rx="0" fill="#dcf5ee" stroke="none"/>
+<polyline points="821.5,167.0 821.5,199.0" fill="none" stroke="#006f66" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="838.75" y="188.44" text-anchor="middle" font-size="16" font-weight="700" fill="#006f66">1</text>
+<text x="30" y="225" text-anchor="start" font-size="16" font-weight="700" fill="#006f66">S = 10</text>
+<polyline points="235.0,208 407.5,208" fill="none" stroke="#ac3540" stroke-width="4" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="511.0,157 511.0,213" fill="none" stroke="#006f66" stroke-width="3" stroke-dasharray="none" stroke-linejoin="round"/>
+<circle cx="511.0" cy="213" r="5" fill="#006f66"/>
+<text x="411.0" y="227.44" text-anchor="middle" font-size="16" font-weight="700" fill="#006f66">HDS at clock 42</text>
+<text x="30" y="283" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">D = 3   /   r = 7</text>
+<rect x="166.0" y="262.0" width="69.000" height="32" rx="0" fill="#eff3f7" stroke="none"/>
+<polyline points="166.0,262.0 166.0,294.0" fill="none" stroke="#122d43" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<rect x="235.0" y="262.0" width="34.500" height="32" rx="0" fill="#965306" stroke="none"/>
+<polyline points="235.0,262.0 235.0,294.0" fill="none" stroke="#965306" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="252.25" y="283.44" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">0</text>
+<rect x="269.5" y="262.0" width="34.500" height="32" rx="0" fill="#fff1cf" stroke="none"/>
+<polyline points="269.5,262.0 269.5,294.0" fill="none" stroke="#965306" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="286.75" y="283.44" text-anchor="middle" font-size="16" font-weight="700" fill="#965306">1</text>
+<rect x="304.0" y="262.0" width="34.500" height="32" rx="0" fill="#fff1cf" stroke="none"/>
+<polyline points="304.0,262.0 304.0,294.0" fill="none" stroke="#965306" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="321.25" y="283.44" text-anchor="middle" font-size="16" font-weight="700" fill="#965306">2</text>
+<rect x="338.5" y="262.0" width="34.500" height="32" rx="0" fill="#fff1cf" stroke="none"/>
+<polyline points="338.5,262.0 338.5,294.0" fill="none" stroke="#965306" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="355.75" y="283.44" text-anchor="middle" font-size="16" font-weight="700" fill="#965306">3</text>
+<rect x="373.0" y="262.0" width="34.500" height="32" rx="0" fill="#fff1cf" stroke="none"/>
+<polyline points="373.0,262.0 373.0,294.0" fill="none" stroke="#965306" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="390.25" y="283.44" text-anchor="middle" font-size="16" font-weight="700" fill="#965306">4</text>
+<rect x="407.5" y="262.0" width="34.500" height="32" rx="0" fill="#fff1cf" stroke="none"/>
+<polyline points="407.5,262.0 407.5,294.0" fill="none" stroke="#965306" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="424.75" y="283.44" text-anchor="middle" font-size="16" font-weight="700" fill="#965306">5</text>
+<rect x="442.0" y="262.0" width="34.500" height="32" rx="0" fill="#fff1cf" stroke="none"/>
+<polyline points="442.0,262.0 442.0,294.0" fill="none" stroke="#965306" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="459.25" y="283.44" text-anchor="middle" font-size="16" font-weight="700" fill="#965306">6</text>
+<rect x="476.5" y="262.0" width="34.500" height="32" rx="0" fill="#fff1cf" stroke="none"/>
+<polyline points="476.5,262.0 476.5,294.0" fill="none" stroke="#965306" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="493.75" y="283.44" text-anchor="middle" font-size="16" font-weight="700" fill="#965306">7</text>
+<rect x="511.0" y="262.0" width="34.500" height="32" rx="0" fill="#1857a0" stroke="none"/>
+<polyline points="511.0,262.0 511.0,294.0" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="528.25" y="283.44" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">0</text>
+<rect x="545.5" y="262.0" width="34.500" height="32" rx="0" fill="#e5f0ff" stroke="none"/>
+<polyline points="545.5,262.0 545.5,294.0" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="562.75" y="283.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">1</text>
+<rect x="580.0" y="262.0" width="34.500" height="32" rx="0" fill="#e5f0ff" stroke="none"/>
+<polyline points="580.0,262.0 580.0,294.0" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="597.25" y="283.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">2</text>
+<rect x="614.5" y="262.0" width="34.500" height="32" rx="0" fill="#e5f0ff" stroke="none"/>
+<polyline points="614.5,262.0 614.5,294.0" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="631.75" y="283.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">3</text>
+<rect x="649.0" y="262.0" width="34.500" height="32" rx="0" fill="#e5f0ff" stroke="none"/>
+<polyline points="649.0,262.0 649.0,294.0" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="666.25" y="283.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">4</text>
+<rect x="683.5" y="262.0" width="34.500" height="32" rx="0" fill="#e5f0ff" stroke="none"/>
+<polyline points="683.5,262.0 683.5,294.0" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="700.75" y="283.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">5</text>
+<rect x="718.0" y="262.0" width="34.500" height="32" rx="0" fill="#e5f0ff" stroke="none"/>
+<polyline points="718.0,262.0 718.0,294.0" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="735.25" y="283.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">6</text>
+<rect x="752.5" y="262.0" width="34.500" height="32" rx="0" fill="#e5f0ff" stroke="none"/>
+<polyline points="752.5,262.0 752.5,294.0" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="769.75" y="283.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">7</text>
+<rect x="787.0" y="262.0" width="34.500" height="32" rx="0" fill="#006f66" stroke="none"/>
+<polyline points="787.0,262.0 787.0,294.0" fill="none" stroke="#006f66" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="804.25" y="283.44" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">0</text>
+<rect x="821.5" y="262.0" width="34.500" height="32" rx="0" fill="#dcf5ee" stroke="none"/>
+<polyline points="821.5,262.0 821.5,294.0" fill="none" stroke="#006f66" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="838.75" y="283.44" text-anchor="middle" font-size="16" font-weight="700" fill="#006f66">1</text>
+<text x="30" y="320" text-anchor="start" font-size="16" font-weight="700" fill="#006f66">S = 18</text>
+<polyline points="235.0,303 476.5,303" fill="none" stroke="#ac3540" stroke-width="4" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="787.0,252 787.0,308" fill="none" stroke="#006f66" stroke-width="3" stroke-dasharray="none" stroke-linejoin="round"/>
+<circle cx="787.0" cy="308" r="5" fill="#006f66"/>
+<text x="687.0" y="322.44" text-anchor="middle" font-size="16" font-weight="700" fill="#006f66">HDS at clock 57</text>
+<text x="30" y="378" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">D = 2   /   r = 2</text>
+<rect x="166.0" y="357.0" width="69.000" height="32" rx="0" fill="#eff3f7" stroke="none"/>
+<polyline points="166.0,357.0 166.0,389.0" fill="none" stroke="#122d43" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<rect x="235.0" y="357.0" width="34.500" height="32" rx="0" fill="#1857a0" stroke="none"/>
+<polyline points="235.0,357.0 235.0,389.0" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="252.25" y="378.44" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">0</text>
+<rect x="269.5" y="357.0" width="34.500" height="32" rx="0" fill="#e5f0ff" stroke="none"/>
+<polyline points="269.5,357.0 269.5,389.0" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="286.75" y="378.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">1</text>
+<rect x="304.0" y="357.0" width="34.500" height="32" rx="0" fill="#e5f0ff" stroke="none"/>
+<polyline points="304.0,357.0 304.0,389.0" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="321.25" y="378.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">2</text>
+<rect x="338.5" y="357.0" width="34.500" height="32" rx="0" fill="#e5f0ff" stroke="none"/>
+<polyline points="338.5,357.0 338.5,389.0" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="355.75" y="378.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">3</text>
+<rect x="373.0" y="357.0" width="34.500" height="32" rx="0" fill="#e5f0ff" stroke="none"/>
+<polyline points="373.0,357.0 373.0,389.0" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="390.25" y="378.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">4</text>
+<rect x="407.5" y="357.0" width="34.500" height="32" rx="0" fill="#e5f0ff" stroke="none"/>
+<polyline points="407.5,357.0 407.5,389.0" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="424.75" y="378.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">5</text>
+<rect x="442.0" y="357.0" width="34.500" height="32" rx="0" fill="#e5f0ff" stroke="none"/>
+<polyline points="442.0,357.0 442.0,389.0" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="459.25" y="378.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">6</text>
+<rect x="476.5" y="357.0" width="34.500" height="32" rx="0" fill="#e5f0ff" stroke="none"/>
+<polyline points="476.5,357.0 476.5,389.0" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="493.75" y="378.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">7</text>
+<rect x="511.0" y="357.0" width="34.500" height="32" rx="0" fill="#006f66" stroke="none"/>
+<polyline points="511.0,357.0 511.0,389.0" fill="none" stroke="#006f66" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="528.25" y="378.44" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">0</text>
+<rect x="545.5" y="357.0" width="34.500" height="32" rx="0" fill="#dcf5ee" stroke="none"/>
+<polyline points="545.5,357.0 545.5,389.0" fill="none" stroke="#006f66" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="562.75" y="378.44" text-anchor="middle" font-size="16" font-weight="700" fill="#006f66">1</text>
+<rect x="580.0" y="357.0" width="34.500" height="32" rx="0" fill="#dcf5ee" stroke="none"/>
+<polyline points="580.0,357.0 580.0,389.0" fill="none" stroke="#006f66" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="597.25" y="378.44" text-anchor="middle" font-size="16" font-weight="700" fill="#006f66">2</text>
+<rect x="614.5" y="357.0" width="34.500" height="32" rx="0" fill="#dcf5ee" stroke="none"/>
+<polyline points="614.5,357.0 614.5,389.0" fill="none" stroke="#006f66" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="631.75" y="378.44" text-anchor="middle" font-size="16" font-weight="700" fill="#006f66">3</text>
+<rect x="649.0" y="357.0" width="34.500" height="32" rx="0" fill="#dcf5ee" stroke="none"/>
+<polyline points="649.0,357.0 649.0,389.0" fill="none" stroke="#006f66" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="666.25" y="378.44" text-anchor="middle" font-size="16" font-weight="700" fill="#006f66">4</text>
+<rect x="683.5" y="357.0" width="34.500" height="32" rx="0" fill="#dcf5ee" stroke="none"/>
+<polyline points="683.5,357.0 683.5,389.0" fill="none" stroke="#006f66" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="700.75" y="378.44" text-anchor="middle" font-size="16" font-weight="700" fill="#006f66">5</text>
+<rect x="718.0" y="357.0" width="34.500" height="32" rx="0" fill="#dcf5ee" stroke="none"/>
+<polyline points="718.0,357.0 718.0,389.0" fill="none" stroke="#006f66" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="735.25" y="378.44" text-anchor="middle" font-size="16" font-weight="700" fill="#006f66">6</text>
+<rect x="752.5" y="357.0" width="34.500" height="32" rx="0" fill="#dcf5ee" stroke="none"/>
+<polyline points="752.5,357.0 752.5,389.0" fill="none" stroke="#006f66" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="769.75" y="378.44" text-anchor="middle" font-size="16" font-weight="700" fill="#006f66">7</text>
+<rect x="787.0" y="357.0" width="34.500" height="32" rx="0" fill="#006f66" stroke="none"/>
+<polyline points="787.0,357.0 787.0,389.0" fill="none" stroke="#006f66" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="804.25" y="378.44" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">0</text>
+<rect x="821.5" y="357.0" width="34.500" height="32" rx="0" fill="#dcf5ee" stroke="none"/>
+<polyline points="821.5,357.0 821.5,389.0" fill="none" stroke="#006f66" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="838.75" y="378.44" text-anchor="middle" font-size="16" font-weight="700" fill="#006f66">1</text>
+<text x="30" y="415" text-anchor="start" font-size="16" font-weight="700" fill="#006f66">S = 10</text>
+<polyline points="235.0,398 304.0,398" fill="none" stroke="#ac3540" stroke-width="4" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="511.0,347 511.0,403" fill="none" stroke="#006f66" stroke-width="3" stroke-dasharray="none" stroke-linejoin="round"/>
+<circle cx="511.0" cy="403" r="5" fill="#006f66"/>
+<text x="411.0" y="417.44" text-anchor="middle" font-size="16" font-weight="700" fill="#006f66">HDS at clock 22</text>
+<rect x="30" y="439" width="840.000" height="89" rx="5" fill="#dcf5ee" stroke="none"/>
+<rect x="30" y="439" width="4.000" height="89" rx="0" fill="#006f66" stroke="none"/>
+<text x="46" y="465" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">The character count returns to 0 at dot 2. A remainder of 7 delays HDS by one character.</text>
+<text x="46" y="488" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">Red spans the repeated positions. They do not provide extra VRAM slots or transfer words.</text>
+<text x="46" y="511" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">A line has 336, 448 or 680 active dots for D = 4, 3 or 2 respectively.</text>
+<text x="183.25" y="188.44" text-anchor="middle" font-size="16" font-weight="700" fill="#405a70">3</text>
+<text x="217.75" y="188.44" text-anchor="middle" font-size="16" font-weight="700" fill="#405a70">4</text>
+<text x="183.25" y="283.44" text-anchor="middle" font-size="16" font-weight="700" fill="#405a70">5</text>
+<text x="217.75" y="283.44" text-anchor="middle" font-size="16" font-weight="700" fill="#405a70">6</text>
+<text x="183.25" y="378.44" text-anchor="middle" font-size="16" font-weight="700" fill="#405a70">0</text>
+<text x="217.75" y="378.44" text-anchor="middle" font-size="16" font-weight="700" fill="#405a70">1</text>
+</svg>

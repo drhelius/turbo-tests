@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="718" viewBox="0 0 900 718" font-family="Arial, Helvetica, sans-serif">
+<title>The first period of the timer</title><desc>Reload value 0   ·   Count CPU cycles at high speed from the end of the write that starts the timer.</desc>
+<rect x="0" y="0" width="900.000" height="718" rx="0" fill="#ffffff" stroke="none"/>
+<rect x="0" y="0" width="900.000" height="5" rx="0" fill="#006f66" stroke="none"/>
+<text x="30" y="40" text-anchor="start" font-size="26" font-weight="700" fill="#122d43">The first period of the timer</text>
+<text x="870" y="40" text-anchor="end" font-size="17" font-weight="700" fill="#006f66">SYSTEM</text>
+<text x="30" y="70" text-anchor="start" font-size="17" font-weight="400" fill="#405a70">Reload value 0   ·   Count CPU cycles at high speed from the end of the write that starts the timer.</text>
+<polyline points="30,90 870,90" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<rect x="30" y="119" width="215.000" height="76" rx="7" fill="#e5f0ff" stroke="#1857a0"/>
+<text x="137.5" y="151.12" text-anchor="middle" font-size="18" font-weight="700" fill="#1857a0">Divider</text>
+<text x="137.5" y="175.44" text-anchor="middle" font-size="16" font-weight="400" fill="#122d43">1024 cycles</text>
+<rect x="337" y="119" width="223.000" height="76" rx="7" fill="#dcf5ee" stroke="#006f66"/>
+<text x="448.5" y="151.12" text-anchor="middle" font-size="18" font-weight="700" fill="#006f66">7-bit counter</text>
+<text x="448.5" y="175.44" text-anchor="middle" font-size="16" font-weight="400" fill="#122d43">Starts at 0</text>
+<rect x="650" y="119" width="220.000" height="76" rx="7" fill="#f0ebff" stroke="#634397"/>
+<text x="760.0" y="151.12" text-anchor="middle" font-size="18" font-weight="700" fill="#634397">Reload and request</text>
+<text x="760.0" y="175.44" text-anchor="middle" font-size="16" font-weight="400" fill="#122d43">Back to 0</text>
+<polyline points="245,157 337,157" fill="none" stroke="#1857a0" stroke-width="2.2" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="327,162 337,157 327,152" fill="#1857a0" stroke="#1857a0" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="291" y="142.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">Step</text>
+<polyline points="560,157 650,157" fill="none" stroke="#006f66" stroke-width="2.2" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="640,162 650,157 640,152" fill="#006f66" stroke="#006f66" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="605" y="142.1" text-anchor="middle" font-size="15" font-weight="700" fill="#006f66">Below 0</text>
+<text x="30" y="241" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">If the timer keeps running</text>
+<text x="30" y="268" text-anchor="start" font-size="16" font-weight="400" fill="#405a70">Compare separate runs. Each read or write ends in the cycle shown above it.</text>
+<rect x="30" y="290.0" width="840.000" height="34" rx="3" fill="#122d43" stroke="none"/>
+<text x="46" y="312" text-anchor="start" font-size="16" font-weight="700" fill="#ffffff">End of the access</text>
+<text x="313" y="312" text-anchor="start" font-size="16" font-weight="700" fill="#ffffff">1026</text>
+<text x="509" y="312" text-anchor="start" font-size="16" font-weight="700" fill="#ffffff">1027</text>
+<text x="715" y="312" text-anchor="start" font-size="16" font-weight="700" fill="#ffffff">1028</text>
+<text x="46" y="346" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">Read counter bits 0 to 6</text>
+<text x="313" y="346" text-anchor="start" font-size="16" font-weight="400" fill="#1857a0">$00</text>
+<text x="509" y="346" text-anchor="start" font-size="16" font-weight="400" fill="#006f66">$7F</text>
+<text x="715" y="346" text-anchor="start" font-size="16" font-weight="400" fill="#634397">$00</text>
+<rect x="30" y="358.0" width="840.000" height="34" rx="3" fill="#eff3f7" stroke="none"/>
+<text x="46" y="380" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">Request in $1403</text>
+<text x="313" y="380" text-anchor="start" font-size="16" font-weight="400" fill="#1857a0">Clear</text>
+<text x="509" y="380" text-anchor="start" font-size="16" font-weight="400" fill="#006f66">Clear</text>
+<text x="715" y="380" text-anchor="start" font-size="16" font-weight="400" fill="#634397">Set</text>
+<text x="46" y="414" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">Write to $1403</text>
+<text x="313" y="414" text-anchor="start" font-size="16" font-weight="400" fill="#1857a0">Too early</text>
+<text x="509" y="414" text-anchor="start" font-size="16" font-weight="400" fill="#006f66">Too early</text>
+<text x="715" y="414" text-anchor="start" font-size="16" font-weight="400" fill="#634397">Clears request</text>
+<text x="30" y="452" text-anchor="start" font-size="16" font-weight="400" fill="#405a70">The first request can move by one cycle after power on. Later requests are 1024 cycles apart.</text>
+<text x="30" y="502" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">If the program stops the timer instead</text>
+<rect x="30.0" y="521.0" width="420.000" height="38" rx="0" fill="#1857a0" stroke="none"/>
+<polyline points="30.0,521.0 30.0,559.0" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="240.0" y="545.44" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">First half</text>
+<text x="240.0" y="592.78" text-anchor="middle" font-size="17" font-weight="700" fill="#1857a0">Stop ends in cycle 512</text>
+<text x="240.0" y="620.44" text-anchor="middle" font-size="16" font-weight="400" fill="#122d43">The counter stays at 0.</text>
+<rect x="450.0" y="521.0" width="420.000" height="38" rx="0" fill="#634397" stroke="none"/>
+<polyline points="450.0,521.0 450.0,559.0" fill="none" stroke="#634397" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="660.0" y="545.44" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">Second half</text>
+<text x="660.0" y="592.78" text-anchor="middle" font-size="17" font-weight="700" fill="#634397">Stop ends in cycle 513</text>
+<text x="660.0" y="620.44" text-anchor="middle" font-size="16" font-weight="400" fill="#122d43">The step below 0 requests an interrupt.</text>
+<rect x="30" y="653" width="840.000" height="43" rx="5" fill="#dcf5ee" stroke="none"/>
+<rect x="30" y="653" width="4.000" height="43" rx="0" fill="#006f66" stroke="none"/>
+<text x="46" y="679" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">A stop in the second half gives one counter step. It requests an interrupt only if the counter was 0.</text>
+</svg>

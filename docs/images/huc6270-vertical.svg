@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="591" viewBox="0 0 900 591" font-family="Arial, Helvetica, sans-serif">
+<title>Vertical sequencing</title><desc>VSR $1702   ·   VDR $00DF   ·   VCR $000C   ·   263 lines</desc>
+<rect x="0" y="0" width="900.000" height="591" rx="0" fill="#ffffff" stroke="none"/>
+<rect x="0" y="0" width="900.000" height="5" rx="0" fill="#006f66" stroke="none"/>
+<text x="30" y="40" text-anchor="start" font-size="26" font-weight="700" fill="#122d43">Vertical sequencing</text>
+<text x="870" y="40" text-anchor="end" font-size="17" font-weight="700" fill="#006f66">HuC6270</text>
+<text x="30" y="70" text-anchor="start" font-size="17" font-weight="400" fill="#405a70">VSR $1702   ·   VDR $00DF   ·   VCR $000C   ·   263 lines</text>
+<polyline points="30,90 870,90" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="30" y="132" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">State length</text>
+<rect x="164.0" y="111.0" width="7.939" height="32" rx="0" fill="#ac3540" stroke="none"/>
+<polyline points="164.0,111.0 164.0,143.0" fill="none" stroke="#ac3540" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<rect x="171.939" y="111.0" width="63.513" height="32" rx="0" fill="#965306" stroke="none"/>
+<polyline points="171.939,111.0 171.939,143.0" fill="none" stroke="#965306" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<rect x="235.452" y="111.0" width="592.791" height="32" rx="0" fill="#1857a0" stroke="none"/>
+<polyline points="235.452,111.0 235.452,143.0" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="531.8475000000001" y="132.44" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">VDW   ·   224 lines</text>
+<rect x="828.243" y="111.0" width="31.757" height="32" rx="0" fill="#634397" stroke="none"/>
+<polyline points="828.243,111.0 828.243,143.0" fill="none" stroke="#634397" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<rect x="30" y="171.0" width="840.000" height="32" rx="3" fill="#122d43" stroke="none"/>
+<text x="46" y="192" text-anchor="start" font-size="16" font-weight="700" fill="#ffffff">State</text>
+<text x="166" y="192" text-anchor="start" font-size="16" font-weight="700" fill="#ffffff">Load on line</text>
+<text x="336" y="192" text-anchor="start" font-size="16" font-weight="700" fill="#ffffff">Lines used</text>
+<text x="516" y="192" text-anchor="start" font-size="16" font-weight="700" fill="#ffffff">Transition</text>
+<text x="46" y="224" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">VSW</text>
+<text x="166" y="224" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">260</text>
+<text x="336" y="224" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">3</text>
+<text x="516" y="224" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">Vertical sync starts the count</text>
+<rect x="30" y="235.0" width="840.000" height="32" rx="3" fill="#eff3f7" stroke="none"/>
+<text x="46" y="256" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">VDS</text>
+<text x="166" y="256" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">0</text>
+<text x="336" y="256" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">24</text>
+<text x="516" y="256" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">Display start delay</text>
+<text x="46" y="288" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">VDW</text>
+<text x="166" y="288" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">24</text>
+<text x="336" y="288" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">224</text>
+<text x="516" y="288" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">Show the rows</text>
+<rect x="30" y="299.0" width="840.000" height="32" rx="3" fill="#eff3f7" stroke="none"/>
+<text x="46" y="320" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">VCR</text>
+<text x="166" y="320" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">248</text>
+<text x="336" y="320" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">12</text>
+<text x="516" y="320" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">Sync interrupts the count</text>
+<text x="30" y="369" text-anchor="start" font-size="16" font-weight="700" fill="#1857a0">First row</text>
+<text x="132.5" y="402.44" text-anchor="middle" font-size="16" font-weight="700" fill="#405a70">Line 24</text>
+<text x="337.5" y="402.44" text-anchor="middle" font-size="16" font-weight="700" fill="#405a70">Line 25</text>
+<rect x="30.0" y="415.0" width="20.725" height="32" rx="0" fill="#fff1cf" stroke="none"/>
+<polyline points="30.0,415.0 30.0,447.0" fill="none" stroke="#965306" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<rect x="50.725" y="415.0" width="389.275" height="32" rx="0" fill="#e5f0ff" stroke="none"/>
+<polyline points="50.725,415.0 50.725,447.0" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="245.3625" y="436.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">VDW from HDW load</text>
+<rect x="30.0" y="454.0" width="205.000" height="32" rx="0" fill="#eff3f7" stroke="none"/>
+<polyline points="30.0,454.0 30.0,486.0" fill="none" stroke="#122d43" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="132.5" y="475.44" text-anchor="middle" font-size="16" font-weight="700" fill="#122d43">Blank</text>
+<rect x="235.0" y="454.0" width="205.000" height="32" rx="0" fill="#dcf5ee" stroke="none"/>
+<polyline points="235.0,454.0 235.0,486.0" fill="none" stroke="#006f66" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="337.5" y="475.44" text-anchor="middle" font-size="16" font-weight="700" fill="#006f66">Row 0</text>
+<polyline points="235.0,450 235.0,492" fill="none" stroke="#405a70" stroke-width="1.5" stroke-dasharray="4 3" stroke-linejoin="round"/>
+<text x="460" y="369" text-anchor="start" font-size="16" font-weight="700" fill="#634397">First blank line</text>
+<text x="562.5" y="402.44" text-anchor="middle" font-size="16" font-weight="700" fill="#405a70">Line 248</text>
+<text x="767.5" y="402.44" text-anchor="middle" font-size="16" font-weight="700" fill="#405a70">Line 249</text>
+<rect x="460.0" y="415.0" width="20.725" height="32" rx="0" fill="#e5f0ff" stroke="none"/>
+<polyline points="460.0,415.0 460.0,447.0" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<rect x="480.725" y="415.0" width="389.275" height="32" rx="0" fill="#f0ebff" stroke="none"/>
+<polyline points="480.725,415.0 480.725,447.0" fill="none" stroke="#634397" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="675.3625" y="436.44" text-anchor="middle" font-size="16" font-weight="700" fill="#634397">VCR from HDW load</text>
+<rect x="460.0" y="454.0" width="205.000" height="32" rx="0" fill="#eff3f7" stroke="none"/>
+<polyline points="460.0,454.0 460.0,486.0" fill="none" stroke="#122d43" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="562.5" y="475.44" text-anchor="middle" font-size="16" font-weight="700" fill="#122d43">Last row</text>
+<rect x="665.0" y="454.0" width="205.000" height="32" rx="0" fill="#fff1cf" stroke="none"/>
+<polyline points="665.0,454.0 665.0,486.0" fill="none" stroke="#965306" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="767.5" y="475.44" text-anchor="middle" font-size="16" font-weight="700" fill="#965306">Blank</text>
+<polyline points="665.0,450 665.0,492" fill="none" stroke="#405a70" stroke-width="1.5" stroke-dasharray="4 3" stroke-linejoin="round"/>
+<rect x="30" y="515" width="840.000" height="43" rx="5" fill="#dcf5ee" stroke="none"/>
+<rect x="30" y="515" width="4.000" height="43" rx="0" fill="#006f66" stroke="none"/>
+<text x="46" y="541" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">Each field counts its value + 1. VCR would last 13 lines, but vertical sync starts on line 260.</text>
+</svg>

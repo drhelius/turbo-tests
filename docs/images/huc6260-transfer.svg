@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="572" viewBox="0 0 900 572" font-family="Arial, Helvetica, sans-serif">
+<title>Which cycles select the VCE?</title><desc>One side of the block transfer is in the VCE. Each byte takes seven CPU cycles.</desc>
+<rect x="0" y="0" width="900.000" height="572" rx="0" fill="#ffffff" stroke="none"/>
+<rect x="0" y="0" width="900.000" height="5" rx="0" fill="#006f66" stroke="none"/>
+<text x="30" y="40" text-anchor="start" font-size="26" font-weight="700" fill="#122d43">Which cycles select the VCE?</text>
+<text x="870" y="40" text-anchor="end" font-size="17" font-weight="700" fill="#006f66">HuC6260</text>
+<text x="30" y="70" text-anchor="start" font-size="17" font-weight="400" fill="#405a70">One side of the block transfer is in the VCE. Each byte takes seven CPU cycles.</text>
+<polyline points="30,90 870,90" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<rect x="166.0" y="117.5" width="70.000" height="33" rx="0" fill="#eff3f7" stroke="none"/>
+<polyline points="166.0,117.5 166.0,150.5" fill="none" stroke="#405a70" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="201.0" y="139.44" text-anchor="middle" font-size="16" font-weight="700" fill="#405a70">Prev.</text>
+<rect x="236.0" y="117.5" width="490.000" height="33" rx="0" fill="#e5f0ff" stroke="none"/>
+<polyline points="236.0,117.5 236.0,150.5" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="481.0" y="139.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">Current byte</text>
+<rect x="726.0" y="117.5" width="140.000" height="33" rx="0" fill="#eff3f7" stroke="none"/>
+<polyline points="726.0,117.5 726.0,150.5" fill="none" stroke="#405a70" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="796.0" y="139.44" text-anchor="middle" font-size="16" font-weight="700" fill="#405a70">Next byte</text>
+<text x="30" y="188" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">Cycle</text>
+<text x="201.0" y="188.44" text-anchor="middle" font-size="16" font-weight="700" fill="#405a70">6</text>
+<polyline points="166.0,201 166.0,383" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="4 3" stroke-linejoin="round"/>
+<text x="271.0" y="188.44" text-anchor="middle" font-size="16" font-weight="700" fill="#405a70">0</text>
+<polyline points="236.0,201 236.0,383" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="4 3" stroke-linejoin="round"/>
+<text x="341.0" y="188.44" text-anchor="middle" font-size="16" font-weight="700" fill="#405a70">1</text>
+<polyline points="306.0,201 306.0,383" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="4 3" stroke-linejoin="round"/>
+<text x="411.0" y="188.44" text-anchor="middle" font-size="16" font-weight="700" fill="#405a70">2</text>
+<polyline points="376.0,201 376.0,383" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="4 3" stroke-linejoin="round"/>
+<text x="481.0" y="188.44" text-anchor="middle" font-size="16" font-weight="700" fill="#405a70">3</text>
+<polyline points="446.0,201 446.0,383" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="4 3" stroke-linejoin="round"/>
+<text x="551.0" y="188.44" text-anchor="middle" font-size="16" font-weight="700" fill="#405a70">4</text>
+<polyline points="516.0,201 516.0,383" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="4 3" stroke-linejoin="round"/>
+<text x="621.0" y="188.44" text-anchor="middle" font-size="16" font-weight="700" fill="#405a70">5</text>
+<polyline points="586.0,201 586.0,383" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="4 3" stroke-linejoin="round"/>
+<text x="691.0" y="188.44" text-anchor="middle" font-size="16" font-weight="700" fill="#405a70">6</text>
+<polyline points="656.0,201 656.0,383" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="4 3" stroke-linejoin="round"/>
+<text x="761.0" y="188.44" text-anchor="middle" font-size="16" font-weight="700" fill="#405a70">0</text>
+<polyline points="726.0,201 726.0,383" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="4 3" stroke-linejoin="round"/>
+<text x="831.0" y="188.44" text-anchor="middle" font-size="16" font-weight="700" fill="#405a70">1</text>
+<polyline points="796.0,201 796.0,383" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="4 3" stroke-linejoin="round"/>
+<text x="30" y="245" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">Read from VCE</text>
+<rect x="166.0" y="220.0" width="70.000" height="40" rx="0" fill="#006f66" stroke="none"/>
+<polyline points="166.0,220.0 166.0,260.0" fill="none" stroke="#006f66" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="201.0" y="245.44" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">S</text>
+<rect x="236.0" y="220.0" width="70.000" height="40" rx="0" fill="#006f66" stroke="none"/>
+<polyline points="236.0,220.0 236.0,260.0" fill="none" stroke="#006f66" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="271.0" y="245.44" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">S</text>
+<rect x="306.0" y="220.0" width="70.000" height="40" rx="0" fill="#006f66" stroke="none"/>
+<polyline points="306.0,220.0 306.0,260.0" fill="none" stroke="#006f66" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="341.0" y="245.44" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">S</text>
+<rect x="376.0" y="220.0" width="70.000" height="40" rx="0" fill="#eff3f7" stroke="none"/>
+<polyline points="376.0,220.0 376.0,260.0" fill="none" stroke="#122d43" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="411.0" y="245.44" text-anchor="middle" font-size="16" font-weight="700" fill="#122d43">·</text>
+<rect x="446.0" y="220.0" width="70.000" height="40" rx="0" fill="#eff3f7" stroke="none"/>
+<polyline points="446.0,220.0 446.0,260.0" fill="none" stroke="#122d43" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="481.0" y="245.44" text-anchor="middle" font-size="16" font-weight="700" fill="#122d43">·</text>
+<rect x="516.0" y="220.0" width="70.000" height="40" rx="0" fill="#eff3f7" stroke="none"/>
+<polyline points="516.0,220.0 516.0,260.0" fill="none" stroke="#122d43" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="551.0" y="245.44" text-anchor="middle" font-size="16" font-weight="700" fill="#122d43">·</text>
+<rect x="586.0" y="220.0" width="70.000" height="40" rx="0" fill="#eff3f7" stroke="none"/>
+<polyline points="586.0,220.0 586.0,260.0" fill="none" stroke="#122d43" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="621.0" y="245.44" text-anchor="middle" font-size="16" font-weight="700" fill="#122d43">·</text>
+<rect x="656.0" y="220.0" width="70.000" height="40" rx="0" fill="#dcf5ee" stroke="none"/>
+<polyline points="656.0,220.0 656.0,260.0" fill="none" stroke="#006f66" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="691.0" y="245.44" text-anchor="middle" font-size="16" font-weight="700" fill="#006f66">S</text>
+<rect x="726.0" y="220.0" width="70.000" height="40" rx="0" fill="#dcf5ee" stroke="none"/>
+<polyline points="726.0,220.0 726.0,260.0" fill="none" stroke="#006f66" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="761.0" y="245.44" text-anchor="middle" font-size="16" font-weight="700" fill="#006f66">S</text>
+<rect x="796.0" y="220.0" width="70.000" height="40" rx="0" fill="#dcf5ee" stroke="none"/>
+<polyline points="796.0,220.0 796.0,260.0" fill="none" stroke="#006f66" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="831.0" y="245.44" text-anchor="middle" font-size="16" font-weight="700" fill="#006f66">S</text>
+<polyline points="376.0,213 376.0,273" fill="none" stroke="#006f66" stroke-width="2.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="376.0" y="296.12" text-anchor="middle" font-size="18" font-weight="700" fill="#006f66">z</text>
+<text x="30" y="342" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">Write to VCE</text>
+<rect x="166.0" y="317.0" width="70.000" height="40" rx="0" fill="#eff3f7" stroke="none"/>
+<polyline points="166.0,317.0 166.0,357.0" fill="none" stroke="#122d43" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="201.0" y="342.44" text-anchor="middle" font-size="16" font-weight="700" fill="#122d43">·</text>
+<rect x="236.0" y="317.0" width="70.000" height="40" rx="0" fill="#eff3f7" stroke="none"/>
+<polyline points="236.0,317.0 236.0,357.0" fill="none" stroke="#122d43" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="271.0" y="342.44" text-anchor="middle" font-size="16" font-weight="700" fill="#122d43">·</text>
+<rect x="306.0" y="317.0" width="70.000" height="40" rx="0" fill="#634397" stroke="none"/>
+<polyline points="306.0,317.0 306.0,357.0" fill="none" stroke="#634397" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="341.0" y="342.44" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">S</text>
+<rect x="376.0" y="317.0" width="70.000" height="40" rx="0" fill="#634397" stroke="none"/>
+<polyline points="376.0,317.0 376.0,357.0" fill="none" stroke="#634397" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="411.0" y="342.44" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">S</text>
+<rect x="446.0" y="317.0" width="70.000" height="40" rx="0" fill="#634397" stroke="none"/>
+<polyline points="446.0,317.0 446.0,357.0" fill="none" stroke="#634397" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="481.0" y="342.44" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">S</text>
+<rect x="516.0" y="317.0" width="70.000" height="40" rx="0" fill="#634397" stroke="none"/>
+<polyline points="516.0,317.0 516.0,357.0" fill="none" stroke="#634397" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="551.0" y="342.44" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">S</text>
+<rect x="586.0" y="317.0" width="70.000" height="40" rx="0" fill="#634397" stroke="none"/>
+<polyline points="586.0,317.0 586.0,357.0" fill="none" stroke="#634397" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="621.0" y="342.44" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">S</text>
+<rect x="656.0" y="317.0" width="70.000" height="40" rx="0" fill="#eff3f7" stroke="none"/>
+<polyline points="656.0,317.0 656.0,357.0" fill="none" stroke="#122d43" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="691.0" y="342.44" text-anchor="middle" font-size="16" font-weight="700" fill="#122d43">·</text>
+<rect x="726.0" y="317.0" width="70.000" height="40" rx="0" fill="#eff3f7" stroke="none"/>
+<polyline points="726.0,317.0 726.0,357.0" fill="none" stroke="#122d43" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="761.0" y="342.44" text-anchor="middle" font-size="16" font-weight="700" fill="#122d43">·</text>
+<rect x="796.0" y="317.0" width="70.000" height="40" rx="0" fill="#f0ebff" stroke="none"/>
+<polyline points="796.0,317.0 796.0,357.0" fill="none" stroke="#634397" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="831.0" y="342.44" text-anchor="middle" font-size="16" font-weight="700" fill="#634397">S</text>
+<polyline points="516.0,310 516.0,370" fill="none" stroke="#634397" stroke-width="2.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="516.0" y="393.12" text-anchor="middle" font-size="18" font-weight="700" fill="#634397">z</text>
+<polyline points="236.0,116 236.0,384" fill="none" stroke="#122d43" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="726.0,116 726.0,384" fill="none" stroke="#122d43" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="30" y="424" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">S = selected</text>
+<rect x="222" y="408" width="26.000" height="20" rx="3" fill="#006f66" stroke="none"/>
+<text x="258" y="423" text-anchor="start" font-size="16" font-weight="700" fill="#006f66">Read</text>
+<rect x="438" y="408" width="26.000" height="20" rx="3" fill="#634397" stroke="none"/>
+<text x="474" y="423" text-anchor="start" font-size="16" font-weight="700" fill="#634397">Write</text>
+<rect x="576" y="408" width="26.000" height="20" rx="3" fill="#dcf5ee" stroke="#006f66"/>
+<rect x="609" y="408" width="26.000" height="20" rx="3" fill="#f0ebff" stroke="#634397"/>
+<text x="646" y="423" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">Selection for next byte</text>
+<rect x="30" y="461" width="840.000" height="89" rx="5" fill="#dcf5ee" stroke="none"/>
+<rect x="30" y="461" width="4.000" height="89" rx="0" fill="#006f66" stroke="none"/>
+<text x="46" y="487" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">Read from the VCE. Selection starts in cycle 6 of the previous byte and ends after cycle 1.</text>
+<text x="46" y="510" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">Write to the VCE. Selection starts in cycle 1 and lasts through cycle 5, two cycles beyond z.</text>
+<text x="46" y="533" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">The two rows are separate transfers. In each row z marks the end of the access to the VCE.</text>
+</svg>

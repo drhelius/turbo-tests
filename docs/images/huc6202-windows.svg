@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="543" viewBox="0 0 900 543" font-family="Arial, Helvetica, sans-serif">
+<title>Two window edges</title><desc>D = 4   ·   256 pixels   ·   Window widths W1 = 128 and W2 = 240</desc>
+<rect x="0" y="0" width="900.000" height="543" rx="0" fill="#ffffff" stroke="none"/>
+<rect x="0" y="0" width="900.000" height="5" rx="0" fill="#006f66" stroke="none"/>
+<text x="30" y="40" text-anchor="start" font-size="26" font-weight="700" fill="#122d43">Two window edges</text>
+<text x="870" y="40" text-anchor="end" font-size="17" font-weight="700" fill="#006f66">HuC6202</text>
+<text x="30" y="70" text-anchor="start" font-size="17" font-weight="400" fill="#405a70">D = 4   ·   256 pixels   ·   Window widths W1 = 128 and W2 = 240</text>
+<polyline points="30,90 870,90" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="155.0,144 155.0,335" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="155.0" y="133.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">0</text>
+<polyline points="288.24,144 288.24,335" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="288.24" y="133.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">65</text>
+<polyline points="419.431,144 419.431,335" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="419.431" y="133.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">129</text>
+<polyline points="649.015,144 649.015,335" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="649.015" y="133.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">241</text>
+<polyline points="813.003,144 813.003,335" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="813.003" y="133.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">321</text>
+<polyline points="854.0,144 854.0,335" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="854.0" y="133.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">341</text>
+<polyline points="155.0,144 854.0,144" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="30" y="131" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">Dot n</text>
+<text x="30" y="182" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">Window 1</text>
+<rect x="155.0" y="161.0" width="264.431" height="32" rx="0" fill="#006f66" stroke="none"/>
+<polyline points="155.0,161.0 155.0,193.0" fill="none" stroke="#006f66" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="287.2155" y="182.44" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">Inside</text>
+<rect x="419.431" y="161.0" width="434.569" height="32" rx="0" fill="#eff3f7" stroke="none"/>
+<polyline points="419.431,161.0 419.431,193.0" fill="none" stroke="#122d43" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="636.7155" y="182.44" text-anchor="middle" font-size="16" font-weight="700" fill="#122d43">Outside</text>
+<text x="30" y="226" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">Window 2</text>
+<rect x="155.0" y="205.0" width="494.015" height="32" rx="0" fill="#1857a0" stroke="none"/>
+<polyline points="155.0,205.0 155.0,237.0" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="402.0075" y="226.44" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">Inside</text>
+<rect x="649.015" y="205.0" width="204.985" height="32" rx="0" fill="#eff3f7" stroke="none"/>
+<polyline points="649.015,205.0 649.015,237.0" fill="none" stroke="#122d43" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="751.5074999999999" y="226.44" text-anchor="middle" font-size="16" font-weight="700" fill="#122d43">Outside</text>
+<text x="30" y="275" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">Rules</text>
+<rect x="155.0" y="254.0" width="264.431" height="32" rx="0" fill="#f0ebff" stroke="none"/>
+<polyline points="155.0,254.0 155.0,286.0" fill="none" stroke="#634397" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="287.2155" y="275.44" text-anchor="middle" font-size="16" font-weight="700" fill="#634397">Both</text>
+<rect x="419.431" y="254.0" width="229.584" height="32" rx="0" fill="#fff1cf" stroke="none"/>
+<polyline points="419.431,254.0 419.431,286.0" fill="none" stroke="#965306" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="534.223" y="275.44" text-anchor="middle" font-size="16" font-weight="700" fill="#965306">Only 2</text>
+<rect x="649.015" y="254.0" width="204.985" height="32" rx="0" fill="#e5f0ff" stroke="none"/>
+<polyline points="649.015,254.0 649.015,286.0" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="751.5074999999999" y="275.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">Neither</text>
+<text x="30" y="322" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">Display</text>
+<rect x="288.24" y="301.0" width="524.763" height="32" rx="0" fill="#dcf5ee" stroke="none"/>
+<polyline points="288.24,301.0 288.24,333.0" fill="none" stroke="#006f66" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="550.6215" y="322.44" text-anchor="middle" font-size="16" font-weight="700" fill="#006f66">Picture</text>
+<polyline points="288.24,334 288.24,343" fill="none" stroke="#405a70" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="288.24" y="364.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">x = 0</text>
+<polyline points="419.431,334 419.431,343" fill="none" stroke="#405a70" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="419.431" y="364.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">x = 64</text>
+<polyline points="649.015,334 649.015,343" fill="none" stroke="#405a70" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="649.015" y="364.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">x = 176</text>
+<polyline points="813.003,334 813.003,343" fill="none" stroke="#405a70" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="813.003" y="364.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">x = 256</text>
+<rect x="30" y="390.0" width="840.000" height="34" rx="3" fill="#122d43" stroke="none"/>
+<text x="46" y="412" text-anchor="start" font-size="16" font-weight="700" fill="#ffffff">Both inside</text>
+<text x="245" y="412" text-anchor="start" font-size="16" font-weight="700" fill="#ffffff">Only window 2</text>
+<text x="449" y="412" text-anchor="start" font-size="16" font-weight="700" fill="#ffffff">Only window 1</text>
+<text x="660" y="412" text-anchor="start" font-size="16" font-weight="700" fill="#ffffff">Neither</text>
+<text x="46" y="446" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">PR1 bits 0–3</text>
+<text x="245" y="446" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">PR1 bits 4–7</text>
+<text x="449" y="446" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">PR2 bits 0–3</text>
+<text x="660" y="446" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">PR2 bits 4–7</text>
+<rect x="30" y="480" width="840.000" height="43" rx="5" fill="#dcf5ee" stroke="none"/>
+<rect x="30" y="480" width="4.000" height="43" rx="0" fill="#006f66" stroke="none"/>
+<text x="46" y="506" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">Dots 0 to W are inside. Dot W + 1 is outside. Pixel 0 is in dot 65.</text>
+</svg>

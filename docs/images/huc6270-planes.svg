@@ -1,0 +1,168 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="635" viewBox="0 0 900 635" font-family="Arial, Helvetica, sans-serif">
+<title>Four planes make one row of a tile</title><desc>Read across to get the byte in memory. Read down to get the color number of a pixel.</desc>
+<rect x="0" y="0" width="900.000" height="635" rx="0" fill="#ffffff" stroke="none"/>
+<rect x="0" y="0" width="900.000" height="5" rx="0" fill="#006f66" stroke="none"/>
+<text x="30" y="40" text-anchor="start" font-size="26" font-weight="700" fill="#122d43">Four planes make one row of a tile</text>
+<text x="870" y="40" text-anchor="end" font-size="17" font-weight="700" fill="#006f66">HuC6270</text>
+<text x="30" y="70" text-anchor="start" font-size="17" font-weight="400" fill="#405a70">Read across to get the byte in memory. Read down to get the color number of a pixel.</text>
+<polyline points="30,90 870,90" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="30" y="136" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">Pixel x</text>
+<text x="30" y="176" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">Bit in the byte</text>
+<text x="30" y="425" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">Color number</text>
+<text x="806" y="176.44" text-anchor="middle" font-size="16" font-weight="700" fill="#405a70">Byte</text>
+<text x="223.5" y="136.44" text-anchor="middle" font-size="16" font-weight="700" fill="#405a70">0</text>
+<text x="223.5" y="176.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">7</text>
+<rect x="190.0" y="399.0" width="67.000" height="42" rx="0" fill="#eff3f7" stroke="none"/>
+<polyline points="190.0,399.0 190.0,441.0" fill="none" stroke="#122d43" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="223.5" y="425.44" text-anchor="middle" font-size="16" font-weight="700" fill="#122d43">0</text>
+<text x="290.5" y="136.44" text-anchor="middle" font-size="16" font-weight="700" fill="#405a70">1</text>
+<text x="290.5" y="176.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">6</text>
+<rect x="257.0" y="399.0" width="67.000" height="42" rx="0" fill="#dcf5ee" stroke="none"/>
+<polyline points="257.0,399.0 257.0,441.0" fill="none" stroke="#006f66" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="290.5" y="425.44" text-anchor="middle" font-size="16" font-weight="700" fill="#006f66">1</text>
+<text x="357.5" y="136.44" text-anchor="middle" font-size="16" font-weight="700" fill="#405a70">2</text>
+<text x="357.5" y="176.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">5</text>
+<rect x="324.0" y="399.0" width="67.000" height="42" rx="0" fill="#dcf5ee" stroke="none"/>
+<polyline points="324.0,399.0 324.0,441.0" fill="none" stroke="#006f66" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="357.5" y="425.44" text-anchor="middle" font-size="16" font-weight="700" fill="#006f66">2</text>
+<text x="424.5" y="136.44" text-anchor="middle" font-size="16" font-weight="700" fill="#405a70">3</text>
+<text x="424.5" y="176.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">4</text>
+<rect x="391.0" y="399.0" width="67.000" height="42" rx="0" fill="#dcf5ee" stroke="none"/>
+<polyline points="391.0,399.0 391.0,441.0" fill="none" stroke="#006f66" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="424.5" y="425.44" text-anchor="middle" font-size="16" font-weight="700" fill="#006f66">3</text>
+<text x="491.5" y="136.44" text-anchor="middle" font-size="16" font-weight="700" fill="#405a70">4</text>
+<text x="491.5" y="176.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">3</text>
+<rect x="458.0" y="399.0" width="67.000" height="42" rx="0" fill="#dcf5ee" stroke="none"/>
+<polyline points="458.0,399.0 458.0,441.0" fill="none" stroke="#006f66" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="491.5" y="425.44" text-anchor="middle" font-size="16" font-weight="700" fill="#006f66">4</text>
+<text x="558.5" y="136.44" text-anchor="middle" font-size="16" font-weight="700" fill="#405a70">5</text>
+<text x="558.5" y="176.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">2</text>
+<rect x="525.0" y="399.0" width="67.000" height="42" rx="0" fill="#dcf5ee" stroke="none"/>
+<polyline points="525.0,399.0 525.0,441.0" fill="none" stroke="#006f66" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="558.5" y="425.44" text-anchor="middle" font-size="16" font-weight="700" fill="#006f66">8</text>
+<text x="625.5" y="136.44" text-anchor="middle" font-size="16" font-weight="700" fill="#405a70">6</text>
+<text x="625.5" y="176.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">1</text>
+<rect x="592.0" y="399.0" width="67.000" height="42" rx="0" fill="#006f66" stroke="none"/>
+<polyline points="592.0,399.0 592.0,441.0" fill="none" stroke="#006f66" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="625.5" y="425.44" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">15</text>
+<text x="692.5" y="136.44" text-anchor="middle" font-size="16" font-weight="700" fill="#405a70">7</text>
+<text x="692.5" y="176.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">0</text>
+<rect x="659.0" y="399.0" width="67.000" height="42" rx="0" fill="#eff3f7" stroke="none"/>
+<polyline points="659.0,399.0 659.0,441.0" fill="none" stroke="#122d43" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="692.5" y="425.44" text-anchor="middle" font-size="16" font-weight="700" fill="#122d43">0</text>
+<text x="30" y="231" text-anchor="start" font-size="16" font-weight="700" fill="#006f66">Plane 0</text>
+<text x="151" y="231.44" text-anchor="middle" font-size="16" font-weight="700" fill="#006f66">× 1</text>
+<rect x="190.0" y="206.5" width="67.000" height="39" rx="0" fill="#dcf5ee" stroke="none"/>
+<polyline points="190.0,206.5 190.0,245.5" fill="none" stroke="#006f66" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="223.5" y="231.44" text-anchor="middle" font-size="16" font-weight="700" fill="#006f66">0</text>
+<rect x="257.0" y="206.5" width="67.000" height="39" rx="0" fill="#006f66" stroke="none"/>
+<polyline points="257.0,206.5 257.0,245.5" fill="none" stroke="#006f66" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="290.5" y="231.44" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">1</text>
+<rect x="324.0" y="206.5" width="67.000" height="39" rx="0" fill="#dcf5ee" stroke="none"/>
+<polyline points="324.0,206.5 324.0,245.5" fill="none" stroke="#006f66" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="357.5" y="231.44" text-anchor="middle" font-size="16" font-weight="700" fill="#006f66">0</text>
+<rect x="391.0" y="206.5" width="67.000" height="39" rx="0" fill="#006f66" stroke="none"/>
+<polyline points="391.0,206.5 391.0,245.5" fill="none" stroke="#006f66" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="424.5" y="231.44" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">1</text>
+<rect x="458.0" y="206.5" width="67.000" height="39" rx="0" fill="#dcf5ee" stroke="none"/>
+<polyline points="458.0,206.5 458.0,245.5" fill="none" stroke="#006f66" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="491.5" y="231.44" text-anchor="middle" font-size="16" font-weight="700" fill="#006f66">0</text>
+<rect x="525.0" y="206.5" width="67.000" height="39" rx="0" fill="#dcf5ee" stroke="none"/>
+<polyline points="525.0,206.5 525.0,245.5" fill="none" stroke="#006f66" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="558.5" y="231.44" text-anchor="middle" font-size="16" font-weight="700" fill="#006f66">0</text>
+<rect x="592.0" y="206.5" width="67.000" height="39" rx="0" fill="#006f66" stroke="none"/>
+<polyline points="592.0,206.5 592.0,245.5" fill="none" stroke="#006f66" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="625.5" y="231.44" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">1</text>
+<rect x="659.0" y="206.5" width="67.000" height="39" rx="0" fill="#dcf5ee" stroke="none"/>
+<polyline points="659.0,206.5 659.0,245.5" fill="none" stroke="#006f66" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="692.5" y="231.44" text-anchor="middle" font-size="16" font-weight="700" fill="#006f66">0</text>
+<text x="806" y="232.46" text-anchor="middle" font-size="19" font-weight="700" fill="#006f66">$52</text>
+<text x="30" y="277" text-anchor="start" font-size="16" font-weight="700" fill="#1857a0">Plane 1</text>
+<text x="151" y="277.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">× 2</text>
+<rect x="190.0" y="252.5" width="67.000" height="39" rx="0" fill="#e5f0ff" stroke="none"/>
+<polyline points="190.0,252.5 190.0,291.5" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="223.5" y="277.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">0</text>
+<rect x="257.0" y="252.5" width="67.000" height="39" rx="0" fill="#e5f0ff" stroke="none"/>
+<polyline points="257.0,252.5 257.0,291.5" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="290.5" y="277.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">0</text>
+<rect x="324.0" y="252.5" width="67.000" height="39" rx="0" fill="#1857a0" stroke="none"/>
+<polyline points="324.0,252.5 324.0,291.5" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="357.5" y="277.44" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">1</text>
+<rect x="391.0" y="252.5" width="67.000" height="39" rx="0" fill="#1857a0" stroke="none"/>
+<polyline points="391.0,252.5 391.0,291.5" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="424.5" y="277.44" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">1</text>
+<rect x="458.0" y="252.5" width="67.000" height="39" rx="0" fill="#e5f0ff" stroke="none"/>
+<polyline points="458.0,252.5 458.0,291.5" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="491.5" y="277.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">0</text>
+<rect x="525.0" y="252.5" width="67.000" height="39" rx="0" fill="#e5f0ff" stroke="none"/>
+<polyline points="525.0,252.5 525.0,291.5" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="558.5" y="277.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">0</text>
+<rect x="592.0" y="252.5" width="67.000" height="39" rx="0" fill="#1857a0" stroke="none"/>
+<polyline points="592.0,252.5 592.0,291.5" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="625.5" y="277.44" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">1</text>
+<rect x="659.0" y="252.5" width="67.000" height="39" rx="0" fill="#e5f0ff" stroke="none"/>
+<polyline points="659.0,252.5 659.0,291.5" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="692.5" y="277.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">0</text>
+<text x="806" y="278.46" text-anchor="middle" font-size="19" font-weight="700" fill="#1857a0">$32</text>
+<text x="30" y="323" text-anchor="start" font-size="16" font-weight="700" fill="#965306">Plane 2</text>
+<text x="151" y="323.44" text-anchor="middle" font-size="16" font-weight="700" fill="#965306">× 4</text>
+<rect x="190.0" y="298.5" width="67.000" height="39" rx="0" fill="#fff1cf" stroke="none"/>
+<polyline points="190.0,298.5 190.0,337.5" fill="none" stroke="#965306" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="223.5" y="323.44" text-anchor="middle" font-size="16" font-weight="700" fill="#965306">0</text>
+<rect x="257.0" y="298.5" width="67.000" height="39" rx="0" fill="#fff1cf" stroke="none"/>
+<polyline points="257.0,298.5 257.0,337.5" fill="none" stroke="#965306" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="290.5" y="323.44" text-anchor="middle" font-size="16" font-weight="700" fill="#965306">0</text>
+<rect x="324.0" y="298.5" width="67.000" height="39" rx="0" fill="#fff1cf" stroke="none"/>
+<polyline points="324.0,298.5 324.0,337.5" fill="none" stroke="#965306" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="357.5" y="323.44" text-anchor="middle" font-size="16" font-weight="700" fill="#965306">0</text>
+<rect x="391.0" y="298.5" width="67.000" height="39" rx="0" fill="#fff1cf" stroke="none"/>
+<polyline points="391.0,298.5 391.0,337.5" fill="none" stroke="#965306" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="424.5" y="323.44" text-anchor="middle" font-size="16" font-weight="700" fill="#965306">0</text>
+<rect x="458.0" y="298.5" width="67.000" height="39" rx="0" fill="#965306" stroke="none"/>
+<polyline points="458.0,298.5 458.0,337.5" fill="none" stroke="#965306" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="491.5" y="323.44" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">1</text>
+<rect x="525.0" y="298.5" width="67.000" height="39" rx="0" fill="#fff1cf" stroke="none"/>
+<polyline points="525.0,298.5 525.0,337.5" fill="none" stroke="#965306" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="558.5" y="323.44" text-anchor="middle" font-size="16" font-weight="700" fill="#965306">0</text>
+<rect x="592.0" y="298.5" width="67.000" height="39" rx="0" fill="#965306" stroke="none"/>
+<polyline points="592.0,298.5 592.0,337.5" fill="none" stroke="#965306" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="625.5" y="323.44" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">1</text>
+<rect x="659.0" y="298.5" width="67.000" height="39" rx="0" fill="#fff1cf" stroke="none"/>
+<polyline points="659.0,298.5 659.0,337.5" fill="none" stroke="#965306" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="692.5" y="323.44" text-anchor="middle" font-size="16" font-weight="700" fill="#965306">0</text>
+<text x="806" y="324.46" text-anchor="middle" font-size="19" font-weight="700" fill="#965306">$0A</text>
+<text x="30" y="369" text-anchor="start" font-size="16" font-weight="700" fill="#634397">Plane 3</text>
+<text x="151" y="369.44" text-anchor="middle" font-size="16" font-weight="700" fill="#634397">× 8</text>
+<rect x="190.0" y="344.5" width="67.000" height="39" rx="0" fill="#f0ebff" stroke="none"/>
+<polyline points="190.0,344.5 190.0,383.5" fill="none" stroke="#634397" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="223.5" y="369.44" text-anchor="middle" font-size="16" font-weight="700" fill="#634397">0</text>
+<rect x="257.0" y="344.5" width="67.000" height="39" rx="0" fill="#f0ebff" stroke="none"/>
+<polyline points="257.0,344.5 257.0,383.5" fill="none" stroke="#634397" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="290.5" y="369.44" text-anchor="middle" font-size="16" font-weight="700" fill="#634397">0</text>
+<rect x="324.0" y="344.5" width="67.000" height="39" rx="0" fill="#f0ebff" stroke="none"/>
+<polyline points="324.0,344.5 324.0,383.5" fill="none" stroke="#634397" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="357.5" y="369.44" text-anchor="middle" font-size="16" font-weight="700" fill="#634397">0</text>
+<rect x="391.0" y="344.5" width="67.000" height="39" rx="0" fill="#f0ebff" stroke="none"/>
+<polyline points="391.0,344.5 391.0,383.5" fill="none" stroke="#634397" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="424.5" y="369.44" text-anchor="middle" font-size="16" font-weight="700" fill="#634397">0</text>
+<rect x="458.0" y="344.5" width="67.000" height="39" rx="0" fill="#f0ebff" stroke="none"/>
+<polyline points="458.0,344.5 458.0,383.5" fill="none" stroke="#634397" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="491.5" y="369.44" text-anchor="middle" font-size="16" font-weight="700" fill="#634397">0</text>
+<rect x="525.0" y="344.5" width="67.000" height="39" rx="0" fill="#634397" stroke="none"/>
+<polyline points="525.0,344.5 525.0,383.5" fill="none" stroke="#634397" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="558.5" y="369.44" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">1</text>
+<rect x="592.0" y="344.5" width="67.000" height="39" rx="0" fill="#634397" stroke="none"/>
+<polyline points="592.0,344.5 592.0,383.5" fill="none" stroke="#634397" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="625.5" y="369.44" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">1</text>
+<rect x="659.0" y="344.5" width="67.000" height="39" rx="0" fill="#f0ebff" stroke="none"/>
+<polyline points="659.0,344.5 659.0,383.5" fill="none" stroke="#634397" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="692.5" y="369.44" text-anchor="middle" font-size="16" font-weight="700" fill="#634397">0</text>
+<text x="806" y="370.46" text-anchor="middle" font-size="19" font-weight="700" fill="#634397">$06</text>
+<rect x="591.0" y="196" width="69.000" height="253" rx="5" fill="none" stroke="#122d43"/>
+<text x="30" y="489" text-anchor="start" font-size="17" font-weight="400" fill="#122d43">Pixel 3 uses planes 0 and 1, giving 1 + 2 = 3. Pixel 6 uses all four, giving 1 + 2 + 4 + 8 = 15.</text>
+<text x="30" y="520" text-anchor="start" font-size="17" font-weight="400" fill="#122d43">Plane 0 has bits 7 to 0 in this order    0 1 0 1 0 0 1 0    =    $52.</text>
+<rect x="30" y="550" width="840.000" height="66" rx="5" fill="#dcf5ee" stroke="none"/>
+<rect x="30" y="550" width="4.000" height="66" rx="0" fill="#006f66" stroke="none"/>
+<text x="46" y="576" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">For the first row of the tile, word 0 is $3252 and word 8 is $060A.</text>
+<text x="46" y="599" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">Both words describe all eight pixels. Color number 0 is transparent.</text>
+</svg>

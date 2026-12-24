@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="569" viewBox="0 0 900 569" font-family="Arial, Helvetica, sans-serif">
+<title>Display controller</title><desc>The CPU, transfers and display fetches share a single word-addressed memory.</desc>
+<rect x="0" y="0" width="900.000" height="569" rx="0" fill="#ffffff" stroke="none"/>
+<rect x="0" y="0" width="900.000" height="5" rx="0" fill="#006f66" stroke="none"/>
+<text x="30" y="40" text-anchor="start" font-size="26" font-weight="700" fill="#122d43">Display controller</text>
+<text x="870" y="40" text-anchor="end" font-size="17" font-weight="700" fill="#006f66">HuC6270</text>
+<text x="30" y="70" text-anchor="start" font-size="17" font-weight="400" fill="#405a70">The CPU, transfers and display fetches share a single word-addressed memory.</text>
+<polyline points="30,90 870,90" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<rect x="30" y="128" width="222.000" height="80" rx="7" fill="#eff3f7" stroke="#122d43"/>
+<text x="141.0" y="162.12" text-anchor="middle" font-size="18" font-weight="700" fill="#122d43">CPU interface</text>
+<text x="141.0" y="186.44" text-anchor="middle" font-size="16" font-weight="400" fill="#122d43">Ports and status</text>
+<rect x="339" y="128" width="222.000" height="80" rx="7" fill="#dcf5ee" stroke="#006f66"/>
+<text x="450.0" y="162.12" text-anchor="middle" font-size="18" font-weight="700" fill="#006f66">Display timing</text>
+<text x="450.0" y="186.44" text-anchor="middle" font-size="16" font-weight="400" fill="#122d43">Counters and interrupts</text>
+<rect x="648" y="128" width="222.000" height="80" rx="7" fill="#fff1cf" stroke="#965306"/>
+<text x="759.0" y="162.12" text-anchor="middle" font-size="18" font-weight="700" fill="#965306">VRAM</text>
+<text x="759.0" y="186.44" text-anchor="middle" font-size="16" font-weight="400" fill="#122d43">32 K × 16 bits</text>
+<polyline points="252,168 339,168" fill="none" stroke="#405a70" stroke-width="2.2" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="329,173 339,168 329,163" fill="#405a70" stroke="#405a70" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="262,163 252,168 262,173" fill="#405a70" stroke="#405a70" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<rect x="30" y="271" width="222.000" height="86" rx="7" fill="#f0ebff" stroke="#634397"/>
+<text x="141.0" y="308.12" text-anchor="middle" font-size="18" font-weight="700" fill="#634397">Transfer unit</text>
+<text x="141.0" y="332.44" text-anchor="middle" font-size="16" font-weight="400" fill="#122d43">SAT and VRAM transfers</text>
+<rect x="339" y="271" width="222.000" height="86" rx="7" fill="#fff1cf" stroke="#965306"/>
+<text x="450.0" y="308.12" text-anchor="middle" font-size="18" font-weight="700" fill="#965306">Arbiter</text>
+<text x="450.0" y="332.44" text-anchor="middle" font-size="16" font-weight="400" fill="#122d43">Slots and requests</text>
+<polyline points="141,208 141,271" fill="none" stroke="#405a70" stroke-width="2.2" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="136,261 141,271 146,261" fill="#405a70" stroke="#405a70" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="252,314 339,314" fill="none" stroke="#634397" stroke-width="2.2" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="329,319 339,314 329,309" fill="#634397" stroke="#634397" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="262,309 252,314 262,319" fill="#634397" stroke="#634397" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="450,208 450,271" fill="none" stroke="#006f66" stroke-width="2.2" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="445,261 450,271 455,261" fill="#006f66" stroke="#006f66" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="561,314 759,314 759,208" fill="none" stroke="#965306" stroke-width="2.2" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="764,218 759,208 754,218" fill="#965306" stroke="#965306" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="571,309 561,314 571,319" fill="#965306" stroke="#965306" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="252,191 293,191 293,290 339,290" fill="none" stroke="#405a70" stroke-width="2.2" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="329,295 339,290 329,285" fill="#405a70" stroke="#405a70" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="262,186 252,191 262,196" fill="#405a70" stroke="#405a70" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<rect x="30" y="420" width="222.000" height="80" rx="7" fill="#f0ebff" stroke="#634397"/>
+<text x="141.0" y="454.12" text-anchor="middle" font-size="18" font-weight="700" fill="#634397">Sprites</text>
+<text x="141.0" y="478.44" text-anchor="middle" font-size="16" font-weight="400" fill="#122d43">List and collisions</text>
+<rect x="339" y="420" width="222.000" height="80" rx="7" fill="#e5f0ff" stroke="#1857a0"/>
+<text x="450.0" y="454.12" text-anchor="middle" font-size="18" font-weight="700" fill="#1857a0">Background</text>
+<text x="450.0" y="478.44" text-anchor="middle" font-size="16" font-weight="400" fill="#122d43">Map and tiles</text>
+<rect x="648" y="420" width="222.000" height="80" rx="7" fill="#dcf5ee" stroke="#006f66"/>
+<text x="759.0" y="454.12" text-anchor="middle" font-size="18" font-weight="700" fill="#006f66">Priority</text>
+<text x="759.0" y="478.44" text-anchor="middle" font-size="16" font-weight="400" fill="#122d43">9-bit output index</text>
+<polyline points="141,357 141,420" fill="none" stroke="#634397" stroke-width="2.2" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="136,410 141,420 146,410" fill="#634397" stroke="#634397" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="382,357 382,387 206,387 206,420" fill="none" stroke="#965306" stroke-width="2.2" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="201,410 206,420 211,410" fill="#965306" stroke="#965306" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="450,357 450,420" fill="none" stroke="#965306" stroke-width="2.2" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="445,410 450,420 455,410" fill="#965306" stroke="#965306" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="561,460 648,460" fill="none" stroke="#1857a0" stroke-width="2.2" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="638,465 648,460 638,455" fill="#1857a0" stroke="#1857a0" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="141,500 141,538 759,538 759,500" fill="none" stroke="#634397" stroke-width="2.2" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="764,510 759,500 754,510" fill="#634397" stroke="#634397" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+</svg>

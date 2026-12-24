@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="706" viewBox="0 0 900 706" font-family="Arial, Helvetica, sans-serif">
+<title>Horizontal geometry</title><desc>D = 4   ·   HSR $0202   ·   HDR $031F   ·   A line has 341 dots.</desc>
+<rect x="0.00" y="0.00" width="900.00" height="706.00" rx="0" fill="#ffffff" stroke="none"/>
+<rect x="0.00" y="0.00" width="900.00" height="5.00" rx="0" fill="#006f66" stroke="none"/>
+<text x="30.00" y="40.00" text-anchor="start" font-size="26" font-weight="700" fill="#122d43">Horizontal geometry</text>
+<text x="870.00" y="40.00" text-anchor="end" font-size="17" font-weight="700" fill="#006f66">HuC6270</text>
+<text x="30.00" y="70.00" text-anchor="start" font-size="17" font-weight="400" fill="#405a70">D = 4   ·   HSR $0202   ·   HDR $031F   ·   A line has 341 dots.</text>
+<polyline points="30.00,90.00 870.00,90.00" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="30.00" y="121.00" text-anchor="start" font-size="15" font-weight="700" fill="#405a70">Dot</text>
+<text x="64.00" y="121.00" text-anchor="middle" font-size="14" font-weight="700" fill="#405a70">0</text>
+<polyline points="70.00,128.00 70.00,138.00" fill="none" stroke="#405a70" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="110.17" y="121.00" text-anchor="middle" font-size="14" font-weight="700" fill="#405a70">S = 10</text>
+<polyline points="93.17,128.00 93.17,138.00" fill="none" stroke="#405a70" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="172.77" y="121.00" text-anchor="middle" font-size="14" font-weight="700" fill="#405a70">L = 34</text>
+<polyline points="148.77,128.00 148.77,138.00" fill="none" stroke="#405a70" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="741.85" y="121.00" text-anchor="middle" font-size="14" font-weight="700" fill="#405a70">E = 290</text>
+<polyline points="741.85,128.00 741.85,138.00" fill="none" stroke="#405a70" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="815.98" y="121.00" text-anchor="middle" font-size="14" font-weight="700" fill="#405a70">322</text>
+<polyline points="815.98,128.00 815.98,138.00" fill="none" stroke="#405a70" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="864.00" y="121.00" text-anchor="middle" font-size="14" font-weight="700" fill="#405a70">341</text>
+<polyline points="860.00,128.00 860.00,138.00" fill="none" stroke="#405a70" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<rect x="70.00" y="140.00" width="23.17" height="30.00" rx="0" fill="#ac3540" stroke="#ffffff"/>
+<rect x="93.17" y="140.00" width="55.60" height="30.00" rx="0" fill="#965306" stroke="#ffffff"/>
+<text x="120.97" y="160.00" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">HDS</text>
+<rect x="148.77" y="140.00" width="593.08" height="30.00" rx="0" fill="#1857a0" stroke="#ffffff"/>
+<text x="445.31" y="160.00" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">HDW   ·   32 characters</text>
+<rect x="741.85" y="140.00" width="74.13" height="30.00" rx="0" fill="#634397" stroke="#ffffff"/>
+<text x="778.91" y="160.00" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">HDE</text>
+<rect x="815.98" y="140.00" width="44.02" height="30.00" rx="0" fill="#ac3540" stroke="#ffffff"/>
+<text x="837.99" y="160.00" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">HSW</text>
+<rect x="70.00" y="206.00" width="790.00" height="204.00" rx="0" fill="#eff3f7" stroke="#c5d3df"/>
+<rect x="220.59" y="232.00" width="593.08" height="152.00" rx="0" fill="#dcf5ee" stroke="#006f66"/>
+<polyline points="148.77,170.00 148.77,410.00" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="4 4" stroke-linejoin="round"/>
+<polyline points="148.77,398.00 220.59,398.00" fill="none" stroke="#006f66" stroke-width="2" stroke-dasharray="none" stroke-linejoin="round"/>
+<polygon points="212.59,393.00 220.59,398.00 212.59,403.00" fill="#006f66"/>
+<polyline points="741.85,170.00 741.85,410.00" fill="none" stroke="#634397" stroke-width="1.5" stroke-dasharray="4 4" stroke-linejoin="round"/>
+<polyline points="741.85,398.00 813.67,398.00" fill="none" stroke="#006f66" stroke-width="2" stroke-dasharray="none" stroke-linejoin="round"/>
+<polygon points="805.67,393.00 813.67,398.00 805.67,403.00" fill="#006f66"/>
+<polyline points="220.59,384.00 220.59,404.00" fill="none" stroke="#006f66" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="813.67,384.00 813.67,404.00" fill="none" stroke="#006f66" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="228.59" y="403.00" text-anchor="start" font-size="14" font-weight="700" fill="#006f66">31 dots</text>
+<text x="733.85" y="403.00" text-anchor="end" font-size="14" font-weight="700" fill="#006f66">31 dots</text>
+<text x="517.13" y="296.00" text-anchor="middle" font-size="28" font-weight="700" fill="#006f66">256 pixels</text>
+<text x="517.13" y="324.00" text-anchor="middle" font-size="18" font-weight="700" fill="#122d43">Dots 65 to 320</text>
+<text x="517.13" y="350.00" text-anchor="middle" font-size="16" font-weight="400" fill="#405a70">One dot for each pixel</text>
+<text x="107.38" y="225.00" text-anchor="middle" font-size="14" font-weight="400" fill="#405a70">Border</text>
+<polyline points="70.00,138.00 70.00,410.00" fill="none" stroke="#ac3540" stroke-width="3" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="70.00,434.00 70.00,413.00" fill="none" stroke="#ac3540" stroke-width="2" stroke-dasharray="none" stroke-linejoin="round"/>
+<polygon points="65.00,421.00 70.00,413.00 75.00,421.00" fill="#ac3540"/>
+<text x="82.00" y="434.00" text-anchor="start" font-size="15" font-weight="700" fill="#ac3540">Horizontal sync   ·   clock 0</text>
+<rect x="30.00" y="456.00" width="840.00" height="32.00" rx="2" fill="#122d43" stroke="none"/>
+<text x="46.00" y="477.00" text-anchor="start" font-size="15" font-weight="700" fill="#ffffff">Field</text>
+<text x="140.00" y="477.00" text-anchor="start" font-size="15" font-weight="700" fill="#ffffff">Register bits</text>
+<text x="310.00" y="477.00" text-anchor="start" font-size="15" font-weight="700" fill="#ffffff">Value</text>
+<text x="400.00" y="477.00" text-anchor="start" font-size="15" font-weight="700" fill="#ffffff">Length = value + 1</text>
+<text x="610.00" y="477.00" text-anchor="start" font-size="15" font-weight="700" fill="#ffffff">Dots</text>
+<text x="46.00" y="508.00" text-anchor="start" font-size="15" font-weight="700" fill="#965306">HDS</text>
+<text x="140.00" y="508.00" text-anchor="start" font-size="15" font-weight="400" fill="#122d43">HSR bits 8–14</text>
+<text x="310.00" y="508.00" text-anchor="start" font-size="15" font-weight="400" fill="#122d43">$02</text>
+<text x="400.00" y="508.00" text-anchor="start" font-size="15" font-weight="400" fill="#122d43">3 characters, 24 dots</text>
+<text x="610.00" y="508.00" text-anchor="start" font-size="15" font-weight="400" fill="#122d43">10 to 33</text>
+<rect x="30.00" y="518.00" width="840.00" height="30.00" rx="0" fill="#eff3f7" stroke="none"/>
+<text x="46.00" y="538.00" text-anchor="start" font-size="15" font-weight="700" fill="#1857a0">HDW</text>
+<text x="140.00" y="538.00" text-anchor="start" font-size="15" font-weight="400" fill="#122d43">HDR bits 0–6</text>
+<text x="310.00" y="538.00" text-anchor="start" font-size="15" font-weight="400" fill="#122d43">$1F</text>
+<text x="400.00" y="538.00" text-anchor="start" font-size="15" font-weight="400" fill="#122d43">32 characters, 256 dots</text>
+<text x="610.00" y="538.00" text-anchor="start" font-size="15" font-weight="400" fill="#122d43">34 to 289</text>
+<text x="46.00" y="568.00" text-anchor="start" font-size="15" font-weight="700" fill="#634397">HDE</text>
+<text x="140.00" y="568.00" text-anchor="start" font-size="15" font-weight="400" fill="#122d43">HDR bits 8–14</text>
+<text x="310.00" y="568.00" text-anchor="start" font-size="15" font-weight="400" fill="#122d43">$03</text>
+<text x="400.00" y="568.00" text-anchor="start" font-size="15" font-weight="400" fill="#122d43">4 characters, 32 dots</text>
+<text x="610.00" y="568.00" text-anchor="start" font-size="15" font-weight="400" fill="#122d43">290 to 321</text>
+<rect x="30.00" y="578.00" width="840.00" height="30.00" rx="0" fill="#eff3f7" stroke="none"/>
+<text x="46.00" y="598.00" text-anchor="start" font-size="15" font-weight="700" fill="#ac3540">HSW</text>
+<text x="140.00" y="598.00" text-anchor="start" font-size="15" font-weight="400" fill="#122d43">HSR bits 0–4</text>
+<text x="310.00" y="598.00" text-anchor="start" font-size="15" font-weight="400" fill="#122d43">$02</text>
+<text x="400.00" y="598.00" text-anchor="start" font-size="15" font-weight="400" fill="#122d43">3 characters, 24 active dots</text>
+<text x="610.00" y="598.00" text-anchor="start" font-size="15" font-weight="400" fill="#122d43">322 to 9 of the next line</text>
+<rect x="30.00" y="624.00" width="840.00" height="62.00" rx="3" fill="#dcf5ee" stroke="none"/>
+<rect x="30.00" y="624.00" width="4.00" height="62.00" rx="0" fill="#006f66" stroke="none"/>
+<text x="46.00" y="649.00" text-anchor="start" font-size="15" font-weight="400" fill="#122d43">HDS starts again in dot S after each sync. A larger HDS moves the picture to the right.</text>
+<text x="46.00" y="671.00" text-anchor="start" font-size="15" font-weight="400" fill="#122d43">The pixels leave the VDC 31 dots after the part HDW.</text>
+</svg>

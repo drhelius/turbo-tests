@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="662" viewBox="0 0 900 662" font-family="Arial, Helvetica, sans-serif">
+<title>Frame map</title><desc>263 lines × 1365 master clocks   ·   Vertical sync starts at clock 0 of line 260.</desc>
+<rect x="0" y="0" width="900.000" height="662" rx="0" fill="#ffffff" stroke="none"/>
+<rect x="0" y="0" width="900.000" height="5" rx="0" fill="#006f66" stroke="none"/>
+<text x="30" y="40" text-anchor="start" font-size="26" font-weight="700" fill="#122d43">Frame map</text>
+<text x="870" y="40" text-anchor="end" font-size="17" font-weight="700" fill="#006f66">SYSTEM</text>
+<text x="30" y="70" text-anchor="start" font-size="17" font-weight="400" fill="#405a70">263 lines × 1365 master clocks   ·   Vertical sync starts at clock 0 of line 260.</text>
+<polyline points="30,90 870,90" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="30" y="123" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">Master clock</text>
+<text x="168.0" y="129.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">0</text>
+<polyline points="168.0,136 168.0,147" fill="none" stroke="#405a70" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="307.112" y="129.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">276</text>
+<polyline points="307.112,136 307.112,147" fill="none" stroke="#405a70" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="511.748" y="129.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">682</text>
+<polyline points="511.748,136 511.748,147" fill="none" stroke="#405a70" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="815.238" y="129.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">1300</text>
+<polyline points="823.238,136 823.238,147" fill="none" stroke="#405a70" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="865.0" y="129.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">1365</text>
+<polyline points="856.0,136 856.0,147" fill="none" stroke="#405a70" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<rect x="168.0" y="149.0" width="688.000" height="356.0" rx="0" fill="#eff3f7" stroke="#c5d3df"/>
+<circle cx="168.0" cy="500.939" r="5" fill="#ac3540"/>
+<rect x="125" y="149.0" width="27.000" height="32.486999999999995" rx="0" fill="#965306" stroke="none"/>
+<rect x="125" y="181.487" width="27.000" height="303.20900000000006" rx="0" fill="#1857a0" stroke="none"/>
+<rect x="125" y="484.696" width="27.000" height="16.242999999999995" rx="0" fill="#634397" stroke="none"/>
+<rect x="125" y="500.939" width="27.000" height="4.060999999999979" rx="0" fill="#ac3540" stroke="none"/>
+<text x="70" y="170.68349999999998" text-anchor="middle" font-size="16" font-weight="700" fill="#965306">VDS</text>
+<text x="70" y="338.5315" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">VDW</text>
+<text x="70" y="498.2575" text-anchor="middle" font-size="16" font-weight="700" fill="#634397">VCR</text>
+<polyline points="70,526 138,526 138,503.939" fill="none" stroke="#ac3540" stroke-width="2.2" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="143,513.9390000000001 138,503.939 133,513.9390000000001" fill="#ac3540" stroke="#ac3540" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="52" y="531.44" text-anchor="middle" font-size="16" font-weight="700" fill="#ac3540">VSW</text>
+<polyline points="168.0,149.0 168.0,495.939" fill="none" stroke="#006f66" stroke-width="3" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="231" y="272.44" text-anchor="middle" font-size="16" font-weight="700" fill="#006f66">Horizontal</text>
+<text x="231" y="294.44" text-anchor="middle" font-size="16" font-weight="700" fill="#006f66">sync edge</text>
+<polyline points="242,310 170.0,310" fill="none" stroke="#006f66" stroke-width="2.2" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="180.0,305 170.0,310 180.0,315" fill="#006f66" stroke="#006f66" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<rect x="307.112" y="182.84" width="516.126" height="303.20899999999995" rx="0" fill="#dcf5ee" stroke="#006f66"/>
+<circle cx="307.112" cy="182.84" r="4" fill="#006f66"/>
+<circle cx="823.238" cy="182.84" r="4" fill="#006f66"/>
+<circle cx="307.112" cy="486.049" r="4" fill="#006f66"/>
+<circle cx="823.238" cy="486.049" r="4" fill="#006f66"/>
+<text x="565.175" y="296.2" text-anchor="middle" font-size="30" font-weight="700" fill="#006f66">256 × 224</text>
+<text x="565.175" y="329.46" text-anchor="middle" font-size="19" font-weight="700" fill="#122d43">Picture on lines 25–248</text>
+<text x="565.175" y="360.78" text-anchor="middle" font-size="17" font-weight="400" fill="#405a70">Clocks 276–1299   ·   4 per pixel</text>
+<text x="565.175" y="172.44" text-anchor="middle" font-size="16" font-weight="700" fill="#405a70">Top border</text>
+<text x="382" y="533.44" text-anchor="middle" font-size="16" font-weight="700" fill="#ac3540">Vertical sync starts   ·   line 260, clock 0</text>
+<polyline points="219,528 168.0,528 168.0,504.939" fill="none" stroke="#ac3540" stroke-width="2.2" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="173.0,514.9390000000001 168.0,504.939 163.0,514.9390000000001" fill="#ac3540" stroke="#ac3540" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<rect x="30" y="562" width="840.000" height="66" rx="5" fill="#dcf5ee" stroke="none"/>
+<rect x="30" y="562" width="4.000" height="66" rx="0" fill="#006f66" stroke="none"/>
+<text x="46" y="588" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">VSR $1702     VDR $00DF     VCR $000C     HSR $0202     HDR $031F</text>
+<text x="46" y="611" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">The left strip shows the state loaded on each line. The picture follows VDW by one line.</text>
+</svg>

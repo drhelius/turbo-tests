@@ -1,0 +1,155 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="674" viewBox="0 0 900 674" font-family="Arial, Helvetica, sans-serif">
+<title>Scroll and layer deadlines</title><desc>At high speed the last access in time ends two clocks before the edge. Its end is z.</desc>
+<rect x="0" y="0" width="900.000" height="674" rx="0" fill="#ffffff" stroke="none"/>
+<rect x="0" y="0" width="900.000" height="5" rx="0" fill="#006f66" stroke="none"/>
+<text x="30" y="40" text-anchor="start" font-size="26" font-weight="700" fill="#122d43">Scroll and layer deadlines</text>
+<text x="870" y="40" text-anchor="end" font-size="17" font-weight="700" fill="#006f66">HuC6270</text>
+<text x="30" y="70" text-anchor="start" font-size="17" font-weight="400" fill="#405a70">At high speed the last access in time ends two clocks before the edge. Its end is z.</text>
+<polyline points="30,90 870,90" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="176.0,137 176.0,240" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="176.0" y="126.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">130</text>
+<polyline points="231.667,137 231.667,240" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="231.667" y="126.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">131</text>
+<polyline points="287.333,137 287.333,240" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="287.333" y="126.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">132</text>
+<polyline points="343.0,137 343.0,240" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="343.0" y="126.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">133</text>
+<polyline points="398.667,137 398.667,240" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="398.667" y="126.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">134</text>
+<polyline points="454.333,137 454.333,240" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="454.333" y="126.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">135</text>
+<polyline points="510.0,137 510.0,240" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="510.0" y="126.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">136</text>
+<polyline points="565.667,137 565.667,240" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="565.667" y="126.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">137</text>
+<polyline points="621.333,137 621.333,240" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="621.333" y="126.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">138</text>
+<polyline points="677.0,137 677.0,240" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="677.0" y="126.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">139</text>
+<polyline points="732.667,137 732.667,240" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="732.667" y="126.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">140</text>
+<polyline points="788.333,137 788.333,240" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="788.333" y="126.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">141</text>
+<polyline points="844.0,137 844.0,240" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="844.0" y="126.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">142</text>
+<polyline points="176.0,137 844.0,137" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="30" y="126" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">256 px   D = 4</text>
+<text x="30" y="162" text-anchor="start" font-size="16" font-weight="700" fill="#1857a0">Look</text>
+<polyline points="176.0,157 287.333,157" fill="none" stroke="#1857a0" stroke-width="3" stroke-dasharray="none" stroke-linejoin="round"/>
+<circle cx="287.333" cy="157" r="6" fill="#1857a0"/>
+<polyline points="287.333,157 398.667,157" fill="none" stroke="#405a70" stroke-width="1" stroke-dasharray="4 3" stroke-linejoin="round"/>
+<rect x="392.667" y="151" width="12.000" height="12" rx="0" fill="#1857a0" stroke="none"/>
+<text x="413.667" y="162" text-anchor="start" font-size="16" font-weight="700" fill="#1857a0">K(L − 1)</text>
+<text x="30" y="194" text-anchor="start" font-size="16" font-weight="700" fill="#965306">Clear</text>
+<polyline points="176.0,189 510.0,189" fill="none" stroke="#965306" stroke-width="3" stroke-dasharray="none" stroke-linejoin="round"/>
+<circle cx="510.0" cy="189" r="6" fill="#965306"/>
+<polyline points="510.0,189 621.333,189" fill="none" stroke="#405a70" stroke-width="1" stroke-dasharray="4 3" stroke-linejoin="round"/>
+<rect x="615.333" y="183" width="12.000" height="12" rx="0" fill="#965306" stroke="none"/>
+<text x="636.333" y="194" text-anchor="start" font-size="16" font-weight="700" fill="#965306">K(L)</text>
+<text x="30" y="226" text-anchor="start" font-size="16" font-weight="700" fill="#006f66">Take</text>
+<polyline points="176.0,221 621.333,221" fill="none" stroke="#006f66" stroke-width="3" stroke-dasharray="none" stroke-linejoin="round"/>
+<circle cx="621.333" cy="221" r="6" fill="#006f66"/>
+<polyline points="621.333,221 732.667,221" fill="none" stroke="#405a70" stroke-width="1" stroke-dasharray="4 3" stroke-linejoin="round"/>
+<rect x="726.667" y="215" width="12.000" height="12" rx="0" fill="#006f66" stroke="none"/>
+<text x="747.667" y="226" text-anchor="start" font-size="16" font-weight="700" fill="#006f66">P(L)</text>
+<polyline points="176.0,285 176.0,388" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="176.0" y="274.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">145</text>
+<polyline points="231.667,285 231.667,388" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="231.667" y="274.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">146</text>
+<polyline points="287.333,285 287.333,388" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="287.333" y="274.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">147</text>
+<polyline points="343.0,285 343.0,388" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="343.0" y="274.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">148</text>
+<polyline points="398.667,285 398.667,388" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="398.667" y="274.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">149</text>
+<polyline points="454.333,285 454.333,388" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="454.333" y="274.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">150</text>
+<polyline points="510.0,285 510.0,388" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="510.0" y="274.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">151</text>
+<polyline points="565.667,285 565.667,388" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="565.667" y="274.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">152</text>
+<polyline points="621.333,285 621.333,388" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="621.333" y="274.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">153</text>
+<polyline points="677.0,285 677.0,388" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="677.0" y="274.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">154</text>
+<polyline points="732.667,285 732.667,388" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="732.667" y="274.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">155</text>
+<polyline points="788.333,285 788.333,388" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="788.333" y="274.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">156</text>
+<polyline points="844.0,285 844.0,388" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="844.0" y="274.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">157</text>
+<polyline points="176.0,285 844.0,285" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="30" y="274" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">352 px   D = 3</text>
+<text x="30" y="310" text-anchor="start" font-size="16" font-weight="700" fill="#1857a0">Look</text>
+<polyline points="176.0,305 343.0,305" fill="none" stroke="#1857a0" stroke-width="3" stroke-dasharray="none" stroke-linejoin="round"/>
+<circle cx="343.0" cy="305" r="6" fill="#1857a0"/>
+<polyline points="343.0,305 454.333,305" fill="none" stroke="#405a70" stroke-width="1" stroke-dasharray="4 3" stroke-linejoin="round"/>
+<rect x="448.333" y="299" width="12.000" height="12" rx="0" fill="#1857a0" stroke="none"/>
+<text x="469.333" y="310" text-anchor="start" font-size="16" font-weight="700" fill="#1857a0">K(L − 1)</text>
+<text x="30" y="342" text-anchor="start" font-size="16" font-weight="700" fill="#965306">Clear</text>
+<polyline points="176.0,337 510.0,337" fill="none" stroke="#965306" stroke-width="3" stroke-dasharray="none" stroke-linejoin="round"/>
+<circle cx="510.0" cy="337" r="6" fill="#965306"/>
+<polyline points="510.0,337 621.333,337" fill="none" stroke="#405a70" stroke-width="1" stroke-dasharray="4 3" stroke-linejoin="round"/>
+<rect x="615.333" y="331" width="12.000" height="12" rx="0" fill="#965306" stroke="none"/>
+<text x="636.333" y="342" text-anchor="start" font-size="16" font-weight="700" fill="#965306">K(L)</text>
+<text x="30" y="374" text-anchor="start" font-size="16" font-weight="700" fill="#006f66">Take</text>
+<polyline points="176.0,369 565.667,369" fill="none" stroke="#006f66" stroke-width="3" stroke-dasharray="none" stroke-linejoin="round"/>
+<circle cx="565.667" cy="369" r="6" fill="#006f66"/>
+<polyline points="565.667,369 677.0,369" fill="none" stroke="#405a70" stroke-width="1" stroke-dasharray="4 3" stroke-linejoin="round"/>
+<rect x="671.0" y="363" width="12.000" height="12" rx="0" fill="#006f66" stroke="none"/>
+<text x="692.0" y="374" text-anchor="start" font-size="16" font-weight="700" fill="#006f66">P(L)</text>
+<polyline points="176.0,433 176.0,536" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="176.0" y="422.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">206</text>
+<polyline points="231.667,433 231.667,536" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="231.667" y="422.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">207</text>
+<polyline points="287.333,433 287.333,536" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="287.333" y="422.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">208</text>
+<polyline points="343.0,433 343.0,536" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="343.0" y="422.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">209</text>
+<polyline points="398.667,433 398.667,536" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="398.667" y="422.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">210</text>
+<polyline points="454.333,433 454.333,536" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="454.333" y="422.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">211</text>
+<polyline points="510.0,433 510.0,536" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="510.0" y="422.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">212</text>
+<polyline points="565.667,433 565.667,536" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="565.667" y="422.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">213</text>
+<polyline points="621.333,433 621.333,536" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="621.333" y="422.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">214</text>
+<polyline points="677.0,433 677.0,536" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="677.0" y="422.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">215</text>
+<polyline points="732.667,433 732.667,536" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="732.667" y="422.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">216</text>
+<polyline points="788.333,433 788.333,536" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="788.333" y="422.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">217</text>
+<polyline points="844.0,433 844.0,536" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="3 3" stroke-linejoin="round"/>
+<text x="844.0" y="422.1" text-anchor="middle" font-size="15" font-weight="400" fill="#405a70">218</text>
+<polyline points="176.0,433 844.0,433" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="30" y="422" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">512 px   D = 2</text>
+<text x="30" y="458" text-anchor="start" font-size="16" font-weight="700" fill="#1857a0">Look</text>
+<polyline points="176.0,453 398.667,453" fill="none" stroke="#1857a0" stroke-width="3" stroke-dasharray="none" stroke-linejoin="round"/>
+<circle cx="398.667" cy="453" r="6" fill="#1857a0"/>
+<polyline points="398.667,453 510.0,453" fill="none" stroke="#405a70" stroke-width="1" stroke-dasharray="4 3" stroke-linejoin="round"/>
+<rect x="504.0" y="447" width="12.000" height="12" rx="0" fill="#1857a0" stroke="none"/>
+<text x="525.0" y="458" text-anchor="start" font-size="16" font-weight="700" fill="#1857a0">K(L − 1)</text>
+<text x="30" y="490" text-anchor="start" font-size="16" font-weight="700" fill="#965306">Clear</text>
+<polyline points="176.0,485 510.0,485" fill="none" stroke="#965306" stroke-width="3" stroke-dasharray="none" stroke-linejoin="round"/>
+<circle cx="510.0" cy="485" r="6" fill="#965306"/>
+<polyline points="510.0,485 621.333,485" fill="none" stroke="#405a70" stroke-width="1" stroke-dasharray="4 3" stroke-linejoin="round"/>
+<rect x="615.333" y="479" width="12.000" height="12" rx="0" fill="#965306" stroke="none"/>
+<text x="636.333" y="490" text-anchor="start" font-size="16" font-weight="700" fill="#965306">K(L)</text>
+<text x="30" y="522" text-anchor="start" font-size="16" font-weight="700" fill="#006f66">Take</text>
+<polyline points="176.0,517 565.667,517" fill="none" stroke="#006f66" stroke-width="3" stroke-dasharray="none" stroke-linejoin="round"/>
+<circle cx="565.667" cy="517" r="6" fill="#006f66"/>
+<polyline points="565.667,517 677.0,517" fill="none" stroke="#405a70" stroke-width="1" stroke-dasharray="4 3" stroke-linejoin="round"/>
+<rect x="671.0" y="511" width="12.000" height="12" rx="0" fill="#006f66" stroke="none"/>
+<text x="692.0" y="522" text-anchor="start" font-size="16" font-weight="700" fill="#006f66">P(L)</text>
+<circle cx="160" cy="550" r="6" fill="#1857a0"/>
+<text x="180" y="555" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">Last z in time</text>
+<rect x="499" y="544" width="12.000" height="12" rx="0" fill="#006f66" stroke="none"/>
+<text x="526" y="555" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">Reference edge</text>
+<rect x="30" y="584" width="840.000" height="66" rx="5" fill="#dcf5ee" stroke="none"/>
+<rect x="30" y="584" width="4.000" height="66" rx="0" fill="#006f66" stroke="none"/>
+<text x="46" y="610" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">Look samples CR layer enables and the BYR request. Clear removes only a request already accepted.</text>
+<text x="46" y="633" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">Take selects the BXR and BYR data. With D = 3, look to take spans four clocks.</text>
+</svg>

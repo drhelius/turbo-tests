@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="611" viewBox="0 0 900 611" font-family="Arial, Helvetica, sans-serif">
+<title>Background map and tile data</title><desc>VRAM word addresses   ·   One background attribute table (BAT) entry selects an 8 × 8 tile.</desc>
+<rect x="0" y="0" width="900.000" height="611" rx="0" fill="#ffffff" stroke="none"/>
+<rect x="0" y="0" width="900.000" height="5" rx="0" fill="#006f66" stroke="none"/>
+<text x="30" y="40" text-anchor="start" font-size="26" font-weight="700" fill="#122d43">Background map and tile data</text>
+<text x="870" y="40" text-anchor="end" font-size="17" font-weight="700" fill="#006f66">HuC6270</text>
+<text x="30" y="70" text-anchor="start" font-size="17" font-weight="400" fill="#405a70">VRAM word addresses   ·   One background attribute table (BAT) entry selects an 8 × 8 tile.</text>
+<polyline points="30,90 870,90" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="30" y="125" text-anchor="start" font-size="16" font-weight="700" fill="#405a70">Bit</text>
+<text x="172" y="125.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">15</text>
+<text x="216" y="125.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">14</text>
+<text x="260" y="125.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">13</text>
+<text x="304" y="125.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">12</text>
+<text x="348" y="125.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">11</text>
+<text x="392" y="125.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">10</text>
+<text x="436" y="125.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">9</text>
+<text x="480" y="125.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">8</text>
+<text x="524" y="125.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">7</text>
+<text x="568" y="125.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">6</text>
+<text x="612" y="125.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">5</text>
+<text x="656" y="125.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">4</text>
+<text x="700" y="125.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">3</text>
+<text x="744" y="125.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">2</text>
+<text x="788" y="125.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">1</text>
+<text x="832" y="125.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">0</text>
+<text x="30" y="163" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">BAT entry</text>
+<rect x="150" y="140.0" width="176.000" height="36" rx="0" fill="#f0ebff" stroke="none"/>
+<polyline points="150,140.0 150,176.0" fill="none" stroke="#634397" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="238.0" y="163.44" text-anchor="middle" font-size="16" font-weight="700" fill="#634397">Subpalette</text>
+<rect x="326" y="140.0" width="44.000" height="36" rx="0" fill="#eff3f7" stroke="none"/>
+<polyline points="326,140.0 326,176.0" fill="none" stroke="#122d43" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="348.0" y="163.44" text-anchor="middle" font-size="16" font-weight="700" fill="#122d43">–</text>
+<rect x="370" y="140.0" width="484.000" height="36" rx="0" fill="#e5f0ff" stroke="none"/>
+<polyline points="370,140.0 370,176.0" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="612.0" y="163.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">Tile number</text>
+<text x="30" y="209" text-anchor="start" font-size="17" font-weight="400" fill="#122d43">Map address = tile row × map width + tile column. Map width is in tiles.</text>
+<text x="30" y="263" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">Tile base A = 16 × number     /     Row y = 0 … 7</text>
+<text x="30" y="304" text-anchor="start" font-size="16" font-weight="700" fill="#405a70">Bit</text>
+<text x="172" y="304.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">15</text>
+<text x="216" y="304.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">14</text>
+<text x="260" y="304.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">13</text>
+<text x="304" y="304.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">12</text>
+<text x="348" y="304.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">11</text>
+<text x="392" y="304.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">10</text>
+<text x="436" y="304.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">9</text>
+<text x="480" y="304.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">8</text>
+<text x="524" y="304.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">7</text>
+<text x="568" y="304.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">6</text>
+<text x="612" y="304.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">5</text>
+<text x="656" y="304.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">4</text>
+<text x="700" y="304.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">3</text>
+<text x="744" y="304.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">2</text>
+<text x="788" y="304.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">1</text>
+<text x="832" y="304.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">0</text>
+<text x="30" y="341" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">A + y</text>
+<rect x="150" y="318.0" width="352.000" height="36" rx="0" fill="#e5f0ff" stroke="none"/>
+<polyline points="150,318.0 150,354.0" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="326.0" y="341.44" text-anchor="middle" font-size="16" font-weight="700" fill="#1857a0">Plane 1</text>
+<rect x="502" y="318.0" width="352.000" height="36" rx="0" fill="#dcf5ee" stroke="none"/>
+<polyline points="502,318.0 502,354.0" fill="none" stroke="#006f66" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="678.0" y="341.44" text-anchor="middle" font-size="16" font-weight="700" fill="#006f66">Plane 0</text>
+<text x="30" y="386" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">A + 8 + y</text>
+<rect x="150" y="363.0" width="352.000" height="36" rx="0" fill="#f0ebff" stroke="none"/>
+<polyline points="150,363.0 150,399.0" fill="none" stroke="#634397" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="326.0" y="386.44" text-anchor="middle" font-size="16" font-weight="700" fill="#634397">Plane 3</text>
+<rect x="502" y="363.0" width="352.000" height="36" rx="0" fill="#fff1cf" stroke="none"/>
+<polyline points="502,363.0 502,399.0" fill="none" stroke="#965306" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="678.0" y="386.44" text-anchor="middle" font-size="16" font-weight="700" fill="#965306">Plane 2</text>
+<text x="30" y="433" text-anchor="start" font-size="16" font-weight="700" fill="#405a70">Pixel x</text>
+<text x="172" y="433.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">0</text>
+<text x="216" y="433.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">1</text>
+<text x="260" y="433.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">2</text>
+<text x="304" y="433.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">3</text>
+<text x="348" y="433.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">4</text>
+<text x="392" y="433.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">5</text>
+<text x="436" y="433.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">6</text>
+<text x="480" y="433.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">7</text>
+<text x="524" y="433.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">0</text>
+<text x="568" y="433.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">1</text>
+<text x="612" y="433.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">2</text>
+<text x="656" y="433.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">3</text>
+<text x="700" y="433.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">4</text>
+<text x="744" y="433.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">5</text>
+<text x="788" y="433.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">6</text>
+<text x="832" y="433.1" text-anchor="middle" font-size="15" font-weight="700" fill="#405a70">7</text>
+<text x="30" y="468" text-anchor="start" font-size="17" font-weight="400" fill="#122d43">The pixel x is in the bit 7 − x of each byte. Plane 0 supplies the least significant bit of the color number.</text>
+<rect x="30" y="499" width="840.000" height="89" rx="5" fill="#dcf5ee" stroke="none"/>
+<rect x="30" y="499" width="4.000" height="89" rx="0" fill="#006f66" stroke="none"/>
+<text x="46" y="525" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">Example   BAT $3120 gives subpalette 3 and tile $120. Row 5 uses words $1205 and $120D.</text>
+<text x="46" y="548" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">At x = 0 the four bits come from positions 7 and 15 in each word. Color 0 is transparent.</text>
+<text x="46" y="571" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">In VRAM access mode 3, MWR bit 7 selects planes 0–1 or 2–3. The dash marks an unused field.</text>
+</svg>
