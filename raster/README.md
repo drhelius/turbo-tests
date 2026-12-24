@@ -94,12 +94,15 @@ The times are CPU cycles from the raster interrupt of a row. A line has 455 of t
 | 1–3 | From another row to the next one, in the cycles 430, 452 and 453 | `$04`, `$04`, `$00` |
 | 4–5 | From the next row to another one, in the cycles 452 and 453 | `$00`, `$04` |
 
-**13 – RASTER ENABLE**: a write to CR near the interrupt. This deadline is a little later, between the cycles 453 and 455.
+**13 – RASTER ENABLE**: a write to CR near the interrupt. A write that disables it has to be a little earlier than one that enables it, because the comparison is active [for one dot more](../docs/huc6270.md#63-the-raster-interrupt). If only the last checks fail, both writes have the same limit.
 
 | # | Check | Expected |
 |---|---|---|
-| 1–3 | The write enables the interrupt in the cycles 430, 453 and 455 | `$04`, `$04`, `$00` |
-| 4–5 | The write disables it in the cycles 453 and 455 | `$00`, `$04` |
+| 1–3 | The write enables the interrupt in the cycles 430, 453 and 458 | `$04`, `$04`, `$00` |
+| 4–5 | The write disables it in the cycles 452 and 456 | `$00`, `$04` |
+| 6 | The write enables it in the cycle 454, still in time in all the power-ons | `$04` |
+| 7 | The write disables it in the cycle 455, already too late | `$04` |
+| 8 | Two runs joined with OR: the write disables it in 454, and enables it in 455. In every power-on at least one of them gives the flag | `$04` |
 
 **14 – BLANK ENABLE**: the same with the vertical blank, which comes 99 or 100 cycles after the raster interrupt of the row 224. The checks read the bit 5 of the status.
 

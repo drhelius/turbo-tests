@@ -21,6 +21,7 @@ rom_tests:
 	TEST "BURST MODE", test_burst
 	TEST "PENDING CHANGE", test_pending
 	TEST "LENR IN COPY", test_length
+	TEST "LENR AFTER", test_after
 	TEST "CPU ACCESS", test_cpu
 	TEST "WORD TIME", test_time
 	TEST "MODE 3 TIME", test_time3
@@ -31,6 +32,7 @@ rom_tests:
 	TEST "LIVE DIRECTION", test_direction
 	TEST "LOST WRITES", test_writes
 	TEST "MODE 3 WRITES", test_writes3
+	TEST "LENR WRITES", test_lengths
 	TESTS_END
 
 COPY	.macro
@@ -215,18 +217,89 @@ test_pending:
 	st1 #3
 	rts
 
+; The counter is alive during a copy. A write is kept only in a small part of each word, and the twelve writes, at intervals
+; of 15 master clocks, visit twelve different places of the 16 that a word has. The last one is always kept, when 23 words are done
+KEEP_LENR	.macro
+	.if (\1) = 1
+	st1 #\2
+	st1 #\2
+	st1 #\2
+	st1 #\2
+	st1 #\2
+	st1 #\2
+	st1 #\2
+	st1 #\2
+	st1 #\2
+	st1 #\2
+	st1 #\2
+	st1 #\2
+	.else
+	st2 #\2
+	st2 #\2
+	st2 #\2
+	st2 #\2
+	st2 #\2
+	st2 #\2
+	st2 #\2
+	st2 #\2
+	st2 #\2
+	st2 #\2
+	st2 #\2
+	st2 #\2
+	.endif
+	.endm
+
 test_length:
 	jsr prepare
+	RUN .shorter, 223, 200
+	WORD_AT TARGET + 15, $A50F
+	WORD_AT TARGET + 30, $A51E
+	WORD_AT TARGET + 31, 0
+	WORD_AT TARGET + 63, 0
 	jsr frame_wait
-	VDC R_LENR, 63
-	DELAY 20
-	VDC R_LENR, 7
-	DELAY 500
-	WORD_AT TARGET + 7, $A507
+	WORD_AT TARGET + 63, 0
+	jsr prepare
+	RUN .longer, 223, 200
 	WORD_AT TARGET + 63, $A53F
-	WORD_AT TARGET + 64, 0
+	WORD_AT TARGET + 128, $A580
+	rts
+.shorter:
+	VDC R_LENR, 63
+	DELAY 400
+	KEEP_LENR 1, 7
+	DELAY 400
+	rts
+.longer:
+	VDC R_LENR, 63
+	DELAY 400
+	KEEP_LENR 2, 1
+	DELAY 2000
+	rts
+
+; The low byte alone asks for nothing. The counter is $FFFF after the last word, so then the high byte alone asks for 256 words. The
+; test cannot write the low byte between both copies
+test_after:
+	jsr prepare
+	VDC R_MAWR, SOURCE + 259
+	VDC R_VWR, $1234
+	VDC R_VWR, $5678
+	VDC R_MAWR, TARGET + 259
+	VDC R_VWR, 0
+	VDC R_VWR, 0
 	jsr frame_wait
-	WORD_AT TARGET + 64, 0
+	st0 #R_LENR
+	st1 #$40
+	DELAY 300
+	WORD_AT TARGET, 0
+	VDC R_LENR, 3
+	DELAY 300
+	WORD_AT TARGET + 4, 0
+	st0 #R_LENR
+	st2 #0
+	DELAY 1800
+	WORD_AT TARGET + 4, $A504
+	WORD_AT TARGET + 259, $1234
+	WORD_AT TARGET + 260, 0
 	rts
 
 test_cpu:
@@ -410,7 +483,7 @@ table:		ds 2
 
 	.bss
 samples:	ds 64
-original:	ds 64
+original:	ds 66
 moved:		ds 64
 
 	.code
@@ -466,12 +539,20 @@ test_writes3:
 	stz <phase
 	lda samples
 	cmp #32
-	beq .check
+	beq .guess
 	inc <phase
 	lda samples + 28
 	cmp #32
-	bne .check
+	bne .guess
 	inc <phase
+.guess:
+	jsr check_samples
+	lda <test_failed
+	beq .end
+	lda #$FF
+	sta <phase
+.end:
+	rts
 .check:
 	jmp check_samples
 
@@ -525,7 +606,7 @@ reset_copy:
 	rts
 .clear:
 	st0 #R_VWR
-	ldx #32
+	ldx #33
 .loop:
 	st1 #0
 	st2 #0
@@ -623,6 +704,10 @@ read_split:
 check_samples:
 	lda <positions
 	asl a
+	bra check_table
+check_sixteen:
+	lda #16
+check_table:
 	sta <index
 	ldx <phase
 	beq .start
@@ -665,3 +750,100 @@ wide:
 	db  4, 4,32,32,32,32, 5, 5, 5, 5, 5, 5, 5,32,32,32, 6, 6, 6, 6, 6, 6, 6,32,32,32,32, 7, 7, 7, 7, 7
 	db  5, 5, 5, 5, 5, 5, 5,32,32,32,32, 6, 6, 6, 6, 6, 6, 6,32,32,32, 7, 7, 7, 7, 7, 7, 7,32,32,32,32
 	db  4, 4,32,32,32, 5, 5, 5, 5, 5, 5, 5,32,32,32,32, 6, 6, 6, 6, 6, 6, 6,32,32,32,32, 7, 7, 7, 7, 7
+
+; The same with the low byte of LENR. A sample is the number of words of the copy, 32 if the write was lost
+test_lengths:
+	lda #16
+	sta <positions
+	jsr prepare
+	stz <index
+	stz <lost
+	jsr reset_copy
+	RUN .write, 223, 200
+.sample:
+	lda <run_error
+	beq .count
+	CHECK 0
+	rts
+.count:
+	jsr count_words
+	ldx <index
+	sta samples,x
+	cmp #32
+	bne .next
+	inc <lost
+.next:
+	inc <index
+	inc <run_cycle
+	lda <index
+	cmp <positions
+	beq .check
+	jsr reset_copy
+	jsr run
+	bra .sample
+.check:
+	lda <lost
+	CHECK 11
+	lda #LOW(lengths)
+	sta <table
+	lda #HIGH(lengths)
+	sta <table + 1
+	lda <phase
+	bpl .samples
+	stz <phase
+	lda samples + 3
+	cmp #32
+	beq .samples
+	inc <phase
+	lda samples + 8
+	cmp #32
+	beq .samples
+	inc <phase
+.samples:
+	jmp check_sixteen
+.write:
+	VDC R_LENR, 31
+	DELAY 372
+	st0 #R_LENR
+	st1 #11
+	DELAY 400
+	rts
+
+; The words that follow the sequence, or $FF if there is something after them
+count_words:
+	VDC R_MARR, TARGET
+	st0 #R_VWR
+	tai VDC_DL, original, 66
+	clx
+.count:
+	txa
+	lsr a
+	cmp original,x
+	bne .rest
+	lda original + 1,x
+	cmp #$A5
+	bne .rest
+	inx
+	inx
+	cpx #64
+	bne .count
+.rest:
+	stx <split
+	lsr <split
+.zero:
+	lda original,x
+	bne .bad
+	inx
+	cpx #66
+	bne .zero
+.end:
+	lda <split
+	rts
+.bad:
+	lda #$FF
+	rts
+
+lengths:
+	db 32,32,32,32,21,32,32,32,32,22,22,32,32,32,23,23
+	db 32,32,32,21,21,32,32,32,32,22,32,32,32,32,23,23
+	db 32,32,32,21,21,32,32,32,22,22,32,32,32,32,23,32

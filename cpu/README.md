@@ -2,7 +2,7 @@
 
 The HuC6280: the instructions that the 65C02 does not have, the length of the instructions and the cycle in which they access the bus. The tests 1 to 8 check results and do not need exact timing. Start with them. The documentation is in [The CPU and the video chips](../docs/README.md#7-the-cpu-and-the-video-chips).
 
-The lengths are measured with the timer, so a wrong timer also breaks the tests 9 to 20. Run [timer](../timer) first. "2 + 5" in a table means an instruction of 2 cycles, which prepares the case, and one of 5. The low speed is 4 times slower, and its cycles are counted here as 4.
+The lengths are measured with the timer, so a wrong timer also breaks the tests 9 to 22. Run [timer](../timer) first. "2 + 5" in a table means an instruction of 2 cycles, which prepares the case, and one of 5. The low speed is 4 times slower, and its cycles are counted here as 4.
 
 **1 – SWAP AND CLEAR**: `SAX`, `SAY`, `SXY` and the instructions that put 0 in a register. A is `$12`, X is `$34` and Y is `$56`.
 
@@ -214,3 +214,18 @@ The lengths are measured with the timer, so a wrong timer also breaks the tests 
 | 4–5 | `INC` and `TSB` with an absolute address | 7 each |
 | 6 | `TII`, the first byte | 17 |
 | 7 | `TIN`, the second byte | 23 |
+
+**21 – BLOCK READS**: a block transfer spends 14 cycles before it reads its first byte in cycle 15, and each byte takes 6 cycles. Look at [block transfers](../docs/README.md#75-block-transfers). The source is `$1403`. A block transfer copies `$00` from there, but the real byte stays in the [I/O buffer](../docs/README.md#10-the-rest-of-the-hardware-page), and the test reads it in `$1400`. The result depends on the [position of the timer](../docs/README.md#92-the-first-period) at power-on, so both values are correct, but all the checks have the same difference in one power-on. If all the checks give NONE, look at the I/O buffer first, with [bus](../bus).
+
+| # | Check | Expected |
+|---|---|---|
+| 1–5 | `TII`, `TDD`, `TIN`, `TIA` and `TAI`, the first byte | 15–16 each |
+| 6 | `TII`, the second byte | 21–22 |
+
+**22 – LENGTH 0**: a block transfer with a length of 0 copies 65536 bytes. The source goes through the complete memory and wraps around, so the last byte copied is the one before the first. `TIN` leaves it in its fixed target.
+
+| # | Check | Expected |
+|---|---|---|
+| 1 | `TIN` of 1 byte, the byte in the target | `$A7` |
+| 2 | `TIN` with length 0, the byte in the target. `$A7` means that the length was taken as 0 or 1 | `$3C` |
+| 3 | The counter of the timer, with reload 99. The copy takes 384 units of 1024 cycles and 17 cycles more | `$0F` |

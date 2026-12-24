@@ -474,7 +474,7 @@ These are the exact clocks for a read of the status that ends in z. A request in
 
 At low speed, a request that comes in `z − 18`, `z − 17` or `z − 16` is not taken by the read. The CPU accepts it, and its flag is still set in the handler.
 
-For the timer, a good choice for an implementation is this one: if the timer makes its request in the clock q, and the write removes it, the CPU still accepts it when `q ≤ decision < q + 3`. For example, an `STA $1403` that ends in z = 300 at high speed acts in 298, and the decision is in 299. A request of the clock 296 is canceled. One of 297 or 298 runs the handler without its request. One of 299 comes after the write, so the handler runs and the request stays.
+For the timer, a good choice for an implementation is this one: if the timer makes its request in the clock q, and the write removes it, the CPU still accepts it when `q ≤ decision < q + 3`. For example, an `STA $1403` that ends in z = 300 at high speed acts in 298, and the decision is in 299. A request of the clock 296 is canceled. One of 297 runs the handler without its request. One of 298 comes in the same clock as the write: the handler runs, but the request that it finds is not specified. One of 299 comes after the write, so the handler runs and the request stays.
 
 If the program disables an interrupt in the VDC, the requests that already exist do not disappear. Only a read of the status removes them.
 
@@ -503,7 +503,7 @@ The program removes the request with a write of any value to `$1403`. A read of 
 
 ### 9.2 The first period
 
-The divider starts when the timer starts. This is why the time to the first interrupt does not depend on the moment of the start. Counted from the end of the write that starts the timer, with the reload value 0, the events are:
+The divider starts when the timer starts. This is why the time to the first interrupt does not depend on the moment of the start. Counted from the end of the write that starts the timer, with the reload value 0, the events are these ones. In some power-ons a part of them comes one cycle earlier, as we will see below:
 
 | Cycle | Event |
 |---|---|
@@ -511,11 +511,21 @@ The divider starts when the timer starts. This is why the time to the first inte
 | 1027 | A read gives `$7F`, for this cycle only |
 | 1028 | A read gives the reload value. The request is visible in `$1403` |
 
-The value `$7F` is what a counter of 7 bits has when it goes below 0. For one cycle the program can see it before the reload value replaces it. This cycle is also the deadline for a new reload value. A write to `$0C00` that ends in it, or before, is used for the next period. A later one has to wait for the period after it. A write to `$0C00` never changes the counter that is running.
+The value `$7F` is what a counter of 7 bits has when it goes below 0. For one cycle the program can see it before the reload value replaces it. The cycle 1027 is also the deadline for a new reload value. A write to `$0C00` that ends in it, or before, is used for the next period. A later one has to wait for the period after it. A write to `$0C00` never changes the counter that is running.
 
-It is also the border for the acknowledgment. A write to `$1403` that ends in the cycle 1027 is too early, and the request comes after it. One that ends in 1028 removes the request.
+The same cycle is the border for the acknowledgment. A write to `$1403` that ends in the cycle 1027 is too early, and the request comes after it. One that ends in 1028 normally removes the request.
 
-These numbers can be one cycle different each time that the console is turned on.
+**Three start positions.** The timer and the CPU do not start in step. When the console is turned on, the complete timer, with its reads, its reload and its requests, is 0, 1 or 2 master clocks ahead of the table, and it stays there until the console is turned off. A read looks at the end of its cycle, but a write acts 2 clocks before the end. The interrupt depends on the decision of the CPU, 1 clock before the end. So the three positions do not move everything in the same way:
+
+| Clocks ahead | Clock of the request | A read gives `$7F` | First read with the request | First end of an instruction that accepts it | Last write for the reload |
+|---|---|---|---|---|---|
+| 0 | 3082 | 1027 | 1028 | 1028 | 1027 |
+| 1 | 3081 | 1026 | 1027 | 1028 | 1027 |
+| 2 | 3080 | 1026 | 1027 | 1027 | 1027 |
+
+The clocks are master clocks from the end of the write that starts the timer, and the other columns are CPU cycles.
+
+With 0 clocks, a write to `$1403` that ends in the cycle 1028 meets the request in exactly the same clock, and the request can win. A program that has to remove it must end the write in 1029 or later.
 
 ### 9.3 Starting and stopping
 
@@ -692,7 +702,8 @@ Each value is the last z, at high speed, of a write that arrives in time.
 | CR, collision enable | Contact in the pixel 0 | 264 | 247 | 276 |
 | HDR, high byte | HDE of this line | 1160 | 1207 | 1236 |
 | RCR | Interrupt of this line, for the next row | 1224 | 1255 | 1268 |
-| CR, raster enable | Interrupt of this line, for the next row | 1228 | 1258 | 1270 |
+| CR, raster disable | Interrupt of this line, for the next row | 1228 | 1258 | 1270 |
+| CR, raster enable | Interrupt of this line, for the next row | 1232 | 1261 | 1272 |
 | DVSSR, DCR | Request of the SAT transfer in this blank | 140 | 154 | 215 |
 | CR, vertical blank enable | Interrupt of this frame | 164 | 172 | 227 |
 | MWR | Next frame | 164 | 172 | 227 |
@@ -718,8 +729,8 @@ The values are master clocks.
 
 What happens if the CPU writes to a register in the same clock in which the chip looks at it? The tables of these documents already include the answer, but if you build the hardware you need the rules:
 
-1. **Writes and latches.** A write is in time if its z is equal to the deadline or before it. For the registers that the VDC copies in the edges of the line, the deadline is 2 clocks before the edge. For the bits that enable the vertical blank, the overflow and the end of a transfer, and for the request of a SAT transfer, the deadline is the edge itself.
-2. **Reads of the status.** The read looks at the flags in the clock of [section 7.6](#76-the-end-of-an-access). It includes a request that comes in that same clock. Later requests stay for the next read. The collision flag has a small exception ([HuC6270, section 8.5](huc6270.md#85-collisions)).
+1. **Writes and latches.** A write is in time if its z is equal to the deadline or before it. For the registers that the VDC copies in the edges of the line, the deadline is 2 clocks before the edge. For the bits that enable the vertical blank, the overflow and the end of a VRAM transfer, and for the request of a SAT transfer, the deadline is the edge itself.
+2. **Reads of the status.** The read looks at the flags in the clock of [section 7.6](#76-the-end-of-an-access). It includes a request that comes in that same clock. Later requests stay for the next read. Two flags have an exception: the collision ([HuC6270, section 8.5](huc6270.md#85-collisions)) and the end of the SAT transfer ([section 11.1](huc6270.md#111-the-end-of-the-sat-transfer)).
 3. **Requests of the VRAM.** A slot accepts a request that arrives in its same clock.
 4. **A request is not taken back.** A write that disables an interrupt of the VDC does not remove a request that already exists. Only a read of the status does it.
 
@@ -730,7 +741,8 @@ A good reference also says what it does not define. The next points can change f
 | Point | Notes |
 |---|---|
 | Position of the CPU cycles in the line after power on | One of three |
-| First period of the timer | It can be one cycle longer or shorter from one power on to another |
+| Position of the timer after power on | One of three (section 9.2) |
+| An acknowledgment of the timer in the same clock as the request | Which one wins |
 | Counter of the timer before the first start | It must not be used |
 | Low speed, exact moments inside an access | The CPU waits in complete cycles. The exact clock in which a request arrives, or in which the VDC lets the CPU continue, is not defined |
 | Code in the hardware page | The result of running instructions from the registers |

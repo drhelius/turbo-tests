@@ -65,10 +65,10 @@ The **buffer** is the last byte that has passed between the CPU and one of the c
 
 | # | Check | Expected |
 |---|---|---|
-| 1–2 | The color `$05A` of the VCE | `$5A`, `$FE` |
+| 1–2 | The color `$05A` of the VCE, and only the bit 0 of its high byte | `$5A`, `$00` |
 | 3–4 | The word `$1234` of the VRAM | `$34`, `$12` |
 
-**9 – VCE UNUSED**: the registers of the VCE that cannot be read, and the bits that do not exist, are 1.
+**9 – VCE UNUSED**: the registers of the VCE that cannot be read, and the bits that do not exist, are 1. In a SuperGrafx nothing drives the bits 1 to 7 of the high byte of a color, so the check 7 looks only at the bit 0 there.
 
 | # | Check | Expected |
 |---|---|---|
@@ -79,7 +79,7 @@ The **buffer** is the last byte that has passed between the CPU and one of the c
 
 | # | Check | Expected |
 |---|---|---|
-| 1–2 | Write `$0A5` with `$040A–$040D`. Read the low byte at `$0404` and the high byte at `$040D` | `$A5`, `$FE` |
+| 1–2 | Write `$0A5` with `$040A–$040D`. Read the low byte at `$0404` and the high byte at `$040D`. In the SuperGrafx, only the bit 0 of the high byte counts | `$A5`, `$FE` |
 | 3 | The same color with the address in `$07FA` and `$07FB`, read in `$07FC` | `$A5` |
 | 4 | A read of `$07FD` goes to the next color | `$33` |
 

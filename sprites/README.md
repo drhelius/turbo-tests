@@ -202,9 +202,30 @@ Each cell has one opaque pixel at a different location. The pattern starts at VR
 | 7–8 | Cycle 254, both contacts have already set the same flag | `$01`, `$00` |
 | 9–10 | Cycle 253 again with the first contact removed. The read finds no flag to clear | `$00`, `$01` |
 
-**20 – ENABLE LIMIT** enables the collision interrupt around the single contact at x = 90. The deadline is 759 master clocks after the raster request for row 64.
+**20 – ENABLE LIMITS** changes one bit of CR in the middle of a row. Each bit has its own [deadline](../docs/README.md#133-deadlines): the collision enable acts at the contact, the sprite layer at the start of the row, and the overflow enable at the overflow event. The contact is at x = 90. The cycles are the ends of the writes from the raster request for row 64.
 
 | # | Check | Expected |
 |---|---|---|
-| 1–2 | CR write ends at cycle 200 or 252 | `$01` each |
-| 3 | CR write ends at 253 | `$00` |
+| 1–2 | Collision enabled at 200 or 252, before the contact | `$01` each |
+| 3 | Collision enabled at 253, too late | `$00` |
+| 4–5 | Sprites shown at 86 or 91. The limit is between 88 and 89 | `$01`, `$00` |
+| 6–7 | Sprites hidden at 86 or 91 | `$00`, `$01` |
+| 8–9 | Overflow enabled at 100 or 105, with 17 cells in the row. The limit is between 102 and 103 | `$02`, `$00` |
+
+**21 – PATTERN BITS**: a sprite with several cells [replaces the low bits](../docs/huc6270.md#44-sprites) of the pattern number. If the program sets them, they do nothing. Each check looks for one of the marks of the shape, as in tests 4–7.
+
+| # | Check | Expected |
+|---|---|---|
+| 1–2 | 32×16, the lowest bit set. Marks at (1, 2) and (19, 4), one in each column | `$01` each |
+| 3–4 | 16×32, the next bit set. Marks at (1, 2) and (5, 22), one in each row of cells | `$01` each |
+| 5–6 | 32×64, the three bits set. Marks at (1, 2) and (31, 49), in the first cell and in the last one | `$01` each |
+| 7 | 32×64 with the value 3 for the height, which is the same as 2. The mark at (13, 62), in the last row of cells | `$01` |
+
+**22 – CLIPPING**: a sprite can be partly outside the picture. The two sprites are in the same place and have one opaque pixel, in the corner that is still inside. One step more, and it is outside.
+
+| # | Check | Expected |
+|---|---|---|
+| 1–2 | Left edge, x = -15 and -16, with the pixel in the last column | `$01`, `$00` |
+| 3–4 | Right edge, x = 255 and 256, with the pixel in the first column | `$01`, `$00` |
+| 5–6 | Top edge, y = -15 and -16, with the pixel in the last row | `$01`, `$00` |
+| 7–8 | Bottom edge, y = 223 and 224, with the pixel in the first row | `$01`, `$00` |

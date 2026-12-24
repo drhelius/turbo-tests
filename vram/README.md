@@ -54,12 +54,14 @@ The picture has 256 pixels, and no sprites unless the test says it. "Row" is the
 | 1 | Write in the mode 1 | 208 / 219 |
 | 2 | Read in the mode 1 | 293 / 304 |
 | 3 | Write in the mode 2 | 208 / 219 |
+| 4 | Read in the mode 2 | 293 / 304 |
 
-**8 – MODE 1 BLANK**: outside the background the slots are the ones of the mode 0, but a read is a little longer.
+**8 – 1 AND 2, BLANK**: outside the background the slots are the ones of the mode 0, but a read is a little longer.
 
 | # | Check | Expected |
 |---|---|---|
-| 1–2 | Total of 8 starts, write and read | 20 / 23, 41 / 44 |
+| 1–2 | Mode 1, total of 8 starts, write and read | 20 / 23, 41 / 44 |
+| 3–4 | Mode 2, the same | 20 / 23, 41 / 44 |
 
 **9 – MODE 3 BLANK**: this mode has one slot every 4 dots, and only when the VDC does not read the background or the sprites.
 
@@ -123,3 +125,27 @@ The picture has 256 pixels, and no sprites unless the test says it. "Row" is the
 |---|---|---|
 | 1 | Bit 6 of the status, read after a delay of 100 cycles following a write in the same picture. The write has finished, as in the mode 0 | `$00` |
 | 2 | The same in the next picture. The write waits, as in the mode 3 | `$40` |
+
+**18 – MODE LIMIT**: the last moment to write MWR for the next frame is the [vertical blank interrupt](../docs/README.md#133-deadlines). The cycles are the ends of the writes from the raster interrupt of the row 224, and the limit is between 98 and 100. A write in a row of the next picture tells the mode, as in the test 17: it is still pending after 40 cycles in the mode 3.
+
+| # | Check | Expected |
+|---|---|---|
+| 1–2 | From the mode 0 to the mode 3, at 95 and 103 | `$40`, `$00` |
+| 3–4 | From the mode 3 to the mode 0, at 95 and 103 | `$00`, `$40` |
+
+**19 – BURST LIMIT**: the VDC decides if a frame is in [burst mode](../docs/huc6270.md#65-burst-mode) in the line before VDS, 26 lines before the picture. The cycles are from the raster interrupt of the row 236, and the limit is between 88 and 89. The test changes the layers only for some lines, long before the picture. In the mode 3, a write in a row waits (`$40`) in a normal frame, and it does not (`$00`) in burst mode.
+
+| # | Check | Expected |
+|---|---|---|
+| 1 | Layers disabled at 84. The complete frame is in burst mode, although the background is enabled again before the picture | `$00` |
+| 2 | Layers disabled at 92, too late | `$40` |
+| 3 | Background enabled at 84, a normal frame | `$40` |
+| 4 | Background enabled at 92, too late. The frame is in burst mode | `$00` |
+| 5 | Only the sprites enabled at 84, and that is enough for a normal frame | `$40` |
+
+**20 – BUSY TIME**: the busy flag goes off when the VDC [finishes the access](../docs/huc6270.md#94-how-long-the-cpu-waits). The program reads the status some cycles after the request, from 8 starts. The checks count how many of the reads still find the flag. The numbers are the same in both consoles, because only the CPU waits one clock more in the SuperGrafx.
+
+| # | Check | Expected |
+|---|---|---|
+| 1–3 | A write, and 0, 2 or 3 cycles between it and the `LDA` of the status | 8, 2, 0 |
+| 4–6 | A read, with the high byte of MARR, and 2, 3 or 4 cycles. A read takes one dot more | 6, 3, 0 |

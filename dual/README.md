@@ -117,3 +117,29 @@ The times are CPU cycles from the raster interrupt of a row, as in [raster](../r
 | 1 | Raster interrupt of B | 455 |
 | 2 | Writes to B, total of 8 starts | 23 |
 | 3 | Vertical blank of A | 1919–1920 |
+
+**16 – VPC NO WAIT**: the VPC [never makes the CPU wait](../docs/huc6202.md#2-two-display-controllers), also while both VDCs have a write that cannot finish until the end of the row.
+
+| # | Check | Expected |
+|---|---|---|
+| 1 | Two reads of the VPC, extra cycles | 0 |
+| 2 | A read and a write of the priority | 0 |
+| 3 | A read and a write of a window | 0 |
+| 4–5 | The same as 1 in another run, and then the busy flags of A and B. They have to be on, or the other checks prove nothing | `$40` each |
+
+**17 – B FIRST**: the test 5 in the other order. The program reads the status of B, and the request stays because of A.
+
+| # | Check | Expected |
+|---|---|---|
+| 1 | The status of B | `$04` |
+| 2 | The request in `$1403` | `$02` |
+| 3 | The status of A | `$04` |
+| 4 | The request in `$1403` | `$00` |
+
+**18 – COLLISION OF B**: two sprites touch at the left edge of the row 100. The interrupt comes in the same cycle in both VDCs, and it does not matter which one the VPC shows.
+
+| # | Check | Expected |
+|---|---|---|
+| 1–2 | Collision in A, with only A in the picture: cycle from the raster interrupt of the row 99, and status | 588, `$01` |
+| 3–4 | The same in B, with only B in the picture | 588, `$01` |
+| 5 | In B, while the VPC hides both VDCs | 588 |

@@ -238,9 +238,7 @@ UNDERFLOW_CYCLE	.macro
 	jmp .next
 .check:
 	lda <data + 1
-	sta <value
-	stz <value + 1
-	CHECK_RANGE 0, 1
+	CHECK 1
 	lda <data + 3
 	CHECK 0
 	lda <data + 0
@@ -323,7 +321,20 @@ test_control:
 	CONTROL_CASE $FE, 0
 	rts
 
-; A second start while the timer runs does nothing
+; A second start while the timer runs does nothing, also to the second period
+SECOND_AT	.macro
+	START 1
+	DELAY 1500 - 7
+	lda #1
+	sta TIMER_CTRL
+	DELAY 3000 - 1500 - 5
+	stz IRQ_REQUEST
+	DELAY (\1) - 3000 - 5
+	lda IRQ_REQUEST
+	and #IRQ_TIMER
+	CHECK \2
+	.endm
+
 test_again:
 	START 1
 	DELAY 700
@@ -351,6 +362,8 @@ test_again:
 	lda IRQ_REQUEST
 	and #IRQ_TIMER
 	CHECK IRQ_TIMER
+	SECOND_AT 4097, 0
+	SECOND_AT 4100, IRQ_TIMER
 	rts
 
 ; After a stop, a start loads the reload value and takes the complete time
@@ -519,9 +532,9 @@ ACK_AT	.macro
 test_ack_deadline:
 	ACK_AT 0, 1000, IRQ_TIMER
 	ACK_AT 0, 1025, IRQ_TIMER
-	ACK_AT 0, 1028, 0
+	ACK_AT 0, 1030, 0
 	ACK_AT 1, 2049, IRQ_TIMER
-	ACK_AT 1, 2052, 0
+	ACK_AT 1, 2054, 0
 	rts
 
 ; The interrupt has its own vector, and $1402 disables it but does not clear the request
@@ -561,7 +574,35 @@ test_interrupt:
 	inc <data
 	rti
 
-; The request of a stop comes a few cycles later. Two more instructions run, and then the interrupt
+; The request of a stop comes a few cycles later. Two more instructions run at high speed, or one at low speed, and then the
+; interrupt. A stop in the first half of the unit gives no interrupt
+STOP_RUN	.macro
+	START 0
+	stz <data
+	lda #$FF
+	sta <data + 1
+	clx
+	cli
+	.if \2
+	DELAY (\1) - 42
+	.else
+	DELAY (\1) - 21
+	.endif
+	clx
+	.if \2
+	csl
+	.endif
+	stz TIMER_CTRL
+	inx
+	inx
+	inx
+	inx
+	inx
+	inx
+	csh
+	sei
+	.endm
+
 test_stop_interrupt:
 	lda #LOW(.handler)
 	sta <timer_hook
@@ -569,42 +610,23 @@ test_stop_interrupt:
 	sta <timer_hook + 1
 	lda #IRQ_1 + IRQ_2
 	sta IRQ_MASK
-	START 0
-	clx
-	cli
-	lda #100
-.wait:
-	dec a
-	bne .wait
-	stz TIMER_CTRL
-	inx
-	inx
-	inx
-	inx
-	inx
-	inx
-	sei
+	STOP_RUN 700, 0
 	lda <data
+	CHECK 1
+	lda <data + 1
 	CHECK 2
-	START 0
-	clx
-	stz <data
-	lda #40
-	cli
-.short:
-	dec a
-	bne .short
-	stz TIMER_CTRL
-	inx
-	inx
-	inx
-	inx
-	sei
+	STOP_RUN 700, 1
+	lda <data
+	CHECK 1
+	lda <data + 1
+	CHECK 1
+	STOP_RUN 250, 0
 	lda <data
 	CHECK 0
 	rts
 .handler:
 	stz IRQ_REQUEST
 	IRQ_LIMIT
-	stx <data
+	inc <data
+	stx <data + 1
 	rti

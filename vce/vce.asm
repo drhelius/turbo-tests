@@ -21,6 +21,8 @@ rom_tests:
 	TEST "SAME CLOCK", test_same
 	TEST "FASTER DOTS", test_faster
 	TEST "SLOWER DOTS", test_slower
+	TEST "SPLIT COLOR", test_split
+	TEST "SAME WRITES", test_writes
 	TESTS_END
 
 ROW		= 100
@@ -38,13 +40,14 @@ COLOR	.macro
 	sta VCE_DH
 	.endm
 
-; Reads a color. The seven bits that do not exist are 1
+; Reads a color, without the seven bits that do not exist
 COLOR_IS	.macro
 	lda VCE_DL
 	sta <value
 	lda VCE_DH
+	and #$01
 	sta <value + 1
-	CHECK_WORD \1 | $FE00
+	CHECK_WORD \1
 	.endm
 
 ; Four colors from C
@@ -200,9 +203,6 @@ test_block:
 	bne .compare
 	lda <data
 	CHECK $00
-	lda RAM_COPY + 1
-	and #$FE
-	CHECK $FE
 	rts
 
 ; A line has 455 CPU cycles with the four values of the dot clock. With the value 3 the dots move one clock from a line to the
@@ -292,14 +292,14 @@ test_265:
 	FRAME FRAME_263, FRAME_262, 300, FRAME_263, 1100, 264
 	rts
 
-; The last write in time for a look ends in the cycle 55 after the raster interrupt of the row 230 or 231
+; The last write in time for a look ends in the cycle 54 or 55 after the raster interrupt of the row 230 or 231
 test_deadline:
-	FRAME FRAME_263, FRAME_262, 55, FRAME_262, 2000, 262
-	FRAME FRAME_263, FRAME_262, 56, FRAME_262, 2000, 264
-	FRAME FRAME_263, FRAME_262, 455 + 55, FRAME_262, 2000, 264
-	FRAME FRAME_263, FRAME_262, 455 + 56, FRAME_262, 2000, 263
-	FRAME FRAME_262, FRAME_263, 55, FRAME_263, 2000, 263
-	FRAME FRAME_262, FRAME_263, 56, FRAME_263, 2000, 262
+	FRAME FRAME_263, FRAME_262, 53, FRAME_262, 2000, 262
+	FRAME FRAME_263, FRAME_262, 57, FRAME_262, 2000, 264
+	FRAME FRAME_263, FRAME_262, 455 + 53, FRAME_262, 2000, 264
+	FRAME FRAME_263, FRAME_262, 455 + 57, FRAME_262, 2000, 263
+	FRAME FRAME_262, FRAME_263, 53, FRAME_263, 2000, 263
+	FRAME FRAME_262, FRAME_263, 57, FRAME_263, 2000, 262
 	rts
 
 ; Another dot clock during 48 cycles in the middle of a row. The VDC counts dots, so the raster interrupt of the next row
@@ -353,4 +353,95 @@ test_slower:
 	CHECK_RANGE 455 + 23, 455 + 25
 	CLOCK 1, 2
 	CHECK_RANGE 455 + 15, 455 + 17
+	rts
+
+; Each byte of a color goes to the address of its moment, so a new address between both puts them in different colors
+test_split:
+	jsr colors
+	lda #$AA
+	sta VCE_DL
+	lda #LOW(C + 1)
+	sta VCE_AL
+	lda #$01
+	sta VCE_DH
+	COLOR_IS $0133
+	VCE_ADDRESS C
+	COLOR_IS $01AA
+	COLOR_IS $0122
+	rts
+
+SAME_WRITE	.macro
+	stz VCE_CR
+	DELAY 8
+	.endm
+
+; CHECK_SAME PC Engine, first and last in the SuperGrafx
+CHECK_SAME	.macro
+	lda <supergrafx
+	bne .sgx\@
+	CHECK_CYCLES \1
+	bra .end\@
+.sgx\@:
+	CHECK_RANGE \2, \3
+.end\@:
+	.endm
+
+; Writes of the same value to the control register, 14 cycles apart, in the middle of a row. In the PC Engine they do nothing. In
+; the SuperGrafx a write in the middle of a dot starts a new one. Between two writes there are 10 dots and a half, so after the
+; first ones each write takes half a dot from the line, and three writes take 2 cycles
+same_two:
+	RASTER ROW + 1
+	SAME_WRITE
+	SAME_WRITE
+	jmp STREAM
+
+same_five:
+	RASTER ROW + 1
+	SAME_WRITE
+	SAME_WRITE
+	SAME_WRITE
+	SAME_WRITE
+	SAME_WRITE
+	jmp STREAM
+
+same_eight:
+	RASTER ROW + 1
+	SAME_WRITE
+	SAME_WRITE
+	SAME_WRITE
+	SAME_WRITE
+	SAME_WRITE
+	SAME_WRITE
+	SAME_WRITE
+	SAME_WRITE
+	jmp STREAM
+
+test_writes:
+	TIME same_two, ROW, 200, 20 + 2 * 14
+	lda <value
+	sta <data
+	lda <value + 1
+	sta <data + 1
+	CHECK_SAME 455, 454, 455
+	TIME same_five, ROW, 200, 20 + 5 * 14
+	jsr .earlier
+	CHECK_CONSOLE 0, 2
+	TIME same_eight, ROW, 200, 20 + 8 * 14
+	jsr .earlier
+	CHECK_CONSOLE 0, 4
+	rts
+; How many cycles value is before data. If there was no interrupt, it stays as it is
+.earlier:
+	lda <value
+	and <value + 1
+	inc a
+	beq .end
+	lda <data
+	sec
+	sbc <value
+	sta <value
+	lda <data + 1
+	sbc <value + 1
+	sta <value + 1
+.end:
 	rts

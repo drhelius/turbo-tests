@@ -27,6 +27,8 @@ rom_tests:
 	TEST "SPEED CHANGE", test_speed
 	TEST "READ CYCLE", test_read
 	TEST "WRITE CYCLE", test_write
+	TEST "BLOCK READS", test_block_reads
+	TEST "LENGTH 0", test_length_zero
 	TESTS_END
 
 BYTES		= data
@@ -453,14 +455,15 @@ test_branch:
 ; A branch to another page does not take more
 	MEASURE
 	jmp .page
-.crossed:
-	CYCLES 4 + 4
-	rts
 .rts:
 	rts
 .pointer:
 	dw .indirect
-	ds 254 - (* & 255), $EA
+	ds (224 - (* & 255)) & 255, $EA
+.crossed:
+	CYCLES 4 + 4
+	rts
+	ds 256 - (* & 255), $EA
 .page:
 	bra .crossed
 
@@ -896,3 +899,74 @@ test_write:
 	tin MEMORY, IRQ_REQUEST, 2
 	WRITE_CYCLE 17 + 6
 	rts
+
+; A block transfer reads its first byte in the cycle 15 and the next one 6 cycles later. The target gets $00 for a read of
+; $1403, but the byte that was read stays in the I/O buffer. The buffer has another byte before the transfer
+BLOCK_READ	.macro
+	stz IO_BUFFER
+	ACCESS
+	\1 \2, \3, \4
+	lda IO_BUFFER
+	.endm
+
+; The timer has three positions at power on. In some of them the buffer has the request one cycle before LDA can see it
+BLOCK_CYCLE	.macro
+	jsr access_read
+	CHECK_RANGE \1, (\1) + 1
+	.endm
+
+test_block_reads:
+	stz <access_known
+	ACCESS
+	lda IRQ_REQUEST
+	jsr access_read
+	lda <access_early
+	clc
+	adc #5
+	sta <access_known
+	BLOCK_READ tii, IRQ_REQUEST, MEMORY, 1
+	BLOCK_CYCLE 15
+	BLOCK_READ tdd, IRQ_REQUEST, MEMORY, 1
+	BLOCK_CYCLE 15
+	BLOCK_READ tin, IRQ_REQUEST, MEMORY, 1
+	BLOCK_CYCLE 15
+	BLOCK_READ tia, IRQ_REQUEST, MEMORY, 1
+	BLOCK_CYCLE 15
+	BLOCK_READ tai, IRQ_REQUEST, MEMORY, 1
+	BLOCK_CYCLE 15
+	BLOCK_READ tii, IRQ_REQUEST - 1, MEMORY, 2
+	BLOCK_CYCLE 15 + 6
+	rts
+
+; A length of 0 copies 65536 bytes, and the last one is the byte before the first. The complete memory is the source, so there
+; is RAM instead of the hardware page during the copy. It takes 384 units of 1024 cycles and 17 cycles more
+test_length_zero:
+	jsr timer_stop
+	lda #$F8
+	tam #0
+	tin .data + 1, MEMORY, 1
+	lda #$FF
+	tam #0
+	lda MEMORY
+	CHECK $A7
+	lda #99
+	sta TIMER_COUNT
+	lda #1
+	sta TIMER_CTRL
+	DELAY 400
+	lda #$F8
+	tam #0
+	tin .data + 1, MEMORY, 0
+	lda #$FF
+	tam #0
+	lda TIMER_COUNT
+	and #$7F
+	sta <data
+	lda MEMORY
+	CHECK $3C
+	lda <data
+	CHECK 99 - 84
+	jsr timer_stop
+	rts
+.data:
+	db $3C, $A7

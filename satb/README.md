@@ -89,7 +89,7 @@ Times count fast CPU cycles from the raster interrupt for row 223, the last visi
 
 | # | Check | Expected |
 |---|---|---|
-| 1–2 | 256 pixels, 8320 master clocks after the blank interrupt | 3328, `$08` |
+| 1–2 | 256 pixels, 8321 master clocks after the blank interrupt | 3328–3329, `$08` |
 | 3–4 | 352 pixels, 6230 clocks | 2624, `$08` |
 | 5–6 | 512 pixels, 4112 clocks | 1932–1933, `$08` |
 
@@ -139,3 +139,12 @@ Times count fast CPU cycles from the raster interrupt for row 223, the last visi
 | 1 | First status read, after the table finishes | `$08` |
 | 2 | Second status read, after the remaining words but before a copy started after the SAT could finish | `$10` |
 | 3 | Last word of the resumed copy at `$60FF` | `$A5FF` |
+
+**18 – END ENABLE**: the bits of DCR that enable the two interrupts act [when the transfer ends](../docs/README.md#14-when-two-events-meet), and not when the program asks for it. If the bit is 0 at the end, the flag is never set. The cycles are the ends of the writes to DCR from the raster interrupt of the row 223.
+
+| # | Check | Expected |
+|---|---|---|
+| 1–2 | A VRAM copy of 32 words that ends at 726, enabled at 706 or 746 | `$10`, `$00` |
+| 3–4 | The same copy, disabled at 706 or 746 | `$00`, `$10` |
+| 5–6 | The table, which ends at 1941 or 1942, enabled at 1920 or 1960 | `$08`, `$00` |
+| 7–8 | The table, disabled at 1920 or 1960 | `$00`, `$08` |

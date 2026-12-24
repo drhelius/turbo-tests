@@ -20,6 +20,7 @@ rom_tests:
 	TEST "ONLY ST", test_only
 	TEST "ACCESS CYCLES", test_cycles
 	TEST "RAM BANKS", test_ram
+	TEST "ST WITHOUT MPR0", test_unmapped
 	TESTS_END
 
 V		= VRAM_FREE
@@ -318,4 +319,40 @@ test_ram:
 	CHECK $58
 	lda <data + 3
 	CHECK $59
+	rts
+
+; ST0, ST1 and ST2 do not use the MPR registers, and $000E still selects their VDC
+test_unmapped:
+	jsr fill
+	lda #1
+	jsr .write
+	lda #0
+	jsr .write
+	stz VPC_SELECT
+	WORD_A V + 20, $1200
+	WORD_B V + 20, $1201
+	lda <data
+	CHECK $F8
+	rts
+.write:
+	sta VPC_SELECT
+	tax
+	lda #$F8
+	tam #0
+	tma #0
+	sta <data
+	st0 #R_MAWR
+	st1 #LOW(V + 20)
+	st2 #HIGH(V + 20)
+	st0 #R_VWR
+	cpx #0
+	bne .second
+	st1 #$00
+	bra .high
+.second:
+	st1 #$01
+.high:
+	st2 #$12
+	lda #$FF
+	tam #0
 	rts

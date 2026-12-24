@@ -27,6 +27,8 @@ rom_tests:
 	TEST "ACK RACE", test_ack_race
 	TEST "STATUS RACE", test_status_race
 	TEST "VRAM WAIT", test_wait
+	TEST "TWO ACCESSES", test_two
+	TEST "SLOW STATUS", test_slow_status
 	TESTS_END
 
 MEMORY		= RAM_FREE
@@ -302,7 +304,7 @@ test_cli:
 	CHECK CPU_I
 	rts
 
-; The same after a PLP that clears I
+; The same after a PLP that clears I. A PLP that sets I is like SEI
 test_plp:
 	jsr timer_request
 	cla
@@ -325,6 +327,20 @@ test_plp:
 	CHECK 1
 	lda <irq_x
 	CHECK 0
+	jsr timer_request
+	lda #CPU_I
+	pha
+	cli
+	plp
+	inx
+	inx
+	lda <irq_count
+	CHECK 1
+	lda <irq_x
+	CHECK 0
+	lda <irq_p
+	and #CPU_I
+	CHECK CPU_I
 	rts
 
 ; After an RTI that clears I, no instruction runs before the interrupt
@@ -659,14 +675,68 @@ test_ack_race:
 status_runs:	ds 1
 status_hits:	ds 1
 status_empty:	ds 1
+status_late:	ds 1
+status_after:	ds 2
 
 	.code
+STATUS_WAIT	.macro
+	HOOK irq1_hook, status_irq
+	st0 #R_RCR
+	st1 #64 + 101
+	st0 #R_CR
+	st1 #CR_BG + CR_RASTER
+	cli
+	DELAY 60
+	.endm
+
 test_status_race:
+	HOOK run_code, .code
+	HOOK status_after, .after
+	jsr status_sweep
+	lda <status_hits
+	sta <value
+	stz <value + 1
+	CHECK_CYCLES 5
+	lda <status_empty
+	sta <value
+	CHECK_CYCLES 5
+	rts
+.code:
+	STATUS_WAIT
+	lda VDC_SR
+.after:
+	jmp status_end
+
+; At low speed the read is far from the end of the instruction, so it can stop the interrupt. In only one of the positions the
+; request comes after the read and before the decision, and then the handler finds the flag
+test_slow_status:
+	HOOK run_code, .code
+	HOOK status_after, .after
+	jsr status_sweep
+	lda <status_hits
+	sta <value
+	stz <value + 1
+	CHECK_CYCLES 1
+	lda <status_late
+	sta <value
+	CHECK_CYCLES 1
+	rts
+.code:
+	STATUS_WAIT
+	csl
+	lda VDC_SR
+.after:
+	csh
+	jmp status_end
+
+; Runs the code 32 times, one cycle later each time. status_hits are the interrupts just after the read. status_empty are the ones
+; of them in which only the read found the flag, and status_late the ones in which only the handler found it
+status_sweep:
 	lda #32
 	sta <status_runs
 	stz <status_hits
 	stz <status_empty
-	HOOK run_code, .code
+	stz <status_late
 	lda #100
 	sta <run_line
 	stz <run_line + 1
@@ -679,46 +749,36 @@ test_status_race:
 	stz <irq_address + 1
 	jsr run
 	lda <irq_address + 1
-	cmp #HIGH(.after)
+	cmp <status_after + 1
 	bne .other
 	lda <irq_address
-	cmp #LOW(.after)
+	cmp <status_after
 	bne .other
 	inc <status_hits
+	lda <data
+	and #SR_RASTER
+	beq .late
 	lda <data + 1
 	and #SR_RASTER
 	bne .other
-	lda <data
+	inc <status_empty
+	bra .other
+.late:
+	lda <data + 1
 	and #SR_RASTER
 	beq .other
-	inc <status_empty
+	inc <status_late
 .other:
 	inc <run_cycle
 	dec <status_runs
 	bne .next
-	lda <status_hits
-	sta <value
-	stz <value + 1
-	CHECK_CYCLES 5
-	lda <status_empty
-	sta <value
-	CHECK_CYCLES 5
 	rts
-.code:
-	HOOK irq1_hook, .handler
-	st0 #R_RCR
-	st1 #64 + 101
-	st0 #R_CR
-	st1 #CR_BG + CR_RASTER
-	cli
-	DELAY 60
-	lda VDC_SR
-.after:
+status_end:
 	sta <data
 	DELAY 60
 	sei
 	rts
-.handler:
+status_irq:
 	pha
 	phx
 	lda VDC_SR
@@ -775,3 +835,25 @@ test_wait:
 	inc <irq_count
 	IRQ_LIMIT
 	rti
+
+; The extra cycle of the last access is after the decision, and the one of an access before it is not. INC and TST have 9 cycles
+; here, but TST has one more cycle after its read
+test_two:
+	WINDOW
+	inc $0406
+	WINDOW_END 8
+	WINDOW
+	inc $0406
+	nop
+	WINDOW_END 1 + 2
+	WINDOW
+	tsb $0406
+	WINDOW_END 8
+	WINDOW
+	tst #1, $0406
+	WINDOW_END 9
+	WINDOW
+	tst #1, $0406
+	nop
+	WINDOW_END 2
+	rts

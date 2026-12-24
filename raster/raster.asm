@@ -331,7 +331,8 @@ test_rcr_high:
 	RCR_HIGH_AT 0, 1, 453, SR_RASTER
 	rts
 
-; The last write to CR that enables the interrupt, or disables it, ends in the cycle 453 or 454. It depends on the power-on
+; The last write to CR that disables the interrupt ends in the cycle 453 or 454, and the last one that enables it one or two
+; cycles later. It depends on the power-on, but one of the two last checks together is always between both moments
 CR_AT	.macro
 	lda #\1
 	sta <data + 1
@@ -339,7 +340,9 @@ CR_AT	.macro
 	sta <data + 2
 	RUN cr_code, ROW, (\3) - 250
 	lda <data
+	.if (\4) < 256
 	CHECK \4
+	.endif
 	.endm
 
 cr_code:
@@ -359,13 +362,22 @@ cr_code:
 	rts
 
 CR_ON		= CR_BG + CR_RASTER
+NO_CHECK	= 256
 
 test_enable:
 	CR_AT CR_BG, CR_ON, 430, SR_RASTER
 	CR_AT CR_BG, CR_ON, 453, SR_RASTER
-	CR_AT CR_BG, CR_ON, 455, $00
-	CR_AT CR_ON, CR_BG, 453, $00
+	CR_AT CR_BG, CR_ON, 458, $00
+	CR_AT CR_ON, CR_BG, 452, $00
+	CR_AT CR_ON, CR_BG, 456, SR_RASTER
+	CR_AT CR_BG, CR_ON, 454, SR_RASTER
 	CR_AT CR_ON, CR_BG, 455, SR_RASTER
+	CR_AT CR_ON, CR_BG, 454, NO_CHECK
+	pha
+	CR_AT CR_BG, CR_ON, 455, NO_CHECK
+	pla
+	ora <data
+	CHECK SR_RASTER
 	rts
 
 ; The same with the vertical blank, 99 cycles after the raster interrupt of the row 224

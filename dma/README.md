@@ -76,14 +76,25 @@ Addresses are in words. The source starts at `$5000` with `$A500`, `$A501`, …,
 | 2–3 | First and fourth words at `$6010` and `$6013` | `$A507`, `$A504` |
 | 4 | Fifth word at `$6014` | `$0000` |
 
-**10 – LENR IN COPY** requests eight words while a 64-word copy is already running. The original copy finishes at its original length.
+**10 – LENR IN COPY** changes the length of a 64-word copy that is running. LENR is [the live counter](../docs/huc6270.md#103-the-vram-transfer) of the copy. The VDC keeps a write only in a small part of each word, so the test writes the same byte twelve times, every 15 master clocks. The last one is always kept, when 23 words are done.
 
 | # | Check | Expected |
 |---|---|---|
-| 1–2 | Words 8 and 64 at `$6007` and `$603F` | `$A507`, `$A53F` |
-| 3–4 | Word 65 at `$6040` after the copy and again after vertical blank | `$0000` each |
+| 1 | Write 7 to the low byte. The copy continues, word 16 at `$600F` | `$A50F` |
+| 2–3 | It ends after 31 words: 23 and the 8 of the new length. Read `$601E` and `$601F` | `$A51E`, `$0000` |
+| 4–5 | Read `$603F`, and again after vertical blank | `$0000` each |
+| 6–7 | Write 1 to the high byte. Read `$603F` and `$6080` | `$A53F`, `$A580` |
 
-**11 – CPU ACCESS** writes two words through VWR during a 128-word DMA. The first request can wait in the VDC. The second access stalls the CPU until the first request finishes.
+**11 – LENR AFTER** copies four words and then writes `$00` only to the high byte of LENR. The [counter](../docs/huc6270.md#103-the-vram-transfer) is `$FFFF` after a copy, so this asks for 256 words more. If the second copy has only four words, the counter did not change during the first one.
+
+| # | Check | Expected |
+|---|---|---|
+| 1 | A write of only the low byte, before the copies, asks for nothing. First word, at `$6000` | `$0000` |
+| 2 | Fifth word after the first copy, at `$6004` | `$0000` |
+| 3–4 | First and last words of the second copy, at `$6004` and `$6103` | `$A504`, `$1234` |
+| 5 | Word after it, at `$6104` | `$0000` |
+
+**12 – CPU ACCESS** writes two words through VWR during a 128-word DMA. The first request can wait in the VDC. The second access stalls the CPU until the first request finishes.
 
 | # | Check | Expected |
 |---|---|---|
@@ -93,7 +104,7 @@ Addresses are in words. The source starts at `$5000` with `$A500`, `$A501`, …,
 | 5 | BSY after the CPU submits its first word | `$40` |
 | 6 | BSY after both CPU writes finish | `$00` |
 
-**12 – WORD TIME** measures the completion IRQ of a transfer queued in row 223. The VDC starts it in the first blank line. The selected lengths give the same interrupt cycle in all three phases.
+**13 – WORD TIME** measures the completion IRQ of a transfer queued in row 223. The VDC starts it in the first blank line. The selected lengths give the same interrupt cycle in all three phases.
 
 | # | Check | Expected |
 |---|---|---|
@@ -103,7 +114,7 @@ Addresses are in words. The source starts at `$5000` with `$A500`, `$A501`, …,
 | 4 | 128 words, crossing one horizontal sync | 1245 |
 | 5 | 512 words, crossing six horizontal syncs | 3328 |
 
-**13 – MODE 3 TIME** repeats the measurement with MWR access mode 3. One word now takes eight dots instead of four.
+**14 – MODE 3 TIME** repeats the measurement with MWR access mode 3. One word now takes eight dots instead of four.
 
 | # | Check | Expected |
 |---|---|---|
@@ -112,9 +123,9 @@ Addresses are in words. The source starts at `$5000` with `$A500`, `$A501`, …,
 | 3 | 64 words | 1245 |
 | 4 | 256 words | 3328 |
 
-For tests 12 and 13, the zero-word intercept is 1666 master clocks from the raster request. Add 16 or 32 clocks per word and 21 per crossed horizontal sync, then divide by 3. See [the transfer timetable](../docs/huc6270.md#101-how-long-a-word-takes). A result of 273 is the earliest time the observer can report. Check for a copy that started during the picture. NONE means the NOP stream ended without an interrupt.
+For tests 13 and 14, the zero-word intercept is 1666 master clocks from the raster request. Add 16 or 32 clocks per word and 21 per crossed horizontal sync, then divide by 3. See [the transfer timetable](../docs/huc6270.md#101-how-long-a-word-takes). A result of 273 is the earliest time the observer can report. Check for a copy that started during the picture. NONE means the NOP stream ended without an interrupt.
 
-**14 – LAST SLOT** requests one word on the line before row 0. The [last deadline](../docs/huc6270.md#105-when-the-time-ends) is master clock 1219. CPU cycles 450 and 452 fall on opposite sides in every phase.
+**15 – LAST SLOT** requests one word on the line before row 0. The [last deadline](../docs/huc6270.md#105-when-the-time-ends) is master clock 1219. CPU cycles 450 and 452 fall on opposite sides in every phase.
 
 | # | Check | Expected |
 |---|---|---|
@@ -122,14 +133,14 @@ For tests 12 and 13, the zero-word intercept is 1666 master clocks from the rast
 | 2 | New trial at 452. Read `$6000` | `$0000` |
 | 3 | Read it again after vertical blank | `$0000` |
 
-**15 – LAST WORD** requests four words at cycle 432 of row 261. There are exactly four starts left before the display. The last word can finish.
+**16 – LAST WORD** requests four words at cycle 432 of row 261. There are exactly four starts left before the display. The last word can finish.
 
 | # | Check | Expected |
 |---|---|---|
 | 1–2 | Fourth and fifth words | `$A503`, `$0000` |
 | 3 | Completion bit | `$10` |
 
-**16 – CANCEL** requests five words at the same cycle. The same four words arrive, but the incomplete transfer gives no interrupt.
+**17 – CANCEL** requests five words at the same cycle. The same four words arrive, but the incomplete transfer gives no interrupt.
 
 | # | Check | Expected |
 |---|---|---|
@@ -139,7 +150,7 @@ For tests 12 and 13, the zero-word intercept is 1666 master clocks from the rast
 | 5–6 | Write only LENR for two more words. Read `$6004` and `$6005` | `$A504`, `$A505` |
 | 7 | Word at `$6006` | `$0000` |
 
-**17 – LOST REQUEST** cancels a 32-word copy after four words. A new four-word request at cycle 469 is only 47–49 master clocks after cancellation. Repeat at 647, well beyond the known lost interval. The test makes no assumption about the exact end of that interval.
+**18 – LOST REQUEST** cancels a 32-word copy after four words. A new four-word request at cycle 469 is only 47–49 master clocks after cancellation. Repeat at 647, well beyond the known lost interval. The test makes no assumption about the exact end of that interval.
 
 | # | Check | Expected |
 |---|---|---|
@@ -149,7 +160,7 @@ For tests 12 and 13, the zero-word intercept is 1666 master clocks from the rast
 | 6–7 | After vertical blank, read `$6004` and `$6007` | `$A504`, `$A507` |
 | 8 | Word after the new copy at `$6008` | `$0000` |
 
-**18 – LIVE DIRECTION** queues 16 words in row 223 and sets DCR bit 2 at cycle 600. The next source step goes backwards.
+**19 – LIVE DIRECTION** queues 16 words in row 223 and sets DCR bit 2 at cycle 600. The next source step goes backwards.
 
 | # | Check | Expected |
 |---|---|---|
@@ -160,13 +171,13 @@ For tests 12 and 13, the zero-word intercept is 1666 master clocks from the rast
 
 ## Writes during the two halves of a word
 
-Tests 19 and 20 queue 32 words in row 223. Each trial writes `$80` to the low byte of SOUR or DESR during the copy, starting at cycle 600 and moving one CPU cycle later each time. This redirects the source to `$5080` or the destination to `$6080`. The ROM checks all 32 words at each destination, including the words that should stay zero. GOT is the number of words copied before the change, in hex. `$20` means the write was lost and all 32 words used the old addresses. `$FF` means the data did not form a valid sequence.
+Tests 20 and 21 queue 32 words in row 223. Each trial writes `$80` to the low byte of SOUR or DESR during the copy, starting at cycle 600 and moving one CPU cycle later each time. This redirects the source to `$5080` or the destination to `$6080`. The ROM checks all 32 words at each destination, including the words that should stay zero. GOT is the number of words copied before the change, in hex. `$20` means the write was lost and all 32 words used the old addresses. `$FF` means the data did not form a valid sequence.
 
 The CPU advances three master clocks per step, visiting every position of the word. A write between reading an address and putting its incremented value back is lost. See [the two halves of a word](../docs/huc6270.md#104-the-two-halves-of-a-word). In mode 0 the three lost writes have circular gaps of 5, 5 and 6 cycles. The destination pattern is eight steps away from the source pattern.
 
-A, B and C are the three power-on alignments, with the CPU cycle boundary 1, 2 or 3 master clocks after the raster request. The ROM identifies the column from the SOUR pattern and checks every sample, including the ones used to identify it. A passing test 19 fixes the column for test 20. If test 19 fails, test 20 can still identify its own column.
+A, B and C are the three power-on alignments, with the CPU cycle boundary 1, 2 or 3 master clocks after the raster request. The ROM identifies the column from the SOUR pattern and checks every sample, including the ones used to identify it. A passing test 20 fixes the column for tests 21 and 22. If test 20 fails, they can still identify their own column.
 
-**19 – LOST WRITES** checks 16 positions of each address register. A write is lost in 3 of the 16 master clocks of a word.
+**20 – LOST WRITES** checks 16 positions of each address register. A write is lost in 3 of the 16 master clocks of a word.
 
 | # | Register and CPU cycle | A | B | C |
 |---|---|---|---|---|
@@ -190,7 +201,7 @@ A, B and C are the three power-on alignments, with the CPU cycle boundary 1, 2 o
 | 30–33 | DESR at 611–614 | `$0B` | `$0B` | `$0B` |
 | 34 | DESR at 615 | `$0B` | `$20` | `$20` |
 
-**20 – MODE 3 WRITES** checks 32 positions of each address register. A write is lost in 11 of the 32 master clocks of a word.
+**21 – MODE 3 WRITES** checks 32 positions of each address register. A write is lost in 11 of the 32 master clocks of a word.
 
 | # | Register and CPU cycle | A | B | C |
 |---|---|---|---|---|
@@ -217,3 +228,19 @@ A, B and C are the three power-on alignments, with the CPU cycle boundary 1, 2 o
 | 58 | DESR at 623 | `$06` | `$20` | `$20` |
 | 59–61 | DESR at 624–626 | `$20` | `$20` | `$20` |
 | 62–66 | DESR at 627–631 | `$07` | `$07` | `$07` |
+
+**22 – LENR WRITES** queues 32 words and writes 11 to the low byte of LENR, from the cycle 597, one cycle later in each of the 16 copies. GOT is the number of words of the copy, in hex. `$20` means the write was lost. If it is kept, the copy has the words that were done and 12 more. A write is lost in 11 of the 16 master clocks of a word. `$FF` means the data did not form a valid sequence, or that there was a word too many.
+
+| # | CPU cycle | A | B | C |
+|---|---|---|---|---|
+| 1 | Lost writes | `$0B` | `$0B` | `$0B` |
+| 2–4 | 597–599 | `$20` | `$20` | `$20` |
+| 5 | 600 | `$20` | `$15` | `$15` |
+| 6 | 601 | `$15` | `$15` | `$15` |
+| 7–9 | 602–604 | `$20` | `$20` | `$20` |
+| 10 | 605 | `$20` | `$20` | `$16` |
+| 11 | 606 | `$16` | `$16` | `$16` |
+| 12 | 607 | `$16` | `$20` | `$20` |
+| 13–15 | 608–610 | `$20` | `$20` | `$20` |
+| 16 | 611 | `$17` | `$17` | `$17` |
+| 17 | 612 | `$17` | `$17` | `$20` |

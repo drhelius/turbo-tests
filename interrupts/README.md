@@ -2,7 +2,7 @@
 
 How the HuC6280 takes an interrupt: what it saves, how long it needs, and which instruction is the last one before the handler. Tests 1–11 focus on instruction order. ENTRY CYCLES also measures the time to enter the handler. The second half, from DECISION, finds the exact cycle in which each instruction decides. The documentation is in [Interrupts](../docs/README.md#8-interrupts).
 
-Most tests use the timer, so run [timer](../timer) first. Tests 2, 3, 5 and 6 use the vertical blank. STATUS RACE and VRAM WAIT use raster interrupts for timing. IRQ2 stays masked.
+Most tests use the timer, so run [timer](../timer) first. Tests 2, 3, 5 and 6 use the vertical blank. STATUS RACE, VRAM WAIT and SLOW STATUS use raster interrupts for timing. IRQ2 stays masked.
 
 **1 – ENTRY**: the state that the CPU saves when it goes to the handler, with D and C set.
 
@@ -61,12 +61,14 @@ Most tests use the timer, so run [timer](../timer) first. Tests 2, 3, 5 and 6 us
 | 2–3 | `CLI`, `SEI`, `INX`: there is one interrupt, after the `SEI` and before the `INX` | `$01`, `$00` |
 | 4 | Flag I in the stack in that case | `$04` |
 
-**8 – AFTER PLP**: the same when `PLP` clears I.
+**8 – AFTER PLP**: the same when `PLP` clears I. After `CLI`, a `PLP` that sets I is still the only instruction that runs before the interrupt.
 
 | # | Check | Expected |
 |---|---|---|
 | 1 | `INX` that ran before the interrupt | `$01` |
 | 2–3 | `PLP`, `SEI`, `INX`: interrupts, and `INX` before it | `$01`, `$00` |
+| 4–5 | `CLI`, and a `PLP` that sets I: interrupts, and `INX` before it | `$01`, `$00` |
+| 6 | Flag I in the stack in that case. `PLP` has already set it | `$04` |
 
 **9 – AFTER RTI**: an `RTI` that clears I is different. No instruction runs before the interrupt.
 
@@ -153,3 +155,20 @@ Most tests use the timer, so run [timer](../timer) first. Tests 2, 3, 5 and 6 us
 |---|---|---|
 | 1 | Interrupts | `$01` |
 | 2 | Number of `INX` before the handler. `$00` suggests a decision after the wait. `$04` can mean a short or missing wait | `$01` |
+
+**21 – TWO ACCESSES**: `INC`, `TSB` and `TST` take 9 cycles with an address of the video chips, but the CPU does not [decide](../docs/README.md#83-the-moment-of-the-decision) in the same cycle in all of them. Only the extra cycle of an access in the last cycle comes after the decision. `INC` and `TSB` write in their last cycle, and `TST` reads one cycle before its end. The numbers are counts of 64 starts, as in the test 12.
+
+| # | Check | Expected |
+|---|---|---|
+| 1 | `INC $0406` | 8 |
+| 2 | `NOP` after it. It has the cycle that `INC` left | 3 |
+| 3 | `TSB $0406` | 8 |
+| 4 | `TST #1,$0406` | 9 |
+| 5 | `NOP` after it | 2 |
+
+**22 – SLOW STATUS**: the test 19 with the read at low speed. The read is now far from the end of the instruction, and it normally [stops the interrupt](../docs/README.md#85-several-requests-and-requests-that-disappear). In only one of the 32 starts the request comes in the 3 clocks between the read and the decision.
+
+| # | Check | Expected |
+|---|---|---|
+| 1 | Starts that give the interrupt just after the read. A large number means that the read does not stop the interrupt | 1 |
+| 2 | How many of them found the raster flag in the handler, and not in the read | 1 |

@@ -18,7 +18,7 @@ rom_tests:
 	TEST "WRITE, 512 PIX.", test_write_512
 	TEST "READ, 512 PIX.", test_read_512
 	TEST "MODES 1 AND 2", test_mode1
-	TEST "MODE 1 BLANK", test_mode1_blank
+	TEST "1 AND 2, BLANK", test_mode1_blank
 	TEST "MODE 3 BLANK", test_mode3_blank
 	TEST "MODE 3 BURST", test_mode3_burst
 	TEST "MODE 3 ROW", test_mode3
@@ -28,6 +28,9 @@ rom_tests:
 	TEST "HIDDEN SPRITES", test_hidden
 	TEST "HIDDEN LAYERS", test_layers
 	TEST "MODE CHANGE", test_change
+	TEST "MODE LIMIT", test_mode_limit
+	TEST "BURST LIMIT", test_burst_limit
+	TEST "BUSY TIME", test_busy
 	TESTS_END
 
 V		= VRAM_FREE
@@ -173,11 +176,18 @@ test_mode1:
 	MODE $0012
 	WAITS row_write, ROW, ROW_CYCLE, 35, 32
 	CHECK_CONSOLE 208, 219
+	WAITS row_read, ROW, ROW_CYCLE, 35, 32
+	CHECK_CONSOLE 293, 304
 	rts
 
 ; In the blank they have the slots of the mode 0. A read takes one dot more
 test_mode1_blank:
 	MODE $0011
+	WAITS blank_write, BLANK, ROW_CYCLE, 35, 8
+	CHECK_CONSOLE 20, 23
+	WAITS blank_read, BLANK, ROW_CYCLE, 35, 8
+	CHECK_CONSOLE 41, 44
+	MODE $0012
 	WAITS blank_write, BLANK, ROW_CYCLE, 35, 8
 	CHECK_CONSOLE 20, 23
 	WAITS blank_read, BLANK, ROW_CYCLE, 35, 8
@@ -409,4 +419,151 @@ test_change:
 	lda VDC_SR
 	and #SR_BUSY
 	sta <data
+	rts
+
+; A write in a row of the next picture. In the mode 3 it is still pending after 40 cycles, unless the frame is in burst mode.
+; \1 is the row of the raster interrupt before the change, and \2 the cycle where the change ends
+NEXT_PICTURE	.macro
+wait\@	= (262 - (\1) + ROW) * 455 + ROW_CYCLE - (\2) - 4
+	DELAY wait\@
+	jmp busy_read
+	.endm
+
+busy_read:
+	st0 #R_VWR
+	st1 #$00
+	st2 #$00
+	DELAY 40
+	lda VDC_SR
+	and #SR_BUSY
+	sta <data
+	rts
+
+; The last write to MWR in time for the next frame ends in the cycle 98 or 99 after the raster interrupt of the row 224
+MODE_AT	.macro
+	MODE \1
+	RUN .code\@, 223, 455 + (\3) - 10
+	bra .end\@
+.code\@:
+	st0 #R_MWR
+	st1 #\2
+	NEXT_PICTURE 224, \3
+.end\@:
+	lda <data
+	CHECK \4
+	.endm
+
+test_mode_limit:
+	MODE_AT $0010, $13, 95, SR_BUSY
+	MODE_AT $0010, $13, 103, $00
+	MODE_AT $0013, $10, 95, $00
+	MODE_AT $0013, $10, 103, SR_BUSY
+	rts
+
+; The VDC looks at the two layers in the line before VDS, 26 lines before the picture. If both are disabled, the VRAM is free in
+; the complete frame, also if they are enabled later. After that moment it is late to disable them
+;
+; BURST_AT first CR, second CR, cycle, expected
+;	The cycle is the end of the write, from the raster interrupt of the row 236
+BURST_AT	.macro
+	VDC R_CR, \1
+	lda #\1
+	sta <run_cr
+	DELAY 60000
+	DELAY 60000
+	DELAY 60000
+	RUN .code\@, 235, 455 + (\3) - 10
+	bra .end\@
+.code\@:
+	st0 #R_CR
+	st1 #\2
+	DELAY 2000 - 10
+	st0 #R_CR
+	st1 #CR_BG
+	NEXT_PICTURE 236, (\3) + 2000
+.end\@:
+	lda <data
+	CHECK \4
+	.endm
+
+test_burst_limit:
+	VDC R_MWR, $0013
+	BURST_AT CR_BG, 0, 84, $00
+	BURST_AT CR_BG, 0, 92, SR_BUSY
+	BURST_AT 0, CR_BG, 84, SR_BUSY
+	BURST_AT 0, CR_BG, 92, $00
+	BURST_AT 0, CR_SPRITES, 84, SR_BUSY
+	rts
+
+; The busy flag goes off when the VDC has done the work, some clocks before the CPU can use the VRAM again. Eight starts, one
+; cycle later each time, are all the positions of the slots. The status is read some cycles after the request, and the test
+; counts how many times the flag is still on
+;
+; BUSY code, count
+BUSY	.macro
+	lda #LOW(\1)
+	sta <run_code
+	lda #HIGH(\1)
+	sta <run_code + 1
+	jsr busy_count
+	CHECK_CYCLES \2
+	.endm
+
+BUSY_CODE	.macro
+	st0 #\1
+	st2 #HIGH(V)
+	.if (\2) = 3
+	sax
+	.endif
+	.if (\2) = 2
+	nop
+	.endif
+	.if (\2) = 4
+	nop
+	nop
+	.endif
+	lda VDC_SR
+	jmp busy_add
+	.endm
+
+test_busy:
+	MODE $0010
+	BUSY .write_0, 8
+	BUSY .write_2, 2
+	BUSY .write_3, 0
+	BUSY .read_2, 6
+	BUSY .read_3, 3
+	BUSY .read_4, 0
+	rts
+.write_0:	BUSY_CODE R_VWR, 0
+.write_2:	BUSY_CODE R_VWR, 2
+.write_3:	BUSY_CODE R_VWR, 3
+.read_2:	BUSY_CODE R_MARR, 2
+.read_3:	BUSY_CODE R_MARR, 3
+.read_4:	BUSY_CODE R_MARR, 4
+
+busy_add:
+	and #SR_BUSY
+	beq .end
+	inc <data
+.end:
+	rts
+
+busy_count:
+	stz <data
+	lda #ROW
+	sta <run_line
+	stz <run_line + 1
+	lda #ROW_CYCLE
+	sta <run_cycle
+	stz <run_cycle + 1
+.next:
+	jsr run
+	inc <run_cycle
+	lda <run_cycle
+	cmp #ROW_CYCLE + 8
+	bne .next
+	lda <data
+	sta <value
+	stz <value + 1
 	rts

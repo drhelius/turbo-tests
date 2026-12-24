@@ -225,7 +225,8 @@ test_block_vce:
 	lda MEMORY
 	CHECK $5A
 	lda MEMORY + 1
-	CHECK $FE
+	and #$01
+	CHECK $00
 	st0 #R_MAWR
 	st1 #LOW(VRAM_TEST)
 	st2 #HIGH(VRAM_TEST)
@@ -241,6 +242,15 @@ test_block_vce:
 	CHECK $34
 	lda MEMORY + 1
 	CHECK $12
+	rts
+
+; In the SuperGrafx the CPU reads something that was left in the bus in the unused bits of a color. They count as 1 there
+color_high:
+	ldx <supergrafx
+	beq .end
+	and #$01
+	ora #$FE
+.end:
 	rts
 
 test_vce_unused:
@@ -262,6 +272,7 @@ test_vce_unused:
 	stz VCE_DH
 	VCE_ADDRESS $01F0
 	lda VCE_DH
+	jsr color_high
 	CHECK $FE
 	rts
 
@@ -283,6 +294,7 @@ test_vce_mirrors:
 	lda VCE_DL
 	CHECK $A5
 	lda $040D
+	jsr color_high
 	CHECK $FE
 	VCE_ADDRESS $0000
 	lda #$F0

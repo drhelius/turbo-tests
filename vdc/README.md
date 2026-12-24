@@ -1,6 +1,6 @@
 # vdc
 
-The ports of the HuC6270: how the CPU writes and reads the VRAM, the read buffer and the status. Tests 1–10 do not need raster synchronization. Tests 11–12 use it to place accesses inside or outside the display. If something fails here, fix it before [vram](../vram), [dma](../dma) or [sprites](../sprites). The documentation is in [The registers](../docs/huc6270.md#3-the-registers).
+The ports of the HuC6270: how the CPU writes and reads the VRAM, the read buffer and the status. Tests 1–10 do not need raster synchronization. Tests 11, 12, 14 and 15 use it to place accesses inside or outside the display. If something fails here, fix it before [vram](../vram), [dma](../dma) or [sprites](../sprites). The documentation is in [The registers](../docs/huc6270.md#3-the-registers).
 
 The names of the registers are MAWR (0, write address), MARR (1, read address), VWR and VRR (2, data) and CR (5, control).
 
@@ -95,3 +95,30 @@ The names of the registers are MAWR (0, write address), MARR (1, read address), 
 | 1 | Before the write | `$00` |
 | 2–3 | Just after the write and again after saving the result and waiting 100 cycles. The first read does not clear it | `$40` each |
 | 4 | In the next row | `$00` |
+
+**13 – MARR LOW**: only the write of the high byte of MARR [reads a word](../docs/huc6270.md#23-reading-from-the-vram). The low byte changes the address for the next read, but the word that is already in the read buffer stays.
+
+| # | Check | Expected |
+|---|---|---|
+| 1 | MARR at offset `$10`, then only a new low byte `$30`. The first word is still the old one | `$5010` |
+| 2–3 | The next two words come from the new address | `$5030`, `$5031` |
+| 4 | A complete new address | `$5040` |
+
+**14 – TWO FLAGS**: the raster interrupt of the row 224 and the vertical blank come before the program reads the [status](../docs/huc6270.md#24-the-status). Both flags have to be there, and one read clears them.
+
+| # | Check | Expected |
+|---|---|---|
+| 1 | The request in `$1403` | `$02` |
+| 2 | The status. If the bit 2 is missing, look at the raster interrupt of the row 224, with [raster](../raster). If the bit 5 is missing, look at the vertical blank. If each one works alone, the status has to join them | `$24` |
+| 3–4 | The status and the request after that read | `$00` each |
+| 5 | The status, with the vertical blank interrupt disabled | `$04` |
+
+**15 – PENDING ADDRESS**: in the mode 3 of the VRAM, a write in a row waits until its end. The program writes a new MAWR just after it. The CPU has to [wait](../docs/huc6270.md#94-how-long-the-cpu-waits), so the first word still goes to its own address.
+
+| # | Check | Expected |
+|---|---|---|
+| 1 | The busy flag just after the first write. It has to be on, or the other checks prove nothing | `$40` |
+| 2 | The first word, in its address | `$1234` |
+| 3 | The word after it has not changed | `$5001` |
+| 4 | The second word, in the new address | `$5678` |
+| 5 | The word after it | `$5009` |

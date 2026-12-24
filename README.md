@@ -2,7 +2,7 @@
 
 Test ROMs and technical documents for the video hardware of the PC Engine, the TurboGrafx-16 and the SuperGrafx.
 
-Each ROM runs alone, without menus, and shows **PASS** in green or the number of the first check that fails in red. The README of each folder has a table with all the checks: what they do and the correct value. Each one links to the document that explains that part of the hardware. The two visual tests show a picture to compare with the one in their README.
+Each ROM runs alone, without menus, and shows **PASS** in green or the number of the first check that fails in red. The README of each folder has a table with all the checks: what they do and the correct value. Each one links to the document that explains that part of the hardware. The three visual tests show a picture to compare with the one in their README.
 
 ## Documents
 
@@ -15,7 +15,7 @@ Each ROM runs alone, without menus, and shows **PASS** in green or the number of
 
 ## Tests
 
-Start with tests 1–8 of [cpu](cpu). Check [timer](timer) before looking into failures in CPU tests 9–20, which use the timer. Then follow the order of the table. The later ROMs need more parts of the machine to work.
+Start with tests 1–8 of [cpu](cpu). Check [timer](timer) before looking into failures in CPU tests 9–22, which use the timer. Then follow the order of the table. The later ROMs need more parts of the machine to work.
 
 | Folder | ROM | What it tests |
 |---|---|---|
@@ -27,11 +27,12 @@ Start with tests 1–8 of [cpu](cpu). Check [timer](timer) before looking into f
 | [vce](vce) | `vce.pce` | The palette, lines, frames of 262, 263 and 264 lines, and changes of the dot clock |
 | [raster](raster) | `raster.pce` | The raster and vertical blank interrupts, and their deadlines |
 | [geometry](geometry) | `geometry.pce` | The registers of the display size, and lines and frames with strange sizes |
-| [vram](vram) | `vram.pce` | How long the CPU waits for the VRAM in each mode |
+| [vram](vram) | `vram.pce` | How long the CPU waits for the VRAM in each mode, and when the modes change |
 | [dma](dma) | `dma.pce` | VRAM to VRAM transfers: results, times, and changes while they run |
 | [satb](satb) | `satb.pce` | The transfer of the sprite table |
-| [sprites](sprites) | `sprites.pce` | Sprite sizes, limits of a row, overflow and collisions |
+| [sprites](sprites) | `sprites.pce` | Sprite sizes, edges of the picture, limits of a row, overflow and collisions |
 | [visual](visual) | `visual.pce` | Visual test: one picture that needs many of these details at the same time |
+| [visual-maps](visual-maps) | `visual-maps.pce` | Visual test: the same picture with all the map sizes and with the VRAM access mode 3 |
 | [vpc](vpc) | `vpc.sgx` | SuperGrafx: the registers of the VPC, and the way to both VDCs |
 | [dual](dual) | `dual.sgx` | SuperGrafx: two VDCs at the same time |
 | [visual-sgx](visual-sgx) | `visual-sgx.sgx` | SuperGrafx visual test: one picture made with both VDCs, windows and priorities |
@@ -44,7 +45,6 @@ The `.pce` ROMs also run on a SuperGrafx. Where the expected values differ, the 
 TURBO TESTS - RASTER
 
 PC ENGINE        #    GOT   EXP
-
 ROW TO ROW       PASS
 FIRST AND LAST   01   $00   $04
 FRAME LINES      SYNC
@@ -60,13 +60,13 @@ The values with `$` are hexadecimal. The other ones are decimal, and they are co
 
 If the screen says **THE ROM IS NOT COMPLETE**, the ROM failed its startup check. The flash card may have loaded only part of the file. Copy it again. If the message stays, check the ROM bank mapping.
 
-In the visual tests, compare each numbered part with the reference picture. Red is always an error. Also look for missing shapes, gaps and changes between frames.
+In the visual tests, compare each numbered part with the reference picture. Red is always an error. Also look for missing shapes, gaps and changes between frames. In [visual-maps](visual-maps) only the number changes.
 
 ## Results in the RAM
 
 A program can read the results at CPU address `$2200`, offset `$0200` in bank `$F8`. Wait for both `TURBOTST` and state 2 before reading the table. Use a time limit because a ROM may fail to start or finish.
 
-The two visual tests have no signature or result table. Wait for `$2209` to change from 1 to 2, then compare the picture. They also set the console type at `$220D`. A nonzero value at `$220E` means synchronization failed. Zero alone does not mean the picture is correct.
+The visual tests have no signature or result table. Wait for `$2209` to change from 1 to 2, then compare the picture. They also set the console type at `$220D`. A nonzero value at `$220E` means synchronization failed. Zero alone does not mean the picture is correct.
 
 | Address | Size | Contents |
 |---|---|---|

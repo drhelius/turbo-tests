@@ -40,8 +40,8 @@
 <text x="46" y="414" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">Write to $1403</text>
 <text x="313" y="414" text-anchor="start" font-size="16" font-weight="400" fill="#1857a0">Too early</text>
 <text x="509" y="414" text-anchor="start" font-size="16" font-weight="400" fill="#006f66">Too early</text>
-<text x="715" y="414" text-anchor="start" font-size="16" font-weight="400" fill="#634397">Clears request</text>
-<text x="30" y="452" text-anchor="start" font-size="16" font-weight="400" fill="#405a70">The first request can move by one cycle after power on. Later requests are 1024 cycles apart.</text>
+<text x="715" y="414" text-anchor="start" font-size="16" font-weight="400" fill="#634397">May clear it</text>
+<text x="30" y="452" text-anchor="start" font-size="16" font-weight="400" fill="#405a70">This is the start position 0. In the other two, the reads change one cycle earlier.</text>
 <text x="30" y="502" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">If the program stops the timer instead</text>
 <rect x="30.0" y="521.0" width="420.000" height="38" rx="0" fill="#1857a0" stroke="none"/>
 <polyline points="30.0,521.0 30.0,559.0" fill="none" stroke="#1857a0" stroke-width="1.5" stroke-dasharray="none" stroke-linejoin="round"/>

@@ -39,7 +39,9 @@ rom_tests:
 	TEST "COLLISION TIME", test_time
 	TEST "PIXEL STEPS", test_steps
 	TEST "TWO CONTACTS", test_two
-	TEST "ENABLE LIMIT", test_deadline
+	TEST "ENABLE LIMITS", test_deadline
+	TEST "PATTERN BITS", test_bits
+	TEST "CLIPPING", test_clipping
 	TESTS_END
 
 	.zp
@@ -103,7 +105,7 @@ flags:
 read_flags:
 	lda VDC_SR
 	DELAY 64000
-	DELAY 16000
+	DELAY 55500
 	lda VDC_SR
 	and #SR_COLLISION + SR_OVERFLOW
 	rts
@@ -571,6 +573,18 @@ GATE	.macro
 	CHECK \2
 	.endm
 
+; LAYER first CR, second CR, cycle, expected
+;	The change ends in that cycle after the raster interrupt of the row, and the end of the row has the first value again
+LAYER	.macro
+	lda #\1
+	sta <run_cr
+	lda #\2
+	sta <data + 1
+	RUN change_layer, ROW - 1, 455 + (\3) - 15
+	lda <data
+	CHECK \4
+	.endm
+
 test_deadline:
 	jsr prepare
 	SPRITE 0, 90, ROW, DOT, $80
@@ -581,6 +595,27 @@ test_deadline:
 	GATE 200, SR_COLLISION
 	GATE 252, SR_COLLISION
 	GATE 253, 0
+; The bit SB acts at the start of the background of the row, in the cycles 88 and 89
+	LAYER CR_BG + CR_COLLISION, CONTACT, 86, SR_COLLISION
+	LAYER CR_BG + CR_COLLISION, CONTACT, 91, 0
+	LAYER CONTACT, CR_BG + CR_COLLISION, 86, 0
+	LAYER CONTACT, CR_BG + CR_COLLISION, 91, SR_COLLISION
+; The enable of the overflow acts in its event, in the cycles 102 and 103
+	lda #17
+	clx
+	jsr build_row
+	jsr load_sprites
+	LAYER BOTH, BOTH + CR_OVERFLOW, 100, SR_OVERFLOW
+	LAYER BOTH, BOTH + CR_OVERFLOW, 105, 0
+	rts
+
+change_layer:
+	st0 #R_CR
+	lda <data + 1
+	sta VDC_DL
+	DELAY 250
+	lda VDC_SR
+	sta <data
 	rts
 
 enable_contact:
@@ -589,4 +624,50 @@ enable_contact:
 	DELAY 100
 	lda VDC_SR
 	sta <data
+	rts
+
+; A large sprite ignores the low bits of the pattern number, and the heights 2 and 3 are the same
+test_bits:
+	jsr shape_init
+	SPRITE 0, 48, 48, SHAPE + 64, WIDE
+	PROBE 1, 2, 1
+	PROBE 19, 4, 1
+	SPRITE 0, 48, 48, SHAPE + 128, $1000
+	PROBE 1, 2, 1
+	PROBE 5, 22, 1
+	SPRITE 0, 48, 48, SHAPE + 64 * 7, WIDE + TALL
+	PROBE 1, 2, 1
+	PROBE 31, 49, 1
+	SPRITE 0, 48, 48, SHAPE, WIDE + $3000
+	PROBE 13, 62, 1
+	rts
+
+; A sprite can be partly outside the picture. The last pixel of the pattern is alone in its corner
+CORNER		= $4400
+
+EDGE	.macro
+	SPRITE 0, \1, \2, \3, $80
+	SPRITE 1, \1, \2, \3, $80
+	FLAGS_AT \4
+	.endm
+
+test_clipping:
+	jsr prepare
+	VDC R_MAWR, CORNER
+	st0 #R_VWR
+	ldx #64
+.clear:
+	st1 #0
+	st2 #0
+	dex
+	bne .clear
+	MARK CORNER + 15, $0001
+	EDGE -15, ROW, CORNER, 1
+	EDGE -16, ROW, CORNER, 0
+	EDGE 255, ROW, DOT, 1
+	EDGE 256, ROW, DOT, 0
+	EDGE 100, -15, CORNER, 1
+	EDGE 100, -16, CORNER, 0
+	EDGE 100, 223, DOT, 1
+	EDGE 100, 224, DOT, 0
 	rts

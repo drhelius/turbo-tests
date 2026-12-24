@@ -82,3 +82,11 @@ The registers of the HuC6202, and how the CPU reaches the two VDCs of the SuperG
 | # | Check | Expected |
 |---|---|---|
 | 1–4 | A different byte in each bank | `$5A`, `$5B`, `$58`, `$59` |
+
+**12 – ST WITHOUT MPR0**: `ST0`, `ST1` and `ST2` do not use the bank registers. With RAM instead of the hardware page in MPR0, they still reach the VDC that `$000E` [selects](../docs/huc6202.md#34-the-destination-of-st0-st1-and-st2).
+
+| # | Check | Expected |
+|---|---|---|
+| 1 | The word written to A | `$1200` |
+| 2 | The word written to B in the same address | `$1201` |
+| 3 | The bank in MPR0 during the writes, read with `TMA` | `$F8` |

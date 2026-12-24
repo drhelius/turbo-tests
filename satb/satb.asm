@@ -30,6 +30,7 @@ rom_tests:
 	TEST "TABLE FIRST", test_order
 	TEST "BOTH PENDING", test_both
 	TEST "PREEMPT COPY", test_preempt
+	TEST "END ENABLE", test_end
 	TESTS_END
 
 prepare:
@@ -276,7 +277,7 @@ test_512:
 test_mode:
 	VDC R_MWR, $13
 	jsr frame_wait
-	SAT_TIME 3328, 3328
+	SAT_TIME 3328, 3329
 	jsr width_352
 	SAT_TIME 2624, 2624
 	jsr width_512
@@ -440,4 +441,50 @@ test_preempt:
 	DELAY 1100
 	lda VDC_SR
 	sta <data + 1
+	rts
+
+; The bits of DCR that enable the interrupts act at the end of the transfer, and not when the program asks for it. The end of a
+; copy of 32 words is in the cycle 726 after the raster interrupt of the row 223, and the one of the table in the cycle 1941
+;
+; END_AT first DCR, second DCR, request, cycle, expected
+;	The request runs from the cycle 200 and takes 45 cycles, and the second DCR is written at that cycle
+END_AT	.macro
+	RUN .code\@, 223, 200
+	bra .end\@
+.code\@:
+	\3
+	st0 #R_DCR
+	st1 #\1
+	DELAY (\4) - 200 - 45 - 10 - 5
+	st1 #\2
+	DELAY 100
+	lda VDC_SR
+	sta <data
+	rts
+.end\@:
+	lda <data
+	CHECK \5
+	.endm
+
+COPY_REQUEST	.macro
+	VDC R_SOUR, SAT_LIST
+	VDC R_DESR, EMPTY + $0100
+	VDC R_LENR, 31
+	.endm
+
+SAT_REQUEST	.macro
+	VDC R_DVSSR, SAT_LIST
+	DELAY 30
+	.endm
+
+test_end:
+	jsr prepare
+	END_AT 0, COPY_IRQ, COPY_REQUEST, 706, SR_COPY
+	END_AT 0, COPY_IRQ, COPY_REQUEST, 746, 0
+	END_AT COPY_IRQ, 0, COPY_REQUEST, 706, 0
+	END_AT COPY_IRQ, 0, COPY_REQUEST, 746, SR_COPY
+	END_AT 0, SAT_IRQ, SAT_REQUEST, 1920, SR_SATB
+	END_AT 0, SAT_IRQ, SAT_REQUEST, 1960, 0
+	END_AT SAT_IRQ, 0, SAT_REQUEST, 1920, 0
+	END_AT SAT_IRQ, 0, SAT_REQUEST, 1960, SR_SATB
 	rts

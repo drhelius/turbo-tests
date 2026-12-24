@@ -43,11 +43,11 @@ The numbers in parentheses are CPU cycles at high speed, from the end of the wri
 | 1–2 | Reload 1, the request before and after 512 slow cycles | `$00`, `$04` |
 | 3–4 | Reload 4, the counter before and after 512 slow cycles | `$03`, `$02` |
 
-**6 – UNDERFLOW READ**: the test starts the timer eight times with reload 2. It reads the counter once per start, in cycles 3071 through 3078. The request can move by one cycle at power-on. The test accepts either one read of `$7F` between `$00` and `$02` or none. It checks the counts only.
+**6 – UNDERFLOW READ**: the test starts the timer eight times with reload 2. It reads the counter once per start, in cycles 3071 through 3078. The position of the change can move by one cycle at power-on, but there is always exactly one read of `$7F` between `$00` and `$02`. The test checks the counts only.
 
 | # | Check | Expected |
 |---|---|---|
-| 1 | How many reads give `$7F` | 0–1 |
+| 1 | How many reads give `$7F` | `$01` |
 | 2 | How many reads give a value that is not `$00`, `$7F` or `$02` | `$00` |
 | 3 | How many reads give `$00`, before the end | 1 to 6 |
 | 4 | How many reads give the reload value, after the end | 1 to 6 |
@@ -60,7 +60,7 @@ The numbers in parentheses are CPU cycles at high speed, from the end of the wri
 | 2 | Read in the first unit of the next period | `$09` |
 | 3–4 | Reload 3, write 0: the second period has one unit | `$00`, `$04` |
 
-**8 – RELOAD DEADLINE**: the last write that is in time for the next period ends in the cycle in which the counter reads `$7F`. The check reads the counter just after the end of the period.
+**8 – RELOAD DEADLINE**: the last write that is in time for the next period ends 1027 cycles after the start with reload 0. In some power-ons it is the cycle in which the counter reads `$7F`, and in the other ones it is the next one. The check reads the counter just after the end of the period.
 
 | # | Check | Expected |
 |---|---|---|
@@ -75,12 +75,13 @@ The numbers in parentheses are CPU cycles at high speed, from the end of the wri
 | 1–2 | Write `$01` and `$FF`, and wait for the period | `$04` |
 | 3–6 | Write `$00`, `$02`, `$80` and `$FE`, and wait the same | `$00` |
 
-**10 – START AGAIN**: a write of 1 to `$0C01` while the timer runs does nothing.
+**10 – START AGAIN**: a write of 1 to `$0C01` while the timer runs does nothing, also to the second period.
 
 | # | Check | Expected |
 |---|---|---|
 | 1 | Reload 1, write 7 to the reload and start again, read the counter | `$01` |
 | 2–3 | Reload 1, start again in the second unit. The request does not move (2049, 2052) | `$00`, `$04` |
+| 4–5 | The same, with an acknowledge at 3000. The second request does not move (4097, 4100) | `$00`, `$04` |
 
 **11 – RESTART**: after a stop, a start loads the reload value and takes the complete time.
 
@@ -140,12 +141,12 @@ The numbers in parentheses are CPU cycles at high speed, from the end of the wri
 | 3 | Start again, wait one period and write `$FF` to `$1403` | `$00` |
 | 4 | Disable the interrupts in `$1402`. The request is still visible | `$04` |
 
-**18 – ACK DEADLINE**: an acknowledge in the cycle of the request clears it, and an earlier one does not.
+**18 – ACK DEADLINE**: an acknowledge after the request clears it, and an earlier one does not. The test leaves out the cycle of the request, because the result there depends on the [start position of the timer](../docs/README.md#92-the-first-period).
 
 | # | Check | Expected |
 |---|---|---|
-| 1–3 | Reload 0, acknowledge long before (1000), just before (1025) and just after (1028) the request | `$04`, `$04`, `$00` |
-| 4–5 | Reload 1, just before (2049) and just after (2052) | `$04`, `$00` |
+| 1–3 | Reload 0, acknowledge long before (1000), just before (1025) and just after (1030) the request | `$04`, `$04`, `$00` |
+| 4–5 | Reload 1, just before (2049) and just after (2054) | `$04`, `$00` |
 
 **19 – INTERRUPT**: the interrupt uses the vector `$FFFA`, and `$1402` holds it until it is enabled.
 
@@ -155,9 +156,10 @@ The numbers in parentheses are CPU cycles at high speed, from the end of the wri
 | 2 | Reload 0, delay 1500 cycles with the timer interrupt masked in `$1402` | `$00` |
 | 3 | Enable it with the request pending | `$01` |
 
-**20 – STOP INTERRUPT**: with reload 0, a stop around cycle 600 lets two more `INX` instructions run before the interrupt at high speed.
+**20 – STOP INTERRUPT**: with reload 0, a stop in the second half of the unit gives an interrupt, but [not at once](../docs/README.md#93-starting-and-stopping). The CPU still runs two `INX` at high speed, and one at low speed. The stop is at the cycle 700.
 
 | # | Check | Expected |
 |---|---|---|
-| 1 | Reload 0, stop in the second half, number of `INX` that run after the stop | `$02` |
-| 2 | Stop in the first half, no interrupt | `$00` |
+| 1–2 | High speed: number of interrupts, and `INX` before it. `$FF` means that there was no interrupt | `$01`, `$02` |
+| 3–4 | The same with the stop at low speed | `$01`, `$01` |
+| 5 | A stop in the first half, at the cycle 250: no interrupt | `$00` |

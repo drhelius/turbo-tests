@@ -19,6 +19,9 @@ rom_tests:
 	TEST "STATUS CLEAR", test_status
 	TEST "BLANK ENABLE", test_blank
 	TEST "BUSY FLAG", test_busy
+	TEST "MARR LOW", test_marr
+	TEST "TWO FLAGS", test_flags
+	TEST "PENDING ADDRESS", test_pending
 	TESTS_END
 
 V		= VRAM_FREE
@@ -296,4 +299,83 @@ test_busy:
 	lda VDC_SR
 	and #SR_BUSY
 	sta <data + 3
+	rts
+
+; The write of the low byte of MARR changes the address, but it does not read a word. The next word of the read port still is
+; the one that the VDC had, and then comes the new address
+test_marr:
+	jsr fill
+	READ_AT V + $10
+	st0 #R_MARR
+	st1 #$30
+	st0 #R_VWR
+	NEXT $5010
+	NEXT $5030
+	NEXT $5031
+	READ_AT V + $40
+	NEXT $5040
+	rts
+
+; Two events before one read. The status has both flags, and the read clears them together
+test_flags:
+	RUN .both, 223, 200
+	lda <data
+	CHECK IRQ_1
+	lda <data + 1
+	CHECK SR_RASTER + SR_BLANK
+	lda <data + 2
+	CHECK $00
+	lda <data + 3
+	CHECK $00
+	RUN .one, 223, 200
+	lda <data + 1
+	CHECK SR_RASTER
+	rts
+.both:
+	lda #CR_BG + CR_RASTER + CR_BLANK
+	bra .code
+.one:
+	lda #CR_BG + CR_RASTER
+.code:
+	st0 #R_RCR
+	st1 #LOW(224 + 64)
+	st2 #HIGH(224 + 64)
+	st0 #R_CR
+	sta VDC_DL
+	DELAY 500
+	lda IRQ_REQUEST
+	and #IRQ_1
+	sta <data
+	lda VDC_SR
+	sta <data + 1
+	lda VDC_SR
+	sta <data + 2
+	lda IRQ_REQUEST
+	and #IRQ_1
+	sta <data + 3
+	rts
+
+; In the VRAM mode 3, a write in a row waits for the end of the row. A new MAWR does not change the address of that word
+test_pending:
+	jsr fill
+	VDC R_MWR, $0013
+	jsr frame_wait
+	RUN .code, 100, 200
+	lda <data
+	CHECK SR_BUSY
+	READ_AT V
+	NEXT $1234
+	NEXT $5001
+	READ_AT V + 8
+	NEXT $5678
+	NEXT $5009
+	rts
+.code:
+	VDC R_MAWR, V
+	VDC R_VWR, $1234
+	lda VDC_SR
+	and #SR_BUSY
+	sta <data
+	VDC R_MAWR, V + 8
+	VDC R_VWR, $5678
 	rts

@@ -24,6 +24,9 @@ rom_tests:
 	TEST "TWO COPIES", test_copies
 	TEST "OWN SPRITES", test_sprites
 	TEST "HIDDEN VDCS", test_hidden
+	TEST "VPC NO WAIT", test_vpc
+	TEST "B FIRST", test_b_first
+	TEST "COLLISION OF B", test_collision
 	TESTS_END
 
 V		= VRAM_FREE
@@ -602,4 +605,160 @@ test_hidden:
 	lda #$11
 	sta VPC_PRIORITY
 	sta VPC_PRIORITY + 1
+	rts
+
+ASK_BOTH	.macro
+	st0 #R_VWR
+	st2 #$00
+	lda #R_VWR
+	sta VDC2_AR
+	sta VDC2_DH
+	.endm
+
+; The VPC never makes the CPU wait, also while both VDCs have a request that cannot finish
+test_vpc:
+	VDC R_MWR, $0013
+	VDC R_MAWR, V
+	DISPLAY_B $0013, 223
+	WAITS .read, ROW, ROW_CYCLE, 56, 1
+	CHECK_CYCLES 0
+	WAITS .write, ROW, ROW_CYCLE, 56, 1
+	CHECK_CYCLES 0
+	WAITS .width, ROW, ROW_CYCLE, 56, 1
+	CHECK_CYCLES 0
+	RUN .busy, ROW, ROW_CYCLE
+	lda <data
+	CHECK SR_BUSY
+	lda <data + 1
+	CHECK SR_BUSY
+	rts
+.read:
+	RASTER ROW + 2
+	ASK_BOTH
+	lda VPC_PRIORITY
+	lda VPC_SELECT
+	jmp STREAM
+.write:
+	RASTER ROW + 2
+	ASK_BOTH
+	lda VPC_PRIORITY
+	sta VPC_PRIORITY
+	jmp STREAM
+.width:
+	RASTER ROW + 2
+	ASK_BOTH
+	lda VPC_WINDOW1
+	sta VPC_WINDOW1
+	jmp STREAM
+.busy:
+	RASTER ROW + 2
+	ASK_BOTH
+	lda VPC_PRIORITY
+	lda VPC_SELECT
+	lda VDC_SR
+	and #SR_BUSY
+	sta <data
+	lda VDC2_SR
+	and #SR_BUSY
+	sta <data + 1
+	rts
+
+; The same as ONE STATUS in the other order. The request stays until the program has read both
+test_b_first:
+	DISPLAY_B $0010, 223
+	RUN .code, ROW, 200
+	lda <data
+	CHECK SR_RASTER
+	lda <data + 1
+	CHECK IRQ_1
+	lda <data + 2
+	CHECK SR_RASTER
+	lda <data + 3
+	CHECK $00
+	rts
+.code:
+	RASTER ROW + 1
+	RASTER_B ROW + 1
+	DELAY 455
+	lda VDC2_SR
+	sta <data
+	lda IRQ_REQUEST
+	and #IRQ_1
+	sta <data + 1
+	lda VDC_SR
+	sta <data + 2
+	lda IRQ_REQUEST
+	and #IRQ_1
+	sta <data + 3
+	rts
+
+; Two sprites touch at the left edge of the row 100. The interrupt comes in the same cycle in both VDCs: first with only A in the
+; picture, then with only B, and then with none of them
+test_collision:
+	DISPLAY_B $0010, 223
+	VDC R_MAWR, V
+	jsr .dot
+	TO_B
+	VDC R_MAWR, V
+	jsr .dot
+	TO_A
+	jsr frame_wait
+	lda #CR_BG + CR_SPRITES
+	sta <run_cr
+	sta <run_cr2
+	VDC_B R_CR, CR_BG + CR_SPRITES
+	TIME .a, 99, 200, 10
+	CHECK_CYCLES 588
+	lda <run_status
+	CHECK SR_COLLISION
+	lda #$22
+	sta VPC_PRIORITY
+	sta VPC_PRIORITY + 1
+	TIME .b, 99, 200, 24
+	CHECK_CYCLES 588
+	lda <run_status2
+	CHECK SR_COLLISION
+	stz VPC_PRIORITY
+	stz VPC_PRIORITY + 1
+	TIME .b, 99, 200, 24
+	lda #$11
+	sta VPC_PRIORITY
+	sta VPC_PRIORITY + 1
+	CHECK_CYCLES 588
+	rts
+.a:
+	st0 #R_CR
+	st1 #CR_BG + CR_SPRITES + CR_COLLISION
+	jmp STREAM
+.b:
+	TO_B
+	st0 #R_CR
+	st1 #CR_BG + CR_SPRITES + CR_COLLISION
+	TO_A
+	jmp STREAM
+.dot:
+	st0 #R_VWR
+	st1 #$00
+	st2 #$80
+	ldx #63
+.word:
+	st1 #$00
+	st2 #$00
+	dex
+	bne .word
+	VDC R_MAWR, VRAM_SATB
+	st0 #R_VWR
+	ldx #2
+.sprite:
+	st1 #64 + 100
+	st2 #$00
+	st1 #32
+	st2 #$00
+	st1 #LOW(V / 32)
+	st2 #HIGH(V / 32)
+	st1 #$80
+	st2 #$00
+	dex
+	bne .sprite
+	VDC R_DVSSR, VRAM_SATB
 	rts
