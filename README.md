@@ -1,4 +1,4 @@
-# turbo-tests
+# Turbo Tests
 
 Test ROMs and technical documents for the hardware of the PC Engine, the TurboGrafx-16, the SuperGrafx and the CD-ROM unit.
 
