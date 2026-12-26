@@ -76,14 +76,27 @@ Addresses are in words. The source starts at `$5000` with `$A500`, `$A501`, …,
 | 2–3 | First and fourth words at `$6010` and `$6013` | `$A507`, `$A504` |
 | 4 | Fifth word at `$6014` | `$0000` |
 
-**10 – LENR IN COPY** changes the length of a 64-word copy that is running. LENR is [the live counter](../docs/huc6270.md#103-the-vram-transfer) of the copy. The VDC keeps a write only in a small part of each word, so the test writes the same byte twelve times, every 15 master clocks. The last one is always kept, when 23 words are done.
+**10 – LENR IN COPY** changes the length of a 64-word copy that is running. LENR is [the live counter](../docs/huc6270.md#103-the-vram-transfer) of the copy. The VDC keeps a write only in a small part of each word, so the test writes the same byte twelve times, every 15 master clocks.
 
-| # | Check | Expected |
-|---|---|---|
-| 1 | Write 7 to the low byte. The copy continues, word 16 at `$600F` | `$A50F` |
-| 2–3 | It ends after 31 words: 23 and the 8 of the new length. Read `$601E` and `$601F` | `$A51E`, `$0000` |
-| 4–5 | Read `$603F`, and again after vertical blank | `$0000` each |
-| 6–7 | Write 1 to the high byte. Read `$603F` and `$6080` | `$A53F`, `$A580` |
+This test also finds two properties of the console that tests 20 to 22 use. The first is the power-on alignment, A, B or C: the CPU cycle boundary is 1, 2 or 3 master clocks after the raster request. The interrupts of a copy of one word and a copy of three words identify it. The second is the timing of the VDC. The twelfth write always ends in R, the clock where the VDC writes the counter back with the first timing. With the first timing it is kept. With the second timing, the one of the PC Engine Duo, it is lost, and the write before it counts, one word sooner. Both are correct. The screen shows what the test found beside its name, for example `A1` or `C2`. See [the two halves of a word](../docs/huc6270.md#104-the-two-halves-of-a-word).
+
+| # | Check | A | B | C |
+|---|---|---|---|---|
+| 1 | Interrupt of a copy of 1 word, in cycles as in test 13 | 561 | 561 | 560 |
+| 2 | Interrupt of a copy of 3 words | 572 | 571 | 571 |
+| 3 | Write 7 to the low byte, starting at 200, 205 or 210. Words of the copy, in hex, with the first timing | `$1F` | `$20` | `$21` |
+| 3 | The same with the second timing | `$1E` | `$1F` | `$20` |
+| 4 | Read `$603F` after vertical blank | `$0000` | `$0000` | `$0000` |
+| 5–6 | Write 1 to the high byte. Read `$603F` and `$6080` | `$A53F`, `$A580` | `$A53F`, `$A580` | `$A53F`, `$A580` |
+| 7 | Interrupt of a copy of 8 words requested in the vertical blank. The code starts at 537, 542 or 547 | 646 | 651 | 656 |
+| 8 | The same with a start 5 cycles later, with the first timing | 652 | 657 | 662 |
+| 8 | The same with the second timing | 646 | 651 | 656 |
+
+In check 3, GOT is `$FF` if the data did not form a valid sequence, or if the copy did not stop. If GOT is not one of the two values of the column, EXP shows the one of the first timing.
+
+If check 1 or 2 fails, look at the start of the vertical blank, the duration of a word and the completion interrupt. The two results together must be one of the columns, so 560 and 572 is an error.
+
+Checks 7 and 8 look at the last clock when a [request in the vertical blank](../docs/huc6270.md#103-the-vram-transfer) can use a word. In check 7 the request is one clock late for a word with the second timing, and two clocks late with the first one, so both use the next word. In check 8 the request ends in the clock that only the second timing accepts. If check 8 gives the value of the other timing, see if the emulator mixes both.
 
 **11 – LENR AFTER** copies four words and then writes `$00` only to the high byte of LENR. The [counter](../docs/huc6270.md#103-the-vram-transfer) is `$FFFF` after a copy, so this asks for 256 words more. If the second copy has only four words, the counter did not change during the first one.
 
@@ -173,11 +186,15 @@ For tests 13 and 14, the zero-word intercept is 1666 master clocks from the rast
 
 Tests 20 and 21 queue 32 words in row 223. Each trial writes `$80` to the low byte of SOUR or DESR during the copy, starting at cycle 600 and moving one CPU cycle later each time. This redirects the source to `$5080` or the destination to `$6080`. The ROM checks all 32 words at each destination, including the words that should stay zero. GOT is the number of words copied before the change, in hex. `$20` means the write was lost and all 32 words used the old addresses. `$FF` means the data did not form a valid sequence.
 
-The CPU advances three master clocks per step, visiting every position of the word. A write between reading an address and putting its incremented value back is lost. See [the two halves of a word](../docs/huc6270.md#104-the-two-halves-of-a-word). In mode 0 the three lost writes have circular gaps of 5, 5 and 6 cycles. The destination pattern is eight steps away from the source pattern.
+The CPU advances three master clocks per step, visiting every position of the word. A write between reading an address and putting its incremented value back is lost. See [the two halves of a word](../docs/huc6270.md#104-the-two-halves-of-a-word). In mode 0 the three lost writes have circular gaps of 5, 5 and 6 cycles, and the four of the second timing 1, 5, 5 and 5. The destination pattern is eight steps away from the source pattern.
 
-A, B and C are the three power-on alignments, with the CPU cycle boundary 1, 2 or 3 master clocks after the raster request. The ROM identifies the column from the SOUR pattern and checks every sample, including the ones used to identify it. A passing test 20 fixes the column for tests 21 and 22. If test 20 fails, they can still identify their own column.
+A, B and C are the three power-on alignments. Test 10 finds the alignment and the timing, and tests 20, 21 and 22 must agree with both in every sample. If test 10 fails, correct it first. A pass means that the emulator agrees with one of the two timings, and not that it is the right one for the console that it emulates.
 
-**20 – LOST WRITES** checks 16 positions of each address register. A write is lost in 3 of the 16 master clocks of a word.
+If the number of lost writes is wrong, look at the length of the interval where the VDC writes over the CPU. If the number is right and a sample is wrong, look at the place of that interval in the word, and at the distance between the one of the source and the one of the destination.
+
+The tables have the first timing. With the second timing each register loses one write more, and a small table after each one has the samples that change to `$20`. All the others are the same.
+
+**20 – LOST WRITES** checks 16 positions of each address register. A write is lost in 3 of the 16 master clocks of a word, or in 4 with the second timing.
 
 | # | Register and CPU cycle | A | B | C |
 |---|---|---|---|---|
@@ -201,7 +218,13 @@ A, B and C are the three power-on alignments, with the CPU cycle boundary 1, 2 o
 | 30–33 | DESR at 611–614 | `$0B` | `$0B` | `$0B` |
 | 34 | DESR at 615 | `$0B` | `$20` | `$20` |
 
-**21 – MODE 3 WRITES** checks 32 positions of each address register. A write is lost in 11 of the 32 master clocks of a word.
+| With the second timing | A | B | C |
+|---|---|---|---|
+| Checks 1–2, lost writes | `$04` | `$04` | `$04` |
+| SOUR is also lost at | 603 | 608 | 613 |
+| DESR is also lost at | 611 | 600 | 605 |
+
+**21 – MODE 3 WRITES** checks 32 positions of each address register. A write is lost in 11 of the 32 master clocks of a word, or in 12 with the second timing.
 
 | # | Register and CPU cycle | A | B | C |
 |---|---|---|---|---|
@@ -229,7 +252,13 @@ A, B and C are the three power-on alignments, with the CPU cycle boundary 1, 2 o
 | 59–61 | DESR at 624–626 | `$20` | `$20` | `$20` |
 | 62–66 | DESR at 627–631 | `$07` | `$07` | `$07` |
 
-**22 – LENR WRITES** queues 32 words and writes 11 to the low byte of LENR, from the cycle 597, one cycle later in each of the 16 copies. GOT is the number of words of the copy, in hex. `$20` means the write was lost. If it is kept, the copy has the words that were done and 12 more. A write is lost in 11 of the 16 master clocks of a word. `$FF` means the data did not form a valid sequence, or that there was a word too many.
+| With the second timing | A | B | C |
+|---|---|---|---|
+| Checks 1–2, lost writes | `$0C` | `$0C` | `$0C` |
+| SOUR is also lost at | 611 | 600 | 621 |
+| DESR is also lost at | 627 | 616 | 605 |
+
+**22 – LENR WRITES** queues 32 words and writes 11 to the low byte of LENR, from the cycle 597, one cycle later in each of the 16 copies. GOT is the number of words of the copy, in hex. `$20` means the write was lost. If it is kept, the copy has the words that were done and 12 more. A write is lost in 11 of the 16 master clocks of a word, or in 12 with the second timing. `$FF` means the data did not form a valid sequence, or that there was a word too many.
 
 | # | CPU cycle | A | B | C |
 |---|---|---|---|---|
@@ -244,3 +273,8 @@ A, B and C are the three power-on alignments, with the CPU cycle boundary 1, 2 o
 | 13–15 | 608–610 | `$20` | `$20` | `$20` |
 | 16 | 611 | `$17` | `$17` | `$17` |
 | 17 | 612 | `$17` | `$17` | `$20` |
+
+| With the second timing | A | B | C |
+|---|---|---|---|
+| Check 1, lost writes | `$0C` | `$0C` | `$0C` |
+| LENR is also lost at | 611 | 600 | 605 |

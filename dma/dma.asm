@@ -6,6 +6,7 @@ TARGET		= $6000
 COPY_IRQ	= $02
 SOURCE_DOWN	= $04
 TARGET_DOWN	= $08
+COLUMN_FOUND	= 14
 
 rom_title:
 	db "VRAM DMA", 0
@@ -34,6 +35,24 @@ rom_tests:
 	TEST "MODE 3 WRITES", test_writes3
 	TEST "LENR WRITES", test_lengths
 	TESTS_END
+
+	.zp
+positions:	ds 1
+reg:		ds 1
+index:		ds 1
+lost:		ds 2
+split:		ds 1
+phase:		ds 1
+late:		ds 1
+limit:		ds 1
+table:		ds 2
+
+	.bss
+samples:	ds 64
+original:	ds 130
+moved:		ds 64
+
+	.code
 
 COPY	.macro
 	VDC R_SOUR, \1
@@ -217,8 +236,38 @@ test_pending:
 	st1 #3
 	rts
 
+COPY_START	.macro
+	lda #LOW((\1) - 1)
+	sta <data
+	lda #HIGH((\1) - 1)
+	sta <data + 1
+	TIME timed_copy, 223, 200, 55
+	.endm
+
+; RUN with a start of 200, 205 or 210, for each alignment
+RUN_AT	.macro
+	lda #LOW(\1)
+	sta <run_code
+	lda #HIGH(\1)
+	sta <run_code + 1
+	lda #\2
+	sta <run_line
+	stz <run_line + 1
+	lda <phase
+	asl a
+	asl a
+	clc
+	adc <phase
+	adc #200
+	sta <run_cycle
+	stz <run_cycle + 1
+	jsr run
+	.endm
+
 ; The counter is alive during a copy. A write is kept only in a small part of each word, and the twelve writes, at intervals
-; of 15 master clocks, visit twelve different places of the 16 that a word has. The last one is always kept, when 23 words are done
+; of 15 master clocks, visit twelve different places of the 16 that a word has. The start depends on the alignment, so the last one
+; is always in the clock where the VDC writes the counter back with the first timing, which keeps it. The second timing loses it, and
+; then the write before it is the one that counts, one word sooner
 KEEP_LENR	.macro
 	.if (\1) = 1
 	st1 #\2
@@ -251,18 +300,66 @@ KEEP_LENR	.macro
 
 test_length:
 	jsr prepare
-	RUN .shorter, 223, 200
-	WORD_AT TARGET + 15, $A50F
-	WORD_AT TARGET + 30, $A51E
-	WORD_AT TARGET + 31, 0
-	WORD_AT TARGET + 63, 0
+	stz <phase
+	stz <late
+	VDC R_DCR, COPY_IRQ
+	COPY_START 1
+	CHECK_RANGE 560, 561
+	lda <value
+	cmp #LOW(561)
+	beq .three
+	inc <phase
+.three:
+	COPY_START 3
+	lda <phase
+	bne .last
+	CHECK_RANGE 571, 572
+	lda <value
+	cmp #LOW(572)
+	beq .copy
+	inc <phase
+	bra .copy
+.last:
+	CHECK_CYCLES 571
+	inc <phase
+.copy:
+	jsr prepare
+	RUN_AT .shorter, 223
+	lda #130
+	sta <limit
+	jsr count_words
+	sta <data
+	lda <phase
+	clc
+	adc #30
+	cmp <data
+	bne .words
+	inc <late
+	dec a
+.words:
+	inc a
+	tax
+	lda <data
+	jsr check_byte
 	jsr frame_wait
 	WORD_AT TARGET + 63, 0
 	jsr prepare
 	RUN .longer, 223, 200
 	WORD_AT TARGET + 63, $A53F
 	WORD_AT TARGET + 128, $A580
-	rts
+	jsr test_clock
+; The alignment and the timing, beside the name
+	ldx #COLUMN_FOUND
+	ldy <test_row
+	jsr text_at
+	lda <phase
+	clc
+	adc #'A'
+	jsr text_char
+	lda <late
+	clc
+	adc #'1'
+	jmp text_char
 .shorter:
 	VDC R_LENR, 63
 	DELAY 400
@@ -275,6 +372,56 @@ test_length:
 	KEEP_LENR 2, 1
 	DELAY 2000
 	rts
+
+; Eight words asked for in the vertical blank. The second request is five cycles later, exactly in the clock that only one of the
+; timings accepts for the same first word
+test_clock:
+	jsr prepare
+	VDC R_DCR, COPY_IRQ
+	lda #7
+	sta <data
+	stz <data + 1
+	lda #LOW(537)
+	jsr .time
+	ldx #LOW(646)
+	jsr .check
+	lda #LOW(542)
+	jsr .time
+	ldx #LOW(652)
+	lda <late
+	beq .check
+	ldx #LOW(646)
+.check:
+	txa
+	clc
+	adc <data + 2
+	ldx #HIGH(646)
+	jmp check_cycles
+.time:
+	pha
+	lda <phase
+	asl a
+	asl a
+	clc
+	adc <phase
+	sta <data + 2
+	pla
+	clc
+	adc <data + 2
+	sta <run_cycle
+	lda #HIGH(537)
+	sta <run_cycle + 1
+	lda #LOW(timed_copy)
+	sta <run_code
+	lda #HIGH(timed_copy)
+	sta <run_code + 1
+	lda #223
+	sta <run_line
+	stz <run_line + 1
+	lda #LOW(55 + RUN_END)
+	sta <value
+	stz <value + 1
+	jmp time
 
 ; The low byte alone asks for nothing. The counter is $FFFF after the last word, so then the high byte alone asks for 256 words. The
 ; test cannot write the low byte between both copies
@@ -332,11 +479,7 @@ test_cpu:
 	rts
 
 COPY_TIME	.macro
-	lda #LOW((\1) - 1)
-	sta <data
-	lda #HIGH((\1) - 1)
-	sta <data + 1
-	TIME timed_copy, 223, 200, 55
+	COPY_START \1
 	CHECK_CYCLES \2
 	.endm
 
@@ -472,52 +615,28 @@ test_direction:
 	DELAY 100
 	rts
 
-	.zp
-positions:	ds 1
-reg:		ds 1
-index:		ds 1
-lost:		ds 2
-split:		ds 1
-phase:		ds 1
-table:		ds 2
-
-	.bss
-samples:	ds 64
-original:	ds 66
-moved:		ds 64
-
-	.code
+; The alignment and the timing come from test 10, and these tests have to agree with both
+CHECK_LOST	.macro
+	lda #\2
+	clc
+	adc <late
+	tax
+	lda <\1
+	jsr check_byte
+	.endm
 
 test_writes:
-	stz <phase
 	lda #16
 	sta <positions
 	jsr prepare
 	jsr sweep
-	lda <lost
-	CHECK 3
-	lda <lost + 1
-	CHECK 3
+	CHECK_LOST lost, 3
+	CHECK_LOST lost + 1, 3
 	lda #LOW(normal)
 	sta <table
 	lda #HIGH(normal)
 	sta <table + 1
-	lda samples + 8
-	cmp #32
-	beq .check
-	inc <phase
-	lda samples + 12
-	cmp #32
-	bne .check
-	inc <phase
-.check:
-	jsr check_samples
-	lda <test_failed
-	beq .end
-	lda #$FF
-	sta <phase
-.end:
-	rts
+	jmp check_samples
 
 test_writes3:
 	lda #32
@@ -526,34 +645,12 @@ test_writes3:
 	VDC R_MWR, $13
 	jsr frame_wait
 	jsr sweep
-	lda <lost
-	CHECK 11
-	lda <lost + 1
-	CHECK 11
+	CHECK_LOST lost, 11
+	CHECK_LOST lost + 1, 11
 	lda #LOW(wide)
 	sta <table
 	lda #HIGH(wide)
 	sta <table + 1
-	lda <phase
-	bpl .check
-	stz <phase
-	lda samples
-	cmp #32
-	beq .guess
-	inc <phase
-	lda samples + 28
-	cmp #32
-	bne .guess
-	inc <phase
-.guess:
-	jsr check_samples
-	lda <test_failed
-	beq .end
-	lda #$FF
-	sta <phase
-.end:
-	rts
-.check:
 	jmp check_samples
 
 sweep:
@@ -709,7 +806,13 @@ check_sixteen:
 	lda #16
 check_table:
 	sta <index
-	ldx <phase
+	lda <late
+	beq .alignment
+	lda #3
+.alignment:
+	clc
+	adc <phase
+	tax
 	beq .start
 .advance:
 	lda <table
@@ -742,6 +845,12 @@ normal:
 	db  9, 9, 9, 9, 9,32,10,10,10,10,32,11,11,11,11,32
 	db  9, 9,32,10,10,10,10,32,11,11,11,11,32,12,12,12
 	db  9, 9, 9, 9,32,10,10,10,10,10,32,11,11,11,11,32
+	db  9, 9,32,32,10,10,10,10,32,11,11,11,11,32,12,12
+	db 32, 9, 9, 9, 9,32,10,10,10,10,32,32,11,11,11,11
+	db  9, 9,32,10,10,10,10,32,32,11,11,11,11,32,12,12
+	db 32, 9, 9, 9, 9,32,10,10,10,10,32,11,11,11,11,32
+	db  9, 9,32,10,10,10,10,32,11,11,11,11,32,32,12,12
+	db  9, 9, 9, 9,32,32,10,10,10,10,32,11,11,11,11,32
 
 wide:
 	db 32, 5, 5, 5, 5, 5, 5, 5,32,32,32, 6, 6, 6, 6, 6, 6, 6,32,32,32,32, 7, 7, 7, 7, 7, 7, 7,32,32,32
@@ -750,11 +859,19 @@ wide:
 	db  4, 4,32,32,32,32, 5, 5, 5, 5, 5, 5, 5,32,32,32, 6, 6, 6, 6, 6, 6, 6,32,32,32,32, 7, 7, 7, 7, 7
 	db  5, 5, 5, 5, 5, 5, 5,32,32,32,32, 6, 6, 6, 6, 6, 6, 6,32,32,32, 7, 7, 7, 7, 7, 7, 7,32,32,32,32
 	db  4, 4,32,32,32, 5, 5, 5, 5, 5, 5, 5,32,32,32,32, 6, 6, 6, 6, 6, 6, 6,32,32,32,32, 7, 7, 7, 7, 7
+	db 32, 5, 5, 5, 5, 5, 5, 5,32,32,32,32, 6, 6, 6, 6, 6, 6,32,32,32,32, 7, 7, 7, 7, 7, 7, 7,32,32,32
+	db  4, 4,32,32,32,32, 5, 5, 5, 5, 5, 5, 5,32,32,32,32, 6, 6, 6, 6, 6, 6, 6,32,32,32,32, 7, 7, 7, 7
+	db 32, 5, 5, 5, 5, 5, 5,32,32,32,32, 6, 6, 6, 6, 6, 6, 6,32,32,32,32, 7, 7, 7, 7, 7, 7, 7,32,32,32
+	db  4, 4,32,32,32,32, 5, 5, 5, 5, 5, 5, 5,32,32,32,32, 6, 6, 6, 6, 6, 6,32,32,32,32, 7, 7, 7, 7, 7
+	db  5, 5, 5, 5, 5, 5, 5,32,32,32,32, 6, 6, 6, 6, 6, 6, 6,32,32,32,32, 7, 7, 7, 7, 7, 7,32,32,32,32
+	db  4, 4,32,32,32,32, 5, 5, 5, 5, 5, 5,32,32,32,32, 6, 6, 6, 6, 6, 6, 6,32,32,32,32, 7, 7, 7, 7, 7
 
 ; The same with the low byte of LENR. A sample is the number of words of the copy, 32 if the write was lost
 test_lengths:
 	lda #16
 	sta <positions
+	lda #66
+	sta <limit
 	jsr prepare
 	stz <index
 	stz <lost
@@ -782,24 +899,11 @@ test_lengths:
 	jsr run
 	bra .sample
 .check:
-	lda <lost
-	CHECK 11
+	CHECK_LOST lost, 11
 	lda #LOW(lengths)
 	sta <table
 	lda #HIGH(lengths)
 	sta <table + 1
-	lda <phase
-	bpl .samples
-	stz <phase
-	lda samples + 3
-	cmp #32
-	beq .samples
-	inc <phase
-	lda samples + 8
-	cmp #32
-	beq .samples
-	inc <phase
-.samples:
 	jmp check_sixteen
 .write:
 	VDC R_LENR, 31
@@ -809,11 +913,11 @@ test_lengths:
 	DELAY 400
 	rts
 
-; The words that follow the sequence, or $FF if there is something after them
+; The words that follow the sequence, or $FF if there is something after them or if they arrive at the limit, which is in bytes
 count_words:
 	VDC R_MARR, TARGET
 	st0 #R_VWR
-	tai VDC_DL, original, 66
+	tai VDC_DL, original, 130
 	clx
 .count:
 	txa
@@ -825,8 +929,9 @@ count_words:
 	bne .rest
 	inx
 	inx
-	cpx #64
+	cpx <limit
 	bne .count
+	bra .bad
 .rest:
 	stx <split
 	lsr <split
@@ -834,9 +939,8 @@ count_words:
 	lda original,x
 	bne .bad
 	inx
-	cpx #66
+	cpx <limit
 	bne .zero
-.end:
 	lda <split
 	rts
 .bad:
@@ -847,3 +951,6 @@ lengths:
 	db 32,32,32,32,21,32,32,32,32,22,22,32,32,32,23,23
 	db 32,32,32,21,21,32,32,32,32,22,32,32,32,32,23,23
 	db 32,32,32,21,21,32,32,32,22,22,32,32,32,32,23,32
+	db 32,32,32,32,21,32,32,32,32,22,22,32,32,32,32,23
+	db 32,32,32,32,21,32,32,32,32,22,32,32,32,32,23,23
+	db 32,32,32,21,21,32,32,32,32,22,32,32,32,32,23,32
