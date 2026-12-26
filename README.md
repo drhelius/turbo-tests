@@ -2,7 +2,9 @@
 
 Test ROMs and technical documents for the hardware of the PC Engine, the TurboGrafx-16, the SuperGrafx and the CD-ROM unit.
 
-Each ROM runs alone, without menus, and shows **PASS** in green or the number of the first check that fails in red. The README of each folder has a table with all the checks: what they do and the correct value. Each one links to the document that explains that part of the hardware. The three visual tests show a picture to compare with the one in their README.
+The README of each folder has a table with all the checks: what they do and the correct value. Each one links to the document that explains that part of the hardware.
+
+The three visual tests show a picture to compare with the one in their README.
 
 ## Documents
 
