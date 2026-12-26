@@ -15,6 +15,8 @@ There are four documents:
 
 Read this document first, because the other three use its words and its notation. After it, the one of the HuC6260 is the best way to continue. It is short, and everything else follows the clocks that it describes. The one of the HuC6270 is the longest. The one of the HuC6202 is only about the SuperGrafx.
 
+The exact clocks are the ones of a timing model. It gives the behavior of a PC Engine CoreGrafx and of a SuperGrafx, and where the documents say it, of a Japanese PC Engine Duo. The real circuits inside the chips can be different and give the same results. Where the exact clock is not known, the last section of each document says it.
+
 Each topic starts with an explanation of the mechanism, continues with an example with real numbers, and ends with the exact rules. If you need only a number, go to the [clock sheets](#13-clock-sheets).
 
 **Contents**
@@ -71,7 +73,7 @@ The **HuC6202** is the video priority controller, or **VPC**. It receives the tw
 
 ![Block diagram of the video hardware of the SuperGrafx](images/system-sgx.svg)
 
-The VCE of the SuperGrafx works like the one of the PC Engine, with one small difference that is important only for programs that write to its control register in the middle of the picture ([HuC6260, section 3.5](huc6260.md#35-changing-the-dot-clock)).
+The VCE of the SuperGrafx works like the one of the PC Engine, with two small differences. A write to its control register can move the dots ([HuC6260, section 3.5](huc6260.md#35-changing-the-dot-clock)), and the unused bits of a color do not have a fixed value.
 
 ## 3. Lines, rows and layers
 
@@ -193,7 +195,7 @@ This is the complete line of the most common display, with 256 pixels and D = 4:
 |---|---|---|
 | 0 | | The horizontal sync starts |
 | 42 | 10 | HDS starts |
-| 134 | 33 | The VDC looks at which layers are enabled for this row |
+| 134 | 33 | The VDC looks at which layers are enabled for this row, and at the bit CM |
 | 138 | 34 | HDW starts. This is the dot L |
 | 140 | 34 | The VDC takes the scroll position for this row |
 | 145 | 36 | Last clock for a request of the CPU before the time of the background |
@@ -443,7 +445,7 @@ In an instruction with two accesses, like `INC`, only the last one has this trea
 The CPU makes its decision with the flag `I` and the mask that it had **before** the instruction. Several behaviors follow from this:
 
 - **After `CLI`, one more instruction runs.** Suppose that a request is waiting and the program executes `CLI`. During `CLI` the CPU still uses the old flag, so nothing happens at its end. The next instruction runs completely, and the interrupt comes after it. It is true even if that instruction is `SEI`. The same happens with a `PLP` that clears `I`, and with a write to `$1402` that enables a source.
-- **After `SEI`, an interrupt can still come.** If the request arrives during `SEI`, the old flag says that the interrupts are enabled. The handler runs, and the state that it saved has `I` set. The same happens with a `PLP` that sets `I`, and with a write to `$1402` that disables the source.
+- **After `SEI`, an interrupt can still come.** If the request arrives during `SEI`, in time for its decision, the old flag says that the interrupts are enabled. The handler runs, and the state that it saved has `I` set. The same happens with a `PLP` that sets `I`. After a write to `$1402` that disables the source, a handler can run too, but there the write did not change `I`, and the state that it saved has it clear.
 - **`RTI` is different.** It uses the flag that it has just recovered. If a request is waiting, the CPU goes from one handler to the next one without running any instruction of the program between them.
 - **`BRK` uses the new flag at once.** No interrupt enters between `BRK` and the first instruction of its handler.
 
@@ -524,7 +526,7 @@ The same cycle is the border for the acknowledgment. A write to `$1403` that end
 
 **The clock of the timer.** The timer has a clock of its own, which never stops, not even when the timer is stopped. It has one **tick** every 3 master clocks, as many as a CPU cycle at high speed. The write that starts the timer does not start this clock. It waits for the next tick, and the 1024 cycles are counted from there.
 
-When the console is turned on, the ticks take one of three positions in relation to the CPU cycles. We call them 0, 1 and 2. The position stays the same until the console is turned off, and a reset does not change it.
+When the console is turned on, the ticks take one of three positions in relation to the CPU cycles. We call them 0, 1 and 2. The position stays the same until the console is turned off.
 
 The write acts 2 master clocks before its end at high speed, and 4 at low speed, so it can meet a different tick. This gives the clock of the request, in master clocks from the end of the write, with the reload value 0:
 
@@ -656,9 +658,9 @@ ST2 #high    high byte       5       32
 
 The write ends 32 cycles after the entry, which are 96 clocks. To this we add the time that the CPU needs to finish the instruction that it was running. There is a lot of time left, 91 − 32 = 59 cycles, so nearly any instruction can be running and the change is still in time.
 
-**Step 4: is it too early?** In this example the write ends near the clock 1326 of the line of the row 31. The last color of that row leaves the VCE in the clock 1300. An earlier write would also be safe. The VDC copied the scroll of that row in the clock 140. The register can change, but the copy does not. The program has a complete line to write, and the change always appears at the start of a row.
+**Step 4: is it too early?** In this example the write ends near the clock 1326 of the line of the row 31. The last color of that row ends in the clock 1300. An earlier write would also be safe. The VDC copied the scroll of that row in the clock 140. The register can change, but the copy does not. The program has a complete line to write, and the change always appears at the start of a row.
 
-**Step 5: what can go wrong.** If the program is in the middle of a long block transfer when the request comes, the handler starts too late. The exact limits are in clocks. If the CPU enters the handler up to 177 clocks after the request, both bytes are in time. From 178 to 192 clocks, only the high byte misses the deadline, and the row 32 has the new low byte with the old high byte. From 193 clocks both are late, and the row 32 has the old scroll. The complete change appears in the row 33, or later if the transfer is very long. If this happens in some frames and not in others, a line of the picture flickers.
+**Step 5: what can go wrong.** If the program is in the middle of a long block transfer when the request comes, the handler starts too late. The exact limits are in clocks. Count them from the request to the start of the 8 cycles of the entry. Up to 177 clocks, both bytes are in time. From 178 to 192 clocks, only the high byte misses the deadline, and the row 32 has the new low byte with the old high byte. From 193 clocks both are late, and the row 32 has the old scroll. The complete change appears in the row 33, or later if the transfer is very long. If this happens in some frames and not in others, a line of the picture flickers.
 
 The vertical scroll has a different and more interesting behavior. It has its own section, [HuC6270, section 7.3](huc6270.md#73-the-vertical-position).
 
@@ -722,6 +724,7 @@ Each value is the last z, at high speed, of a write that arrives in time.
 |---|---|---:|---:|---:|
 | HSR, high byte | HDS of this line | 40 | 55 | 20 |
 | CR, layers | This row | 132 | 148 | 210 |
+| CR, layers, in the line before VDS | Burst mode of this frame | 132 | 148 | 210 |
 | MWR, bit CM | This row | 132 | 148 | 210 |
 | BYR | Request of a new vertical position in this row | 132 | 148 | 210 |
 | HDR, low byte | HDW of this line | 136 | 151 | 212 |
@@ -760,7 +763,7 @@ The last row is the moment when `$1403` shows the request. In some cases the CPU
 
 What happens if the CPU writes to a register in the same clock in which the chip looks at it? The tables of these documents already include the answer, but if you build the hardware you need the rules:
 
-1. **Writes and latches.** A write is in time if its z is equal to the deadline or before it. For the registers that the VDC copies in the edges of the line, the deadline is 2 clocks before the edge. For the bits that enable the vertical blank, the overflow and the end of a VRAM transfer, and for the request of a SAT transfer, the deadline is the edge itself.
+1. **Writes and latches.** A write is in time if its z is equal to the deadline or before it. For the registers that the VDC copies in the edges of the line, the deadline is 2 clocks before the edge. For the bits that enable the vertical blank, the overflow and the end of a VRAM transfer, for the request of a SAT transfer, and for the fields VM, SM and SCREEN of MWR, the deadline is the edge itself.
 2. **Reads of the status.** The read looks at the flags in the clock of [section 7.6](#76-the-end-of-an-access). It includes a request that comes in that same clock. Later requests stay for the next read. Two flags have an exception: the collision ([HuC6270, section 8.5](huc6270.md#85-collisions)) and the end of the SAT transfer ([section 11.1](huc6270.md#111-the-end-of-the-sat-transfer)).
 3. **Requests of the VRAM.** A slot accepts a request that arrives in its same clock.
 4. **A request is not taken back.** A write that disables an interrupt of the VDC does not remove a request that already exists. Only a read of the status does it.

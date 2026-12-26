@@ -66,7 +66,7 @@
 <text x="588" y="405" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">HDE load   K(E)</text>
 <rect x="30" y="414.5" width="840.000" height="29" rx="3" fill="#eff3f7" stroke="none"/>
 <text x="45" y="434" text-anchor="start" font-size="16" font-weight="700" fill="#1857a0">134</text>
-<text x="157" y="434" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">CR and BYR request</text>
+<text x="157" y="434" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">CR, CM and BYR request</text>
 <text x="483" y="434" text-anchor="start" font-size="16" font-weight="400" fill="#1857a0">1226</text>
 <text x="588" y="434" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">RCR comparison</text>
 <text x="45" y="463" text-anchor="start" font-size="16" font-weight="700" fill="#1857a0">138</text>

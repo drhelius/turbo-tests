@@ -129,5 +129,5 @@
 <rect x="30" y="534" width="4.000" height="89" rx="0" fill="#006f66" stroke="none"/>
 <text x="46" y="560" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">Each bar runs from U(n) to V(n). A dot is lost if U(n) &lt; Z1 and V(n) &gt; Z0.</text>
 <text x="46" y="583" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">Dots 145 to 148 repeat the color of dot 144. It stays from clock 592 to clock 612.</text>
-<text x="46" y="606" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">At low speed use Z1 + 1 in the overlap rule.</text>
+<text x="46" y="606" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">At low speed with D = 2, use Z1 + 1 in the overlap rule.</text>
 </svg>
