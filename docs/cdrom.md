@@ -264,6 +264,8 @@ The time in the track counts from the index 01, and continues through the indexe
 
 While the audio plays, the position is the one of the sector that sounds. The first sample taken after the answer was 1.3 to 3.9 ms after the start of that sector.
 
+In the pause of `$D8`, a `$DD` normally ends 5 to 9 ms after the end of the Q frame that has its position. A program that sends one `$DD` after another gets the consecutive sectors, without losing one. The answers are often about 13.9 ms apart and sometimes about 10.4 ms, so their mean follows the 13.33 ms of the sectors. When the pickup jumps back, the next answer takes longer (section 5.3).
+
 Before the first track there is the **lead-in**, that has the contents of the disc in place of positions. There `$DD` can give the track `$00`, the number of a track in place of the index, and the start of that track in the last three bytes.
 
 ### 4.8 `$DE`, contents of the disc
@@ -349,7 +351,19 @@ This model is good for the short movements and for the waits. The long ones do n
 
 ### 5.3 Waiting in a place
 
-In a pause the disc does not stop. The pickup follows the spiral and jumps back one turn again and again. In the pause of `$D8`, near the start of the disc, it repeats the ten sectors from 14 to 5 before the target. A `$DD` in the pause gives them in order: −6, −5, −14, −13, and so on.
+In a pause the disc does not stop. The pickup follows the spiral and jumps back one turn again and again. In the pause of `$D8`, the last position before the jump is normally 5 sectors before the target, also in the first pass after a movement. The first position after the jump depends on the place, because the outer turns have more sectors:
+
+| LBA | Sectors that repeat | Time of the jump, about |
+|---|---|---|
+| 19797 | −14 to −5 | 24.7 ms |
+| 24900 | −14 to −5 | 28.3 ms |
+| 30000 | −15 to −5 | 18.5 ms |
+| 36000 | −15 to −5 | 22.6 ms |
+| 44900 | −15 to −5 | 28.4 ms |
+
+A `$DD` in the pause gives them in order. At LBA 19797 they are −6, −5, −14, −13, and so on. The time of the jump is the time of one turn less the time of the sectors between both positions. For example, at LBA 19797 a turn has 10.86 sectors, or 144.7 ms, and from −14 to −5 there are 9 sectors, or 120 ms. The difference is 24.7 ms.
+
+Sometimes a jump goes to another turn, some sectors before or after, and the pickup needs more jumps to come back. This can happen in the first pass or in a later one, and it does not follow a pattern.
 
 After the end of the audio and after `$DA` it does the same in the last place.
 
@@ -413,9 +427,9 @@ A selection between two sectors of a READ ends it. See section 4.9.
 
 ### 7.1 The start
 
-The audio starts when the sector passes under the pickup. There is no constant delay between the command and the sound. In the same place, it was between 23 and 208 ms after the last byte of `$D9`. But the starts themselves are normally at whole turns from each other.
+The audio starts when the sector passes under the pickup. There is no constant delay between the command and the sound. In the same place, it was normally between 23 and 208 ms after the last byte of `$D9`, and twice about 480 ms. But the starts themselves are normally at whole turns from each other.
 
-A program that needs an exact moment sends `$D8` with pause first, and `$D9` later. The drive then waits before the target (section 5.3), and `$D9` opens the sound the next time that the start of the sector passes. The last byte of `$D9` must arrive some sectors before. The limit was about 65 ms before the sector, almost 5 sectors, and with `$D9` later than that the sound waits one more turn, or more. This limit is not a constant. With 50 to 66 ms, some starts were in time and others were not.
+A program that needs an exact moment sends `$D8` with pause first, and `$D9` later. The drive then waits before the target (section 5.3), and `$D9` opens the sound the next time that the start of the sector passes. The last byte of `$D9` must arrive some sectors before. The limit was about 65 ms before the sector, almost 5 sectors, and with `$D9` later than that the sound waits one more turn, or more. This limit is not a constant. With 50 to 66 ms, some starts were in time and others were not. For example, a `$D9` that ended 57 ms before the sector was in time, and another one that ended 60 ms before it was late.
 
 Normally the first sample is about 1 ms before the start of the requested sector in the image of the disc. Sometimes the sound opens one or more complete sectors late. Then it starts with the music of the sector that passes at that moment. A late start does not move the next ones, because the disc keeps its angle.
 
@@ -423,7 +437,7 @@ Normally the first sample is about 1 ms before the start of the requested sector
 
 ### 7.2 The status of `$D8`
 
-With pause, the status comes when the drive reads a good position from about 14 to 6 sectors before the target, normally 17 to 20 ms after that position. In the outer part of the disc it can be 15 sectors before. If the pickup is already there it needs only 9 to 16 ms.
+With pause, the status comes when the drive reads a good position from about 14 to 6 sectors before the target, normally 17 to 20 ms after that position. In the outer part of the disc it can be 15 sectors before. If the pickup is already in one of these positions it needs only 9 to 22 ms. If it is in another part of the turn, it needs more, even if the target is the same as before.
 
 ### 7.3 The end
 
