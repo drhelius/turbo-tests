@@ -12,6 +12,7 @@ Each ROM runs alone, without menus, and shows **PASS** in green or the number of
 | [HuC6270](docs/huc6270.md) | The video display controller (VDC): background, sprites, VRAM and transfers |
 | [HuC6260](docs/huc6260.md) | The video color encoder (VCE): palette, dot clock and frame length |
 | [HuC6202](docs/huc6202.md) | The video priority controller (VPC) of the SuperGrafx: windows, priorities and two VDCs |
+| [CD-ROM](docs/cdrom.md) | The CD-ROM unit: the drive, the timing of the disc, ADPCM and the Arcade Card |
 
 ## Tests
 

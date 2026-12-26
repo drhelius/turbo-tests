@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="500" viewBox="0 0 900 500" font-family="Arial, Helvetica, sans-serif">
+<title>The CD-ROM unit</title><desc>The CPU controls the drive and the ADPCM through registers. It uses the two memories on the right directly.</desc>
+<rect x="0.0" y="0.0" width="900.0" height="500.0" rx="0" fill="#ffffff" stroke="none"/>
+<rect x="0.0" y="0.0" width="900.0" height="5.0" rx="0" fill="#006f66" stroke="none"/>
+<text x="30.0" y="40.0" text-anchor="start" font-size="26" font-weight="700" fill="#122d43">The CD-ROM unit</text>
+<text x="870.0" y="40.0" text-anchor="end" font-size="17" font-weight="700" fill="#006f66">CD-ROM</text>
+<text x="30.0" y="70.0" text-anchor="start" font-size="17" font-weight="400" fill="#405a70">The CPU controls the drive and the ADPCM through registers. It uses the two memories on the right directly.</text>
+<polyline points="30.0,90.0 870.0,90.0" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<rect x="30.0" y="125.0" width="180.0" height="90.0" rx="7" fill="#fff1cf" stroke="#965306"/>
+<text x="120.0" y="152.0" text-anchor="middle" font-size="18" font-weight="700" fill="#965306">Drive</text>
+<text x="120.0" y="175.0" text-anchor="middle" font-size="15" font-weight="400" fill="#122d43">Disc, pickup</text>
+<text x="120.0" y="196.0" text-anchor="middle" font-size="15" font-weight="400" fill="#122d43">and its processor</text>
+<rect x="330.0" y="125.0" width="240.0" height="90.0" rx="7" fill="#dcf5ee" stroke="#006f66"/>
+<text x="450.0" y="152.0" text-anchor="middle" font-size="18" font-weight="700" fill="#006f66">Interface</text>
+<text x="450.0" y="175.0" text-anchor="middle" font-size="15" font-weight="400" fill="#122d43">$1800–$1807, read of $1808</text>
+<text x="450.0" y="196.0" text-anchor="middle" font-size="15" font-weight="400" fill="#122d43">Bus, IRQ2, subcode</text>
+<rect x="690.0" y="125.0" width="180.0" height="90.0" rx="7" fill="#eff3f7" stroke="#122d43"/>
+<text x="780.0" y="152.0" text-anchor="middle" font-size="18" font-weight="700" fill="#122d43">CPU</text>
+<text x="780.0" y="175.0" text-anchor="middle" font-size="15" font-weight="400" fill="#122d43">Program</text>
+<text x="780.0" y="196.0" text-anchor="middle" font-size="15" font-weight="400" fill="#122d43">IRQ2</text>
+<rect x="330.0" y="275.0" width="240.0" height="90.0" rx="7" fill="#e5f0ff" stroke="#1857a0"/>
+<text x="450.0" y="302.0" text-anchor="middle" font-size="18" font-weight="700" fill="#1857a0">ADPCM</text>
+<text x="450.0" y="325.0" text-anchor="middle" font-size="15" font-weight="400" fill="#122d43">$1808–$180E, bit 7 of $180F</text>
+<text x="450.0" y="346.0" text-anchor="middle" font-size="15" font-weight="400" fill="#122d43">Two pointers, length</text>
+<rect x="30.0" y="275.0" width="180.0" height="90.0" rx="7" fill="#e5f0ff" stroke="#1857a0"/>
+<text x="120.0" y="302.0" text-anchor="middle" font-size="18" font-weight="700" fill="#1857a0">ADPCM memory</text>
+<text x="120.0" y="325.0" text-anchor="middle" font-size="15" font-weight="400" fill="#122d43">64 KB</text>
+<text x="120.0" y="346.0" text-anchor="middle" font-size="15" font-weight="400" fill="#122d43">4 bits wide</text>
+<rect x="690.0" y="275.0" width="180.0" height="90.0" rx="7" fill="#eff3f7" stroke="#122d43"/>
+<text x="780.0" y="302.0" text-anchor="middle" font-size="18" font-weight="700" fill="#122d43">Memory</text>
+<text x="780.0" y="325.0" text-anchor="middle" font-size="15" font-weight="400" fill="#122d43">Program: 64 or 256 KB</text>
+<text x="780.0" y="346.0" text-anchor="middle" font-size="15" font-weight="400" fill="#122d43">Backup: 2 KB</text>
+<polyline points="210.0,170.0 330.0,170.0" fill="none" stroke="#965306" stroke-width="2.2" stroke-dasharray="none" stroke-linejoin="round"/>
+<polygon points="320.1,165.2 330.0,170.0 320.1,174.8" fill="#965306"/>
+<polygon points="219.9,174.8 210.0,170.0 219.9,165.2" fill="#965306"/>
+<text x="270.0" y="160.0" text-anchor="middle" font-size="15" font-weight="700" fill="#965306">Bus</text>
+<polyline points="570.0,170.0 690.0,170.0" fill="none" stroke="#006f66" stroke-width="2.2" stroke-dasharray="none" stroke-linejoin="round"/>
+<polygon points="680.1,165.2 690.0,170.0 680.1,174.8" fill="#006f66"/>
+<polygon points="579.9,174.8 570.0,170.0 579.9,165.2" fill="#006f66"/>
+<polyline points="570.0,320.0 630.0,320.0 630.0,195.0 690.0,195.0" fill="none" stroke="#1857a0" stroke-width="2.2" stroke-dasharray="none" stroke-linejoin="round"/>
+<polygon points="680.1,190.2 690.0,195.0 680.1,199.8" fill="#1857a0"/>
+<polygon points="579.9,324.8 570.0,320.0 579.9,315.2" fill="#1857a0"/>
+<text x="630.0" y="160.0" text-anchor="middle" font-size="15" font-weight="700" fill="#122d43">Registers</text>
+<polyline points="450.0,215.0 450.0,275.0" fill="none" stroke="#006f66" stroke-width="2.2" stroke-dasharray="none" stroke-linejoin="round"/>
+<polygon points="454.8,265.1 450.0,275.0 445.2,265.1" fill="#006f66"/>
+<text x="462.0" y="250.0" text-anchor="start" font-size="15" font-weight="700" fill="#006f66">Transfer, $180B</text>
+<polyline points="330.0,320.0 210.0,320.0" fill="none" stroke="#1857a0" stroke-width="2.2" stroke-dasharray="none" stroke-linejoin="round"/>
+<polygon points="219.9,324.8 210.0,320.0 219.9,315.2" fill="#1857a0"/>
+<polygon points="320.1,315.2 330.0,320.0 320.1,324.8" fill="#1857a0"/>
+<text x="270.0" y="310.0" text-anchor="middle" font-size="15" font-weight="700" fill="#1857a0">Slots</text>
+<polyline points="780.0,215.0 780.0,275.0" fill="none" stroke="#122d43" stroke-width="2.2" stroke-dasharray="none" stroke-linejoin="round"/>
+<polygon points="784.8,265.1 780.0,275.0 775.2,265.1" fill="#122d43"/>
+<polygon points="775.2,224.9 780.0,215.0 784.8,224.9" fill="#122d43"/>
+<polyline points="120.0,215.0 120.0,245.0 20.0,245.0 20.0,415.0 330.0,415.0" fill="none" stroke="#965306" stroke-width="2.2" stroke-dasharray="none" stroke-linejoin="round"/>
+<polygon points="320.1,410.2 330.0,415.0 320.1,419.8" fill="#965306"/>
+<text x="180.0" y="406.0" text-anchor="middle" font-size="15" font-weight="700" fill="#965306">Sound of the disc</text>
+<polyline points="450.0,365.0 450.0,385.0" fill="none" stroke="#1857a0" stroke-width="2.2" stroke-dasharray="none" stroke-linejoin="round"/>
+<polygon points="454.8,375.1 450.0,385.0 445.2,375.1" fill="#1857a0"/>
+<rect x="330.0" y="385.0" width="240.0" height="60.0" rx="7" fill="#f0ebff" stroke="#634397"/>
+<text x="450.0" y="408.0" text-anchor="middle" font-size="18" font-weight="700" fill="#634397">Sound output</text>
+<text x="450.0" y="431.0" text-anchor="middle" font-size="15" font-weight="400" fill="#122d43">Music and ADPCM, with the fader</text>
+</svg>

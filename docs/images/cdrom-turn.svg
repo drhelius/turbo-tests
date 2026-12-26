@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="470" viewBox="0 0 900 470" font-family="Arial, Helvetica, sans-serif">
+<title>The disc decides the moment</title><desc>Four cases of the same command, sent at four moments. A turn has 133 ms.</desc>
+<rect x="0.0" y="0.0" width="900.0" height="470.0" rx="0" fill="#ffffff" stroke="none"/>
+<rect x="0.0" y="0.0" width="900.0" height="5.0" rx="0" fill="#006f66" stroke="none"/>
+<text x="30.0" y="40.0" text-anchor="start" font-size="26" font-weight="700" fill="#122d43">The disc decides the moment</text>
+<text x="870.0" y="40.0" text-anchor="end" font-size="17" font-weight="700" fill="#006f66">CD-ROM</text>
+<text x="30.0" y="70.0" text-anchor="start" font-size="17" font-weight="400" fill="#405a70">Four cases of the same command, sent at four moments. A turn has 133 ms.</text>
+<polyline points="30.0,90.0 870.0,90.0" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<polyline points="231.0,118.0 231.0,340.0" fill="none" stroke="#006f66" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round"/>
+<text x="231.0" y="112.0" text-anchor="middle" font-size="14" font-weight="700" fill="#006f66">Sector</text>
+<polyline points="410.6,118.0 410.6,340.0" fill="none" stroke="#006f66" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round"/>
+<text x="410.6" y="112.0" text-anchor="middle" font-size="14" font-weight="700" fill="#006f66">Sector</text>
+<polyline points="590.1,118.0 590.1,340.0" fill="none" stroke="#006f66" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round"/>
+<text x="590.1" y="112.0" text-anchor="middle" font-size="14" font-weight="700" fill="#006f66">Sector</text>
+<polyline points="769.7,118.0 769.7,340.0" fill="none" stroke="#006f66" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round"/>
+<text x="769.7" y="112.0" text-anchor="middle" font-size="14" font-weight="700" fill="#006f66">Sector</text>
+<text x="30.0" y="157.0" text-anchor="start" font-size="15" font-weight="700" fill="#122d43">Sent at 0 ms</text>
+<rect x="150.0" y="135.0" width="148.5" height="32.0" rx="0" fill="#fff1cf" stroke="#965306"/>
+<text x="224.2" y="156.0" text-anchor="middle" font-size="14" font-weight="700" fill="#965306">Movement</text>
+<rect x="298.5" y="135.0" width="112.1" height="32.0" rx="0" fill="#e5f0ff" stroke="#1857a0"/>
+<text x="354.5" y="156.0" text-anchor="middle" font-size="14" font-weight="700" fill="#1857a0">Wait</text>
+<circle cx="410.6" cy="151.0" r="7" fill="#006f66"/>
+<text x="30.0" y="209.0" text-anchor="start" font-size="15" font-weight="700" fill="#122d43">Sent at 40 ms</text>
+<rect x="204.0" y="187.0" width="148.5" height="32.0" rx="0" fill="#fff1cf" stroke="#965306"/>
+<text x="278.2" y="208.0" text-anchor="middle" font-size="14" font-weight="700" fill="#965306">Movement</text>
+<rect x="352.5" y="187.0" width="58.1" height="32.0" rx="0" fill="#e5f0ff" stroke="#1857a0"/>
+<text x="381.5" y="208.0" text-anchor="middle" font-size="14" font-weight="700" fill="#1857a0">Wait</text>
+<circle cx="410.6" cy="203.0" r="7" fill="#006f66"/>
+<text x="30.0" y="261.0" text-anchor="start" font-size="15" font-weight="700" fill="#122d43">Sent at 80 ms</text>
+<rect x="258.0" y="239.0" width="148.5" height="32.0" rx="0" fill="#fff1cf" stroke="#965306"/>
+<text x="332.2" y="260.0" text-anchor="middle" font-size="14" font-weight="700" fill="#965306">Movement</text>
+<rect x="406.5" y="239.0" width="4.1" height="32.0" rx="0" fill="#e5f0ff" stroke="#1857a0"/>
+<circle cx="410.6" cy="255.0" r="7" fill="#006f66"/>
+<text x="30.0" y="313.0" text-anchor="start" font-size="15" font-weight="700" fill="#122d43">Sent at 120 ms</text>
+<rect x="312.0" y="291.0" width="148.5" height="32.0" rx="0" fill="#fff1cf" stroke="#965306"/>
+<text x="386.2" y="312.0" text-anchor="middle" font-size="14" font-weight="700" fill="#965306">Movement</text>
+<rect x="460.5" y="291.0" width="129.6" height="32.0" rx="0" fill="#e5f0ff" stroke="#1857a0"/>
+<text x="525.3" y="312.0" text-anchor="middle" font-size="14" font-weight="700" fill="#1857a0">Wait</text>
+<circle cx="590.1" cy="307.0" r="7" fill="#006f66"/>
+<rect x="30.0" y="370.0" width="840.0" height="66.0" rx="5" fill="#dcf5ee" stroke="none"/>
+<rect x="30.0" y="370.0" width="4.0" height="66.0" rx="0" fill="#006f66" stroke="none"/>
+<text x="46.0" y="396.0" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">The commands sent at 0, 40 and 80 ms get their sector in the same moment. The one sent at 120 ms</text>
+<text x="46.0" y="419.0" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">loses it, and waits for one complete turn more. In this example each movement takes 110 ms.</text>
+</svg>

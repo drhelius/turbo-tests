@@ -4,7 +4,7 @@ These documents describe how the PC Engine and the SuperGrafx make their picture
 
 The reader is expected to know how raster displays, tiles, sprites and palettes work in general. These documents explain how this hardware does it, and why its timing is the way it is.
 
-There are four documents:
+There are five documents:
 
 | Document | What it explains |
 |---|---|
@@ -12,6 +12,7 @@ There are four documents:
 | **2. [HuC6260](huc6260.md)** | The video color encoder. It makes the clocks and the sync signals, and turns numbers into colors |
 | **3. [HuC6270](huc6270.md)** | The video display controller. It builds the picture from tiles and sprites, and shares the video memory between everybody who needs it |
 | **4. [HuC6202](huc6202.md)** | The video priority controller. It mixes the pictures of the two display controllers of the SuperGrafx |
+| **5. [CD-ROM](cdrom.md)** | The CD-ROM unit. Its registers, the bus and the commands of the drive, the timing of the disc, the ADPCM and the Arcade Card |
 
 Read this document first, because the other three use its words and its notation. After it, the one of the HuC6260 is the best way to continue. It is short, and everything else follows the clocks that it describes. The one of the HuC6270 is the longest. The one of the HuC6202 is only about the SuperGrafx.
 
@@ -268,7 +269,7 @@ The CPU sees the memory in banks of 8 KB. The last one, the bank `$FF`, is speci
 | `$0C00–$0FFF` | The timer |
 | `$1000–$13FF` | The port of the game pad |
 | `$1400–$17FF` | The interrupt controller |
-| `$1800–$1FFF` | The CD-ROM unit, if there is one |
+| `$1800–$1FFF` | The [CD-ROM unit](cdrom.md), if there is one |
 
 Each chip has only a few registers, but it occupies a large area. The chip looks only at the last bits of the address, so its registers repeat again and again until the end of the area. The VDC of the PC Engine repeats every 4 addresses, and the VCE every 8. In the SuperGrafx, the first area is divided in blocks of 32 addresses:
 

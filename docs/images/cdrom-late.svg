@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="440" viewBox="0 0 900 440" font-family="Arial, Helvetica, sans-serif">
+<title>A late sector</title><desc>A READ at the LBA 4102. Each block is the time in which the program takes the bytes of one sector.</desc>
+<rect x="0.0" y="0.0" width="900.0" height="440.0" rx="0" fill="#ffffff" stroke="none"/>
+<rect x="0.0" y="0.0" width="900.0" height="5.0" rx="0" fill="#006f66" stroke="none"/>
+<text x="30.0" y="40.0" text-anchor="start" font-size="26" font-weight="700" fill="#122d43">A late sector</text>
+<text x="870.0" y="40.0" text-anchor="end" font-size="17" font-weight="700" fill="#006f66">CD-ROM</text>
+<text x="30.0" y="70.0" text-anchor="start" font-size="17" font-weight="400" fill="#405a70">A READ at the LBA 4102. Each block is the time in which the program takes the bytes of one sector.</text>
+<polyline points="30.0,90.0 870.0,90.0" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="30.0" y="121.0" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">In time: 10 ms for each sector</text>
+<polyline points="60.0,181.0 868.5,181.0" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<rect x="60.0" y="135.0" width="24.5" height="36.0" rx="0" fill="#dcf5ee" stroke="#006f66"/>
+<text x="72.2" y="159.0" text-anchor="middle" font-size="15" font-weight="700" fill="#006f66">1</text>
+<rect x="92.7" y="135.0" width="24.5" height="36.0" rx="0" fill="#dcf5ee" stroke="#006f66"/>
+<text x="104.9" y="159.0" text-anchor="middle" font-size="15" font-weight="700" fill="#006f66">2</text>
+<rect x="125.3" y="135.0" width="24.5" height="36.0" rx="0" fill="#dcf5ee" stroke="#006f66"/>
+<text x="137.6" y="159.0" text-anchor="middle" font-size="15" font-weight="700" fill="#006f66">3</text>
+<rect x="158.0" y="135.0" width="24.5" height="36.0" rx="0" fill="#dcf5ee" stroke="#006f66"/>
+<text x="170.2" y="159.0" text-anchor="middle" font-size="15" font-weight="700" fill="#006f66">4</text>
+<rect x="190.7" y="135.0" width="24.5" height="36.0" rx="0" fill="#dcf5ee" stroke="#006f66"/>
+<text x="202.9" y="159.0" text-anchor="middle" font-size="15" font-weight="700" fill="#006f66">5</text>
+<rect x="223.3" y="135.0" width="24.5" height="36.0" rx="0" fill="#dcf5ee" stroke="#006f66"/>
+<text x="235.6" y="159.0" text-anchor="middle" font-size="15" font-weight="700" fill="#006f66">6</text>
+<polyline points="60.0,200.0 92.7,200.0" fill="none" stroke="#006f66" stroke-width="2.2" stroke-dasharray="none" stroke-linejoin="round"/>
+<polygon points="82.8,195.2 92.7,200.0 82.8,204.8" fill="#006f66"/>
+<polygon points="69.9,204.8 60.0,200.0 69.9,195.2" fill="#006f66"/>
+<text x="100.7" y="205.0" text-anchor="start" font-size="15" font-weight="700" fill="#006f66">13.33 ms</text>
+<text x="30.0" y="251.0" text-anchor="start" font-size="16" font-weight="700" fill="#122d43">Sector 2 needs 13 ms: the next one is late</text>
+<polyline points="60.0,311.0 868.5,311.0" fill="none" stroke="#c5d3df" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<rect x="60.0" y="265.0" width="24.5" height="36.0" rx="0" fill="#dcf5ee" stroke="#006f66"/>
+<text x="72.2" y="289.0" text-anchor="middle" font-size="15" font-weight="700" fill="#006f66">1</text>
+<rect x="92.7" y="265.0" width="31.9" height="36.0" rx="0" fill="#fde8ea" stroke="#ac3540"/>
+<text x="108.6" y="289.0" text-anchor="middle" font-size="15" font-weight="700" fill="#ac3540">2</text>
+<rect x="776.7" y="265.0" width="24.5" height="36.0" rx="0" fill="#dcf5ee" stroke="#006f66"/>
+<text x="789.0" y="289.0" text-anchor="middle" font-size="15" font-weight="700" fill="#006f66">3</text>
+<rect x="809.4" y="265.0" width="24.5" height="36.0" rx="0" fill="#dcf5ee" stroke="#006f66"/>
+<text x="821.6" y="289.0" text-anchor="middle" font-size="15" font-weight="700" fill="#006f66">4</text>
+<polyline points="92.7,343.0 776.7,343.0" fill="none" stroke="#ac3540" stroke-width="2.2" stroke-dasharray="none" stroke-linejoin="round"/>
+<polygon points="766.8,338.2 776.7,343.0 766.8,347.8" fill="#ac3540"/>
+<polygon points="102.6,347.8 92.7,343.0 102.6,338.2" fill="#ac3540"/>
+<text x="427.5" y="334.0" text-anchor="middle" font-size="15" font-weight="700" fill="#ac3540">279.2 ms: two turns of 132.93 ms and one sector</text>
+<rect x="30.0" y="365.0" width="840.0" height="66.0" rx="5" fill="#dcf5ee" stroke="none"/>
+<rect x="30.0" y="365.0" width="4.0" height="66.0" rx="0" fill="#006f66" stroke="none"/>
+<text x="46.0" y="391.0" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">The limit is about 12.0 ms after the first request. The delay of the sector 2 is in its first bytes.</text>
+<text x="46.0" y="414.0" text-anchor="start" font-size="16" font-weight="400" fill="#122d43">The sectors after the late one come every 13.33 ms again.</text>
+</svg>
