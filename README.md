@@ -41,6 +41,16 @@ Start with tests 1–8 of [cpu](cpu). Check [timer](timer) before looking into f
 
 The `.pce` ROMs also run on a SuperGrafx. Where the expected values differ, the tables give both. The `.sgx` ROMs require a SuperGrafx. The disc needs a CD-ROM unit with a System Card 3.0.
 
+The zip of a release has a folder for each category:
+
+| Folder | Contents |
+|---|---|
+| `cpu` | `cpu.pce`, `timer.pce`, `bus.pce`, `interrupts.pce` |
+| `video` | `vdc.pce`, `vce.pce`, `raster.pce`, `geometry.pce`, `vram.pce`, `dma.pce`, `satb.pce`, `sprites.pce` |
+| `visual` | `visual.pce`, `visual-maps.pce` |
+| `supergrafx` | `vpc.sgx`, `dual.sgx`, `visual-sgx.sgx` |
+| `cdrom` | `cdrom.cue`, `cdrom.bin` |
+
 ## How to read the screen
 
 ```
@@ -85,7 +95,7 @@ Each result has: the state (0 not finished, 1 pass, 2 fail, 3 sync), the number 
 
 ## Building
 
-The ROMs need [PCEAS](https://github.com/pce-devel/huc) from HuC, and the visual tests also need Python 3.6 or later. The disc needs Python and `isolink`, also from HuC. Type `make` in a folder to build its ROM, or `./build-all.sh` to build all of them. `./build-all.sh roms` also copies them to the folder `roms`.
+The ROMs need [PCEAS](https://github.com/pce-devel/huc) from HuC, and the visual tests also need Python 3.6 or later. The disc needs Python and `isolink`, also from HuC. Type `make` in a folder to build its ROM, or `./build-all.sh` to build all of them. `./build-all.sh roms` also copies them to the folder `roms`, with the same categories as the zip of a release.
 
 The common code is in [shared](shared). A new test is a line in the list of the ROM and a routine with its checks, so it is easy to add your own ones.
 
