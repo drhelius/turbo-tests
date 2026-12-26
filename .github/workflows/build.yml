@@ -21,11 +21,12 @@ jobs:
       run: sudo apt-get update -qq
     - name: Install build dependencies
       run: sudo apt-get install -y build-essential git python3 zlib1g-dev
-    - name: Clone and build PCEAS
+    - name: Clone and build PCEAS and ISOLINK
       run: |
         git clone https://github.com/pce-devel/huc.git ~/huc
         mkdir -p ~/huc/bin
         make -C ~/huc/src/mkit/as
+        make -C ~/huc/src/isolink
         echo "$HOME/huc/bin" >> $GITHUB_PATH
     - name: Build all projects
       run: ./build-all.sh artifacts
@@ -36,6 +37,8 @@ jobs:
         path: |
           artifacts/*.pce
           artifacts/*.sgx
+          artifacts/cdrom.cue
+          artifacts/cdrom.bin
         if-no-files-found: error
 
   release:
@@ -61,7 +64,7 @@ jobs:
     - name: Create zip archive
       run: |
         cd release
-        zip "turbo-tests-${GITHUB_REF_NAME##*/}.zip" *.pce *.sgx
+        zip "turbo-tests-${GITHUB_REF_NAME##*/}.zip" *.pce *.sgx cdrom.cue cdrom.bin
     - name: Create release
       run: |
         gh release create "$GITHUB_REF_NAME" "./release/turbo-tests-${GITHUB_REF_NAME##*/}.zip" \

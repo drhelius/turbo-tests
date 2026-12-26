@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds all the ROMs, and copies them to the folder of the first argument, if there is one
+# Builds all the ROMs and the disc, and copies them to the folder of the first argument, if there is one
 
 cd "$(dirname "$0")" || exit 1
 
@@ -14,7 +14,7 @@ do
 	make -C "$folder" || exit 1
 	if [ -n "$1" ]
 	then
-		for rom in "$folder"/*.pce "$folder"/*.sgx
+		for rom in "$folder"/*.pce "$folder"/*.sgx "$folder"/cdrom.cue "$folder"/cdrom.bin
 		do
 			[ -f "$rom" ] || continue
 			cp "$rom" "$1/" || exit 1

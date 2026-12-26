@@ -25,6 +25,8 @@ RESULT_FINISHED	= 2
 TEST_PASS	= 1
 TEST_FAIL	= 2
 TEST_SYNC	= 3
+TEST_ABSENT	= 4
+TEST_BLOCKED	= 5
 FORMAT_BYTE	= 0
 FORMAT_WORD	= 1
 FORMAT_CYCLES	= 2
@@ -112,6 +114,7 @@ check_both:
 .end:
 	rts
 
+	.ifndef DISC
 results_main:
 	tii .signature, RAM_RESULTS, 9
 	lda #RESULT_RUNNING
@@ -170,6 +173,7 @@ results_main:
 	bra .stop
 .signature:
 	db "TURBOTST", 1
+	.endif
 
 result_run:
 	inc RAM_RESULTS + 10
@@ -199,6 +203,14 @@ result_run:
 	sei
 	csh
 	cld
+	.ifdef DISC
+	lda <run_error
+	beq .answered
+	cla
+	clx
+	jsr check_byte
+.answered:
+	.endif
 	lda <test_checks
 	bne .checked
 	lda #TEST_FAIL
@@ -206,7 +218,9 @@ result_run:
 .checked:
 	stz TIMER_CTRL
 	stz IRQ_REQUEST
+	.ifndef DISC
 	jsr video_reset
+	.endif
 	cly
 .copy:
 	lda test_state,y
@@ -221,6 +235,11 @@ result_run:
 	bcc .show
 	inc <test_record + 1
 .show:
+	lda <test_state
+	cmp #TEST_PASS
+	beq .counted
+	inc RAM_RESULTS + 11
+.counted:
 	jsr result_show
 	inc <test_row
 	rts
@@ -251,9 +270,19 @@ result_show:
 	ldx #HIGH(.pass)
 	bra .text
 .failed:
-	inc RAM_RESULTS + 11
 	ldx #RED
 	stx <text_palette
+	.ifdef DISC
+	cmp #TEST_BLOCKED
+	bne .time
+	lda #LOW(.blocked)
+	ldx #HIGH(.blocked)
+	jsr .text
+	lda <test_got
+	ldx <test_got + 1
+	jmp .value
+.time:
+	.endif
 	cmp #TEST_SYNC
 	bne .values
 	lda #LOW(.sync)
@@ -314,9 +343,17 @@ result_show:
 .pass:
 	db "PASS", 0
 .sync:
+	.ifdef DISC
+	db "TIME", 0
+	.else
 	db "SYNC", 0
+	.endif
 .empty:
 	db "NO CHECKS", 0
+	.ifdef DISC
+.blocked:
+	db "BLOCKED", 0
+	.endif
 
 result_total:
 	stz <text_palette

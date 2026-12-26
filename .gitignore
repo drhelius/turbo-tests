@@ -1,6 +1,10 @@
 .DS_Store
 *.pce
 *.sgx
+*.prg
+*.iso
+cdrom.bin
+cdrom.cue
 *.sym
 *.lst
 art.bin

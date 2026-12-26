@@ -14,7 +14,7 @@ There are five documents:
 | **4. [HuC6202](huc6202.md)** | The video priority controller. It mixes the pictures of the two display controllers of the SuperGrafx |
 | **5. [CD-ROM](cdrom.md)** | The CD-ROM unit. Its registers, the bus and the commands of the drive, the timing of the disc, the ADPCM and the Arcade Card |
 
-Read this document first, because the other three use its words and its notation. After it, the one of the HuC6260 is the best way to continue. It is short, and everything else follows the clocks that it describes. The one of the HuC6270 is the longest. The one of the HuC6202 is only about the SuperGrafx.
+Read this document first, because the other ones use its words and its notation. After it, the one of the HuC6260 is the best way to continue. It is short, and everything else follows the clocks that it describes. The one of the HuC6270 is the longest. The one of the HuC6202 is only about the SuperGrafx.
 
 The exact clocks are the ones of a timing model. It gives the behavior of a PC Engine CoreGrafx and of a SuperGrafx, and where the documents say it, of a Japanese PC Engine Duo. The real circuits inside the chips can be different and give the same results. Where the exact clock is not known, the last section of each document says it.
 

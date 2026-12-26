@@ -445,7 +445,7 @@ At the end of each pass the bus changes to the data phase, `$C8`, with a request
 
 ### 7.5 The samples
 
-`$1805` and `$1806` let the program read the music, for example to draw its level. A write to `$1805` asks for a sample. The next edge of a clock of 88.2 kHz, two times the sample rate of the disc, takes the value and its channel, the bit 1 of `$1803`. They change together, and stay there until the next write.
+`$1805` and `$1806` let the program read the music, for example to draw its level. A write to `$1805` asks for a sample. The next edge of a clock of 88.2 kHz, two times the sample rate of the disc, takes the value and its channel, the bit 1 of `$1803`: 1 for the left one and 0 for the right one. They change together, and stay there until the next write.
 
 That clock has a period of 81.2 CPU cycles, and each half of it is one channel. So after the write the program has to wait up to **44 CPU cycles** for the new value. Before that it can read the old one or the new one. The channel depends on the moment of the write, so a program has to look at the bit in each sample.
 

@@ -74,7 +74,9 @@ VRAM_SATB	= $7F00
 ; $2200 has the public results, and $3000 to $3FFF is free for the tests
 RAM_STACK	= $2100
 RAM_RESULTS	= $2200
+	.ifndef RAM_WORK
 RAM_WORK	= $2300
+	.endif
 RAM_FREE	= $3000
 
 BANK_CODE	= 0

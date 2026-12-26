@@ -1,6 +1,6 @@
 # turbo-tests
 
-Test ROMs and technical documents for the video hardware of the PC Engine, the TurboGrafx-16 and the SuperGrafx.
+Test ROMs and technical documents for the hardware of the PC Engine, the TurboGrafx-16, the SuperGrafx and the CD-ROM unit.
 
 Each ROM runs alone, without menus, and shows **PASS** in green or the number of the first check that fails in red. The README of each folder has a table with all the checks: what they do and the correct value. Each one links to the document that explains that part of the hardware. The three visual tests show a picture to compare with the one in their README.
 
@@ -37,8 +37,9 @@ Start with tests 1–8 of [cpu](cpu). Check [timer](timer) before looking into f
 | [vpc](vpc) | `vpc.sgx` | SuperGrafx: the registers of the VPC, and the way to both VDCs |
 | [dual](dual) | `dual.sgx` | SuperGrafx: two VDCs at the same time |
 | [visual-sgx](visual-sgx) | `visual-sgx.sgx` | SuperGrafx visual test: one picture made with both VDCs, windows and priorities |
+| [cdrom](cdrom) | `cdrom.cue` | CD-ROM: a disc with tests of the ADPCM, the drive, the CD audio, the subcode and the Arcade Card |
 
-The `.pce` ROMs also run on a SuperGrafx. Where the expected values differ, the tables give both. The `.sgx` ROMs require a SuperGrafx.
+The `.pce` ROMs also run on a SuperGrafx. Where the expected values differ, the tables give both. The `.sgx` ROMs require a SuperGrafx. The disc needs a CD-ROM unit with a System Card 3.0.
 
 ## How to read the screen
 
@@ -84,7 +85,7 @@ Each result has: the state (0 not finished, 1 pass, 2 fail, 3 sync), the number 
 
 ## Building
 
-The ROMs need [PCEAS](https://github.com/pce-devel/huc) from HuC, and the visual tests also need Python 3.6 or later. Type `make` in a folder to build its ROM, or `./build-all.sh` to build all of them. `./build-all.sh roms` also copies them to the folder `roms`.
+The ROMs need [PCEAS](https://github.com/pce-devel/huc) from HuC, and the visual tests also need Python 3.6 or later. The disc needs Python and `isolink`, also from HuC. Type `make` in a folder to build its ROM, or `./build-all.sh` to build all of them. `./build-all.sh roms` also copies them to the folder `roms`.
 
 The common code is in [shared](shared). A new test is a line in the list of the ROM and a routine with its checks, so it is easy to add your own ones.
 
