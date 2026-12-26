@@ -125,7 +125,7 @@ results_main:
 	VCE_ADDRESS 0
 	ldx #16
 .red:
-	tia OFF_DATA, VCE_DL, OFF_SIZE
+	tia OFF_DATA, VCE_DL, 32
 	dex
 	bne .red
 	tia LABEL_DATA, VCE_DL, LABEL_SIZE
@@ -228,6 +228,7 @@ load_map:
 	lda MODES_DATA + 7,x
 	sta <palette
 	sta VCE_AL
+	stz VCE_AH
 	lda MODES_DATA + 4,x
 	sta <runs
 	lda MODES_DATA + 5,x
@@ -265,7 +266,7 @@ load_map:
 	beq .wait
 	cpy <length
 	bne .copy
-	ldx #16
+	ldx #48
 .colors:
 	lda [runs],y
 	sta VCE_DL

@@ -126,7 +126,7 @@ The picture has 256 pixels, and no sprites unless the test says it. "Row" is the
 | 1 | Bit 6 of the status, read after a delay of 100 cycles following a write in the same picture. The write has finished, as in the mode 0 | `$00` |
 | 2 | The same in the next picture. The write waits, as in the mode 3 | `$40` |
 
-**18 – MODE LIMIT**: the last moment to write MWR for the next frame is the [vertical blank interrupt](../docs/README.md#133-deadlines). The cycles are the ends of the writes from the raster interrupt of the row 224, and the limit is between 98 and 100. A write in a row of the next picture tells the mode, as in the test 17: it is still pending after 40 cycles in the mode 3.
+**18 – MODE LIMIT**: the last moment to write the VM field of MWR for the next frame is the [vertical blank interrupt](../docs/README.md#133-deadlines). The cycles are the ends of the writes from the raster interrupt of the row 224, and the limit is between 98 and 100. A write in a row of the next picture tells the mode, as in the test 17: it is still pending after 40 cycles in the mode 3.
 
 | # | Check | Expected |
 |---|---|---|

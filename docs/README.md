@@ -692,7 +692,7 @@ These tables have the exact clocks of a steady line in the three normal displays
 |---|---|---:|---:|---:|
 | Horizontal sync, copy of the VPC registers | | 0 | 0 | 0 |
 | HDS is taken | `K(10)`, or `K(18)` with 352 | 42 | 57 | 22 |
-| Enabled layers and vertical scroll request are taken | `K(L−1)` | 134 | 150 | 212 |
+| Enabled layers, bit CM of MWR, and vertical scroll request are taken | `K(L−1)` | 134 | 150 | 212 |
 | HDW is taken, vertical counter advances | `K(L)` | 138 | 153 | 214 |
 | BXR and BYR are taken | `P(L)` | 140 | 154 | 215 |
 | CPU slot limit at the start of the background | `P(L+2) − 3` | 145 | 157 | 216 |
@@ -710,7 +710,7 @@ In the first line after the picture:
 | Event | Edge | 256 | 352 | 512 |
 |---|---|---:|---:|---:|
 | Start of the vertical blank for the transfers | `P(L)` | 140 | 154 | 215 |
-| Vertical blank interrupt, MWR is taken | `P(L+6)` | 164 | 172 | 227 |
+| Vertical blank interrupt, VM, SM and SCREEN of MWR are taken | `P(L+6)` | 164 | 172 | 227 |
 
 `V` is the moment when a color leaves the VCE ([HuC6260, section 6](huc6260.md#6-the-color-pipeline)).
 
@@ -722,6 +722,7 @@ Each value is the last z, at high speed, of a write that arrives in time.
 |---|---|---:|---:|---:|
 | HSR, high byte | HDS of this line | 40 | 55 | 20 |
 | CR, layers | This row | 132 | 148 | 210 |
+| MWR, bit CM | This row | 132 | 148 | 210 |
 | BYR | Request of a new vertical position in this row | 132 | 148 | 210 |
 | HDR, low byte | HDW of this line | 136 | 151 | 212 |
 | VSR, VDR, VCR | Vertical part that starts in this line | 136 | 151 | 212 |
@@ -734,10 +735,10 @@ Each value is the last z, at high speed, of a write that arrives in time.
 | CR, raster enable | Interrupt of this line, for the next row | 1232 | 1261 | 1272 |
 | DVSSR, high byte. DCR, bit 4 | Request of the SAT transfer in this blank | 140 | 154 | 215 |
 | CR, vertical blank enable | Interrupt of this frame | 164 | 172 | 227 |
-| MWR | Next frame | 164 | 172 | 227 |
+| MWR, the other fields | Next frame | 164 | 172 | 227 |
 | DVSSR | Address of the SAT transfer of this blank | 170 | 176 | 229 |
 
-Two bits of the same register can have different deadlines. For example, with 256 pixels a write to CR that ends in z = 134 is late to hide the sprites of this row, but it is in time to enable the overflow interrupt.
+Two bits of the same register can have different deadlines, like the bit CM and the other fields of MWR. In another example, with 256 pixels a write to CR that ends in z = 134 is late to hide the sprites of this row, but it is in time to enable the overflow interrupt.
 
 ### 13.4 Useful distances
 

@@ -17,7 +17,7 @@ The four corners of the [map](../docs/huc6270.md#43-the-map) meet behind the num
 | 7 | `$60` | 6 | 128 × 64 | The largest map spans 8192 words from `$0000` to `$1FFF`. |
 | 8 | `$70` | 7 | 128 × 64 | Use the same size as 7. |
 | 9 | `$03` | 0 | 32 × 32 | VRAM access mode 3, CM = 0. Read only planes 0 and 1. |
-| 10 | `$83` | 0 | 32 × 32 | VRAM access mode 3, CM = 1. Read only planes 2 and 3. Keep them in bits 2 and 3. |
+| 10 | `$83`, then `$03` | 0 | 32 × 32 | VRAM access mode 3, CM = 1 in the upper part and CM = 0 in the lower part. With CM = 1, read only planes 2 and 3 and keep them in bits 2 and 3. |
 | 11 | `$10` | 1 | 64 × 32 | The same as 2, but the ROM also writes other values to MWR at moments when they should do nothing. |
 
 ## If the picture changes
@@ -26,9 +26,11 @@ The four corners of the [map](../docs/huc6270.md#43-the-map) meet behind the num
 
 **Red across part of the picture.** Each number has its own background palette. Old map entries and unused colors give red. Check the row width and the two wrap points at x = 128 and y = 112.
 
-**Red only in 11.** The map sizes are correct, but the VDC takes [MWR](../docs/huc6270.md#32-mwr-use-of-the-memory) at the wrong moment. It takes it once per frame, when the vertical blank starts. In 11 the ROM writes a map height of 64 (`$50`) just after that moment, and `$10` again during the picture, in time for the next frame. The VDC should always use `$10`. An emulator that takes MWR at the first row uses the wrong height, and the half of the picture below the join is red. The test MODE LIMIT of [vram](../vram) has the exact cycle.
+**Red only in 11.** The map sizes are correct, but the VDC takes the SCREEN field of [MWR](../docs/huc6270.md#32-mwr-use-of-the-memory) at the wrong moment. It takes it once per frame, when the vertical blank starts. In 11 the ROM writes a map height of 64 (`$50`) just after that moment, and `$10` again during the picture, in time for the next frame. The VDC should always use `$10`. An emulator that takes SCREEN at the first row uses the wrong height. The upper half is red for the first 30 frames, and the lower half for the next 30. The test MODE LIMIT of [vram](../vram) has the exact cycle for the VM field, which is taken at the same moment.
 
 **Red in 9 or 10.** The [tile data](../docs/huc6270.md#42-tiles) stays the same throughout. Dark blue, white and cyan use color numbers 13, 6 and 11 with all four planes. With only the low pair they give 1, 2 and 3. With only the high pair they give 12, 4 and 8. Using all four planes or choosing the wrong pair turns the background red.
+
+**Red only in the upper or lower part of 10.** The VDC takes CM in each row. The ROM sets it before the first row and clears it during the picture. Rows 0 to 63 need the high pair, rows 144 to 223 need the low pair, and rows 64 to 143 accept both. Taking CM only at the vertical blank makes the upper part red. Taking it only at the start of the picture makes the lower part red.
 
 **The number stops.** Check [sprite table transfers](../docs/huc6270.md#102-the-sat-transfer) and [VRAM transfers](../docs/huc6270.md#103-the-vram-transfer). The ROM waits for both when it changes the map.
 

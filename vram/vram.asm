@@ -439,7 +439,7 @@ busy_read:
 	sta <data
 	rts
 
-; The last write to MWR in time for the next frame ends in the cycle 98 or 99 after the raster interrupt of the row 224
+; The last write to the field VM of MWR in time for the next frame ends in the cycle 98 or 99 after the raster interrupt of the row 224
 MODE_AT	.macro
 	MODE \1
 	RUN .code\@, 223, 455 + (\3) - 10

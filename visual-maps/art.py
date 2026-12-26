@@ -9,8 +9,10 @@ digits = [
     (5, 5, 7, 1, 1), (7, 4, 7, 1, 7), (7, 4, 7, 5, 7),
     (7, 1, 2, 2, 2), (7, 5, 7, 5, 7), (7, 5, 7, 1, 7)
 ]
-modes = (0x00, 0x10, 0x20, 0x30, 0x40, 0x50, 0x60, 0x70, 0x03, 0x83, 0x10)
+modes = (0x00, 0x10, 0x20, 0x30, 0x40, 0x50, 0x60, 0x70, 0x03, 0x03, 0x10)
+starts = {10: 0x83, 11: 0x50}
 pixels = (13, 6, 11)
+split = (8, 18)
 map_base = 0x2000
 tile_base = 0x4800
 
@@ -103,12 +105,12 @@ def background(image):
     return bat, b''.join(tiles)
 
 
-def layout(bat, n, width, height):
+def layout(bat, palettes, width, height):
     entries = {}
     for i, tile in enumerate(bat):
         x = (i % 32 - 16) % width
         y = (i // 32 - 14) % height
-        entries[y * width + x] = (n << 12) | tile
+        entries[y * width + x] = (palettes[i // 32] << 12) | tile
 
     runs = []
     addresses = sorted(entries)
@@ -121,10 +123,11 @@ def layout(bat, n, width, height):
     return words(entries[a] for a in addresses), words(v for a, size in runs for v in (a, size - 1))
 
 
-def palette(indices, zero=RED):
+def palette(*masks, zero=RED):
     table = [zero] + [RED] * 15
-    for i, c in zip(indices, (BACK, WHITE, CYAN)):
-        table[i] = c
+    for mask in masks:
+        for i, c in zip(pixels, (BACK, WHITE, CYAN)):
+            table[i & mask] = c
     return words((c & 7) | ((c & 0o70) << 3) | ((c & 0o700) >> 3) for c in (colors[i] for i in table))
 
 
@@ -136,17 +139,22 @@ def generate():
     for n, mode in enumerate(modes, 1):
         width = (32, 64, 128, 128)[(mode >> 4) & 3]
         height = 64 if mode & 0x40 else 32
-        block, runs = layout(bat, n, width, height)
+        first = n if n <= 10 else n + 2
+        palettes = [first] * 28
+        sets = [[0x03 if mode & 3 else 0x0F], [], []]
+        if n == 10:
+            palettes = [first + (y >= split[0]) + (y >= split[1]) for y in range(28)]
+            sets = [[0x0C], [0x0C, 0x03], [0x03]]
+        block, runs = layout(bat, palettes, width, height)
         scroll_x.append((width * 8 - 128) >> 8)
         scroll_y.append((height * 8 - 112) >> 8)
-        mask = 0x0C if mode & 0x80 else 0x03 if mode & 3 else 0x0F
-        wrong = mode ^ 0x40 if n == len(modes) else mode
-        settings.extend(bytes((mode, wrong)))
+        settings.extend(bytes((mode, starts.get(n, mode))))
         settings.extend(words((map_base + len(maps) // 2, 0x4000 + len(lists))))
-        settings.extend(bytes((len(runs), n * 16)))
+        settings.extend(bytes((len(runs), first * 16)))
         maps.extend(block)
         lists.extend(runs)
-        lists.extend(palette([p & mask for p in pixels]))
+        for masks in sets:
+            lists.extend(palette(*masks))
 
     cells = b''.join(sprite(number(n)) for n in range(1, len(modes) + 1))
     assert map_base + len(maps) // 2 <= tile_base and tile_base + len(tiles) // 2 <= 0x6000
@@ -154,7 +162,7 @@ def generate():
     offsets = [f'MAP_BASE = ${map_base:04X}\nTILE_BASE = ${tile_base:04X}\n']
     for name, block in [('MODES', settings), ('SCROLL_X', scroll_x), ('SCROLL_Y', scroll_y),
                         ('MAPS', maps), ('TILES', tiles), ('CELLS', cells),
-                        ('OFF', palette([])), ('LABEL', palette([1, 2, 3], BACK))]:
+                        ('OFF', palette() * 3), ('LABEL', palette(0x03, zero=BACK))]:
         offsets.append(f'{name}_DATA = ${0x4000 + len(data):04X}\n{name}_SIZE = ${len(block):04X}\n')
         data.extend(block)
     assert len(data) < 0x8000
