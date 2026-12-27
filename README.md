@@ -91,6 +91,7 @@ The visual tests have no signature or result table. Wait for `$2209` to change f
 | `$220B` | 1 | Number of tests that did not pass |
 | `$220C` | 1 | Test that is running, from 1. At the end, the last one |
 | `$220D` | 1 | 1 if the console is a SuperGrafx |
+| `$220F` | 1 | Only in `vram`: the [CPU delay](vram/README.md) of the console, in master clocks |
 | `$2210` | 8 for each test | The results of the tests, in the order of the screen |
 
 Each result has: the state (0 not finished, 1 pass, 2 fail, 3 sync), the number of checks, the number of checks that failed, the first one that failed, from 1, the value found (2 bytes, low byte first) and the correct value (2 bytes). The two values are only valid in the state 2, if the number of checks is not 0.

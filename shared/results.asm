@@ -17,6 +17,7 @@
 ; $220B tests that did not pass
 ; $220C test that is running, from 1
 ; $220D 1 in a SuperGrafx
+; $220F the delay of the CPU, only in the ROM of the VRAM waits
 ; $2210 8 bytes for each test: state (0 not finished, 1 pass, 2 fail, 3 no synchronization), checks, checks that failed,
 ;	first check that failed, value (2 bytes) and expected value (2 bytes)
 

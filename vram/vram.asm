@@ -3,6 +3,9 @@
 ;
 ; The slots are at fixed dots of the line, and the position of the CPU cycles in the line changes in each power-on. So the
 ; tests add the waits of several starts, one cycle later each time, until the positions repeat. The total is always the same
+;
+; After a wait, some consoles let the CPU go on some clocks later than others. The test WRITE finds that delay, shows it under
+; the list and leaves it in $220F, and the other tests expect the totals of the same delay
 
 ROM_ID		= $48
 	.include "suite.asm"
@@ -33,10 +36,42 @@ rom_tests:
 	TEST "BUSY TIME", test_busy
 	TESTS_END
 
+	.zp
+delay:		ds 1
+
+	.code
+
 V		= VRAM_FREE
+DELAY_ROW	= 26
 ROW		= 100
 BLANK		= 232
 ROW_CYCLE	= 200
+
+; CHECK_CYCLES with the value for the delay of the console, from 0 to 3 clocks
+CHECK_DELAY	.macro
+	ldy <delay
+	lda .low\@,y
+	ldx .high\@,y
+	jsr check_cycles
+	bra .end\@
+.low\@:
+	db LOW(\1), LOW(\2), LOW(\3), LOW(\4)
+.high\@:
+	db HIGH(\1), HIGH(\2), HIGH(\3), HIGH(\4)
+.end\@:
+	.endm
+
+; CHECK_RANGE of one wait. With 2 or 3 clocks of delay it can be one cycle longer
+CHECK_WAIT	.macro
+	lda <delay
+	cmp #2
+	bcc .short\@
+	CHECK_RANGE \1, (\2) + 1
+	bra .end\@
+.short\@:
+	CHECK_RANGE \1, \2
+.end\@:
+	.endm
 
 MODE	.macro
 	VDC R_MWR, \1
@@ -107,24 +142,56 @@ blank_read:
 test_write:
 	MODE $0010
 	WAITS row_write, ROW, ROW_CYCLE, 35, 8
-	CHECK_CONSOLE 20, 23
+	jsr delay_find
+	CHECK_DELAY 20, 23, 25, 28
 	WAITS blank_write, BLANK, ROW_CYCLE, 35, 8
-	CHECK_CONSOLE 20, 23
+	CHECK_DELAY 20, 23, 25, 28
+	jmp delay_show
+
+; The delay from the total of WRITE. With an unknown total it is the usual one of the console, and the test fails
+delay_find:
+	lda <supergrafx
+	sta <delay
+	bne .end
+	lda <run_error
+	bne .end
+	lda <value + 1
+	bne .end
+	lda <value
+	ldx #2
+	cmp #25
+	beq .found
+	inx
+	cmp #28
+	bne .end
+.found:
+	stx <delay
+.end:
 	rts
+
+delay_show:
+	lda <delay
+	sta RAM_RESULTS + 15
+	stz <text_palette
+	PRINT 1, DELAY_ROW, "CPU DELAY "
+	lda <delay
+	clc
+	adc #'0'
+	jmp text_char
 
 test_read:
 	MODE $0010
 	WAITS row_read, ROW, ROW_CYCLE, 35, 8
-	CHECK_CONSOLE 31, 33
+	CHECK_DELAY 31, 33, 36, 39
 	WAITS blank_read, BLANK, ROW_CYCLE, 35, 8
-	CHECK_CONSOLE 31, 33
+	CHECK_DELAY 31, 33, 36, 39
 	rts
 
 ; The VDC works while the CPU does other things, so the wait is shorter
 test_gap:
 	MODE $0010
 	WAITS .two, ROW, ROW_CYCLE, 37, 8
-	CHECK_CONSOLE 5, 7
+	CHECK_DELAY 5, 7, 8, 9
 	WAITS .four, ROW, ROW_CYCLE, 39, 8
 	CHECK_CYCLES 0
 	rts
@@ -149,14 +216,14 @@ test_write_512:
 	jsr display_512
 	MODE $0010
 	WAITS row_write, ROW, ROW_CYCLE, 35, 4
-	CHECK_CONSOLE 0, 1
+	CHECK_DELAY 0, 1, 1, 1
 	rts
 
 test_read_512:
 	jsr display_512
 	MODE $0010
 	WAITS row_read, ROW, ROW_CYCLE, 35, 4
-	CHECK_CONSOLE 2, 3
+	CHECK_DELAY 2, 3, 5, 6
 	rts
 
 display_512:
@@ -170,37 +237,37 @@ display_512:
 test_mode1:
 	MODE $0011
 	WAITS row_write, ROW, ROW_CYCLE, 35, 32
-	CHECK_CONSOLE 208, 219
+	CHECK_DELAY 208, 219, 229, 240
 	WAITS row_read, ROW, ROW_CYCLE, 35, 32
-	CHECK_CONSOLE 293, 304
+	CHECK_DELAY 293, 304, 315, 325
 	MODE $0012
 	WAITS row_write, ROW, ROW_CYCLE, 35, 32
-	CHECK_CONSOLE 208, 219
+	CHECK_DELAY 208, 219, 229, 240
 	WAITS row_read, ROW, ROW_CYCLE, 35, 32
-	CHECK_CONSOLE 293, 304
+	CHECK_DELAY 293, 304, 315, 325
 	rts
 
 ; In the blank they have the slots of the mode 0. A read takes one dot more
 test_mode1_blank:
 	MODE $0011
 	WAITS blank_write, BLANK, ROW_CYCLE, 35, 8
-	CHECK_CONSOLE 20, 23
+	CHECK_DELAY 20, 23, 25, 28
 	WAITS blank_read, BLANK, ROW_CYCLE, 35, 8
-	CHECK_CONSOLE 41, 44
+	CHECK_DELAY 41, 44, 47, 49
 	MODE $0012
 	WAITS blank_write, BLANK, ROW_CYCLE, 35, 8
-	CHECK_CONSOLE 20, 23
+	CHECK_DELAY 20, 23, 25, 28
 	WAITS blank_read, BLANK, ROW_CYCLE, 35, 8
-	CHECK_CONSOLE 41, 44
+	CHECK_DELAY 41, 44, 47, 49
 	rts
 
 ; The mode 3 has one slot every 4 dots, and only when the VDC does not read the background
 test_mode3_blank:
 	MODE $0013
 	WAITS blank_write, BLANK, ROW_CYCLE, 35, 16
-	CHECK_CONSOLE 147, 152
+	CHECK_DELAY 147, 152, 157, 163
 	WAITS blank_read, BLANK, ROW_CYCLE, 35, 16
-	CHECK_CONSOLE 189, 195
+	CHECK_DELAY 189, 195, 200, 205
 	rts
 
 ; Without background and sprites in the complete frame, the rows are like the blank
@@ -212,7 +279,7 @@ test_mode3_burst:
 	DELAY 60000
 	DELAY 60000
 	WAITS burst_write, ROW, ROW_CYCLE, 35, 16
-	CHECK_CONSOLE 147, 152
+	CHECK_DELAY 147, 152, 157, 163
 	rts
 
 ; In a row the wait lasts until the VDC finishes the background
@@ -295,7 +362,7 @@ test_who:
 test_ports:
 	MODE $0010
 	WAITS .reads, ROW, ROW_CYCLE, 37, 8
-	CHECK_CONSOLE 20, 23
+	CHECK_DELAY 20, 23, 25, 28
 	WAITS .other, ROW, ROW_CYCLE, 37, 8
 	CHECK_CYCLES 0
 	MODE $0013
@@ -331,7 +398,7 @@ test_sprites:
 	jsr sprites_set
 	MODE $0013
 	WAITS sprites_write, ROW, ROW_CYCLE, 35, 1
-	CHECK_RANGE 281, 282
+	CHECK_WAIT 281, 282
 	lda #12
 	ldx #64
 	jsr sprites_set
@@ -347,7 +414,7 @@ test_hidden:
 	jsr sprites_set
 	MODE $0013
 	WAITS row_write, ROW, ROW_CYCLE, 35, 1
-	CHECK_RANGE 281, 282
+	CHECK_WAIT 281, 282
 	lda #CR_BG + CR_SPRITES
 	sta <run_cr
 	lda #8
@@ -355,7 +422,7 @@ test_hidden:
 	jsr sprites_set
 	MODE $0013
 	WAITS sprites_write, ROW, ROW_CYCLE, 35, 1
-	CHECK_RANGE 281, 282
+	CHECK_WAIT 281, 282
 	rts
 
 ; A = number of sprites of 16x16 in the row of the test, X = horizontal position
