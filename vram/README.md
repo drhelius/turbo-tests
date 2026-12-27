@@ -4,7 +4,7 @@ How long the CPU waits when it uses the VRAM. The VDC reads the background and t
 
 **How to read the numbers.** The slots are at fixed dots of the line, but the position of the CPU cycles between the dots changes in each power-on. So one single wait can have two or three values. To avoid it, a test makes the same access in several starts, each one a cycle later than the one before, and **adds all the waits**. In mode 0 at 256 pixels, the slots repeat every 8 master clocks. Eight starts spaced 3 clocks apart cover every position once. For example, a total of 20 in 8 starts means 2.5 cycles for each access. A different total points to the slot spacing, access latency or CPU release time. Moving the entire slot pattern can leave the total unchanged.
 
-**The CPU delay.** After a wait, some consoles let the CPU continue some master clocks later, so their totals are higher. The busy flag of the VDC does not change with the delay in the measurements of the test 20. The test 2 finds this delay from its first total, and the ROM shows it below the list as `CPU DELAY`. The other tests expect the totals of the same delay, so a total of another column fails. In the tables, the four values are the ones of the delays 0 / 1 / 2 / 3.
+**The CPU delay.** After a wait, some consoles let the CPU continue some master clocks later, so their totals are higher. The busy flag of the VDC does not change with the delay in the measurements of the test 20. The test 2 finds this delay from its first total, and the ROM shows it below the list as `CPU DELAY`. In the tables, the four values are the ones of the delays 0 / 1 / 2 / 3. With the usual delay, which is 0 in a PC Engine and 1 in a SuperGrafx, the other tests expect exactly the totals of that column. With another delay, some accesses can have a different one in the same console, so the ROM also accepts the totals of the columns before and after it. In WORK BETWEEN, the delay 3 accepts only 9 and 10, the two values seen.
 
 | CPU delay | WRITE | Seen in |
 |---|---:|---|
@@ -13,9 +13,19 @@ How long the CPU waits when it uses the VRAM. The VDC reads the background and t
 | 2 | 25 | CoreGrafx II with another flash card |
 | 3 | 28 | The same CoreGrafx II and card, with an adapter in the expansion port too |
 
-The cause of the delays of the PC Engine consoles is not known. The console is a part of it: with the same flash card, power supply and video adapter, the white PC Engine has 1 and a CoreGrafx has 0. **An emulator should give 0 in a PC Engine and 1 in a SuperGrafx.** The ROM also accepts 1, 2 and 3 in a PC Engine, so look at the number and not only at the total of passed tests. Any other total of WRITE fails, and the ROM then uses the usual delay of the console.
+The VDC stops the CPU with the line RDY. In a CoreGrafx, the voltage of this line falls quickly, but at the end of the wait it rises slowly through a resistor, and the CPU continues when it is high enough. More capacitance on the line makes it slower. This is the same console with one and two oscilloscope probes on RDY, of about 16 pF each one if the resistor has 4.7 kΩ:
 
-With the delays 2 and 3, only the first check of the tests 2 to 10 and 13 has been read in a console. The values of the other checks are calculated from them.
+| On RDY | Time constant of the rise | WRITE | CPU delay |
+|---|---:|---:|---:|
+| Nothing | Not measured | 20 | 0 |
+| One probe | 175 ns | 23 | 1 |
+| Two probes | 250 ns | 28 | 3 |
+
+With one probe, the reads of the mode 1 in a row and in the blank, and of the mode 3 in the blank, had the totals of the delay 2. The cause of the delay in the other consoles has not been measured.
+
+**An emulator should give 0 in a PC Engine and 1 in a SuperGrafx.** The ROM also accepts 1, 2 and 3 in a PC Engine, so look at the number and not only at the total of passed tests. Any other total of WRITE fails, and the ROM then uses the usual delay of the console.
+
+Not all the values of the delays 2 and 3 have been read in a console. Some of them are calculated.
 
 The picture has 256 pixels, and no sprites unless the test says it. "Row" is the row 100, from the cycle 200 after its raster interrupt, where the VDC reads the background. "Blank" is a line of the vertical blank.
 
@@ -39,11 +49,11 @@ The picture has 256 pixels, and no sprites unless the test says it. "Row" is the
 |---|---|---|
 | 1–2 | Total of 8 starts, in a row and in the blank | 31 / 33 / 36 / 39 each |
 
-**4 – WORK BETWEEN**: the test 2 with other instructions between both accesses. The VDC works during that time, so the wait is shorter. With the delays 2 and 3 a very short wait does not have the complete delay.
+**4 – WORK BETWEEN**: the test 2 with other instructions between both accesses. The VDC works during that time, so the wait is shorter. With the delays 2 and 3 a very short wait does not always have the complete delay.
 
 | # | Check | Expected |
 |---|---|---|
-| 1 | Total of 8 starts with 2 cycles between them | 5 / 7 / 8 / 9 |
+| 1 | Total of 8 starts with 2 cycles between them | 5 / 7 / 8 / 9 or 10 |
 | 2 | Total of 8 starts with 4 cycles between them | 0 |
 
 **5 – WRITE, 512 PIX.** and the next test use a picture of 512 pixels. The dots have 2 clocks, so the slots come sooner.
@@ -110,7 +120,7 @@ The picture has 256 pixels, and no sprites unless the test says it. "Row" is the
 | 2 | The same with BXR selected. There is no request | 0 |
 | 3 | A read of the data after MARR, while the register 1 is selected, in the mode 3 | 0 |
 
-**14 – SPRITE TIME**: the VDC reads the sprites of the next row just after the background, 4 dots for each one of 16 pixels. In the mode 3 the CPU waits also for them. With the delays 2 and 3 the wait with 8 sprites can be one cycle longer, here and in the next test.
+**14 – SPRITE TIME**: the VDC reads the sprites of the next row just after the background, 4 dots for each one of 16 pixels. In the mode 3 the CPU waits also for them. If the delay is not the usual one, the wait with 8 sprites can be one cycle longer, here and in the next test.
 
 | # | Check | Expected |
 |---|---|---|

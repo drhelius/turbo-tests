@@ -5,7 +5,7 @@
 ; tests add the waits of several starts, one cycle later each time, until the positions repeat. The total is always the same
 ;
 ; After a wait, some consoles let the CPU go on some clocks later than others. The test WRITE finds that delay, shows it under
-; the list and leaves it in $220F, and the other tests expect the totals of the same delay
+; the list and leaves it in $220F, and the other tests use it to know the correct totals
 
 ROM_ID		= $48
 	.include "suite.asm"
@@ -38,6 +38,8 @@ rom_tests:
 
 	.zp
 delay:		ds 1
+near:		ds 1
+table:		ds 2
 
 	.code
 
@@ -47,28 +49,27 @@ ROW		= 100
 BLANK		= 232
 ROW_CYCLE	= 200
 
-; CHECK_CYCLES with the value for the delay of the console, from 0 to 3 clocks
+; CHECK_CYCLES with the value for the delay of the console, from 0 to 3 clocks. If the delay is not the usual one, the accesses
+; do not always have the same one, so the values of the delays before and after it are also correct
 CHECK_DELAY	.macro
-	ldy <delay
-	lda .low\@,y
-	ldx .high\@,y
-	jsr check_cycles
+	lda #LOW(.table\@)
+	sta <table
+	lda #HIGH(.table\@)
+	sta <table + 1
+	jsr check_delay
 	bra .end\@
-.low\@:
-	db LOW(\1), LOW(\2), LOW(\3), LOW(\4)
-.high\@:
-	db HIGH(\1), HIGH(\2), HIGH(\3), HIGH(\4)
+.table\@:
+	dw \1, \2, \3, \4
 .end\@:
 	.endm
 
-; CHECK_RANGE of one wait. With 2 or 3 clocks of delay it can be one cycle longer
+; CHECK_RANGE of one wait. If the delay is not the usual one, it can be one cycle longer
 CHECK_WAIT	.macro
-	lda <delay
-	cmp #2
-	bcc .short\@
+	lda <near
+	beq .usual\@
 	CHECK_RANGE \1, (\2) + 1
 	bra .end\@
-.short\@:
+.usual\@:
 	CHECK_RANGE \1, \2
 .end\@:
 	.endm
@@ -150,6 +151,7 @@ test_write:
 
 ; The delay from the total of WRITE. With an unknown total it is the usual one of the console, and the test fails
 delay_find:
+	stz <near
 	lda <supergrafx
 	sta <delay
 	bne .end
@@ -169,8 +171,49 @@ delay_find:
 	bne .end
 .found:
 	stx <delay
+	inc <near
 .end:
 	rts
+
+check_delay:
+	lda <delay
+	sec
+	adc <near
+	cmp #4
+	bcc .limit
+	lda #4
+.limit:
+	sta <last
+	lda <delay
+	sec
+	sbc <near
+	tax
+.next:
+	txa
+	asl a
+	tay
+	lda [table],y
+	cmp <value
+	bne .other
+	iny
+	lda [table],y
+	cmp <value + 1
+	beq .found
+.other:
+	inx
+	cpx <last
+	bne .next
+	ldx <delay
+.found:
+	txa
+	asl a
+	tay
+	iny
+	lda [table],y
+	tax
+	dey
+	lda [table],y
+	jmp check_cycles
 
 delay_show:
 	lda <delay
@@ -194,7 +237,14 @@ test_read:
 test_gap:
 	MODE $0010
 	WAITS .two, ROW, ROW_CYCLE, 37, 8
+	lda <delay
+	cmp #3
+	beq .long
 	CHECK_DELAY 5, 7, 8, 9
+	bra .free
+.long:
+	CHECK_RANGE 9, 10
+.free:
 	WAITS .four, ROW, ROW_CYCLE, 39, 8
 	CHECK_CYCLES 0
 	rts
