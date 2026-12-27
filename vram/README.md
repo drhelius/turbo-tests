@@ -4,7 +4,7 @@ How long the CPU waits when it uses the VRAM. The VDC reads the background and t
 
 **How to read the numbers.** The slots are at fixed dots of the line, but the position of the CPU cycles between the dots changes in each power-on. So one single wait can have two or three values. To avoid it, a test makes the same access in several starts, each one a cycle later than the one before, and **adds all the waits**. In mode 0 at 256 pixels, the slots repeat every 8 master clocks. Eight starts spaced 3 clocks apart cover every position once. For example, a total of 20 in 8 starts means 2.5 cycles for each access. A different total points to the slot spacing, access latency or CPU release time. Moving the entire slot pattern can leave the total unchanged.
 
-**The CPU delay.** After a wait, some consoles let the CPU continue some master clocks later, so their totals are higher. The busy flag of the VDC does not change with the delay in the measurements of the test 20. The test 2 finds this delay from its first total, and the ROM shows it below the list as `CPU DELAY`. In the tables, the four values are the ones of the delays 0 / 1 / 2 / 3. With the usual delay, which is 0 in a PC Engine and 1 in a SuperGrafx, the other tests expect exactly the totals of that column. With another delay, some accesses can have a different one in the same console, so the ROM also accepts the totals of the columns before and after it. In WORK BETWEEN, the delay 3 accepts only 9 and 10, the two values seen.
+**The CPU delay.** After a wait, some consoles let the CPU continue some master clocks later, so their totals are higher. The busy flag of the VDC does not change with the delay in the measurements of the test 20. The test 2 estimates this delay from its first total. The ROM shows it below the list as `CPU DELAY`, and uses it to choose the limits of the other tests. In the tables, the five values are the ones of the delays 0 / 1 / 2 / 3 / 4. The last one is calculated, and it is only the upper limit of the delay 3. With the usual delay, which is 0 in a PC Engine and 1 in a SuperGrafx, the other tests expect exactly the totals of that column. With another delay, the totals of one console can be between two columns, so the ROM accepts all the totals from the column before to the column after it.
 
 | CPU delay | WRITE | Seen in |
 |---|---:|---|
@@ -21,9 +21,9 @@ The VDC stops the CPU with the line RDY. In a CoreGrafx, the voltage of this lin
 | One probe | 175 ns | 23 | 1 |
 | Two probes | 250 ns | 28 | 3 |
 
-With one probe, the reads of the mode 1 in a row and in the blank, and of the mode 3 in the blank, had the totals of the delay 2. The cause of the delay in the other consoles has not been measured.
+The totals can be between two columns, and they can change between runs. With one probe, READ gave 33 and then 34, and the first check of MODES 1 AND 2 gave 219 and then 226. The cause of the delay in the other consoles has not been measured.
 
-**An emulator should give 0 in a PC Engine and 1 in a SuperGrafx.** The ROM also accepts 1, 2 and 3 in a PC Engine, so look at the number and not only at the total of passed tests. Any other total of WRITE fails, and the ROM then uses the usual delay of the console.
+**An emulator should give 0 in a PC Engine and 1 in a SuperGrafx.** The ROM also accepts 1, 2 and 3 in a PC Engine, so look at the number and not only at the total of passed tests. In a PC Engine the ROM shows 0 for the total 20 of WRITE, 1 for 21 to 23, 2 for 24 and 25, and 3 for 26 to 31. Any other total fails, and the ROM then uses the usual delay of the console. A console between the delays 0 and 1 could give 20 in WRITE and higher totals in other tests. The ROM can not distinguish it from an error of an emulator, so these tests fail.
 
 Not all the values of the delays 2 and 3 have been read in a console. Some of them are calculated.
 
@@ -40,63 +40,63 @@ The picture has 256 pixels, and no sprites unless the test says it. "Row" is the
 
 | # | Check | Expected |
 |---|---|---|
-| 1 | Total of 8 starts in a row | 20 / 23 / 25 / 28 |
-| 2 | Total of 8 starts in the blank. In this mode it is the same | 20 / 23 / 25 / 28 |
+| 1 | Total of 8 starts in a row | 20 / 23 / 25 / 28 / 31 |
+| 2 | Total of 8 starts in the blank. In this mode it is the same | 20 / 23 / 25 / 28 / 31 |
 
 **3 – READ**: `ST2` writes the high byte of MARR, which asks for a read, and `ST1` comes just after it.
 
 | # | Check | Expected |
 |---|---|---|
-| 1–2 | Total of 8 starts, in a row and in the blank | 31 / 33 / 36 / 39 each |
+| 1–2 | Total of 8 starts, in a row and in the blank | 31 / 33 / 36 / 39 / 41 each |
 
-**4 – WORK BETWEEN**: the test 2 with other instructions between both accesses. The VDC works during that time, so the wait is shorter. With the delays 2 and 3 a very short wait does not always have the complete delay.
+**4 – WORK BETWEEN**: the test 2 with other instructions between both accesses. The VDC works during that time, so the wait is shorter. A very short wait does not always have the complete delay.
 
 | # | Check | Expected |
 |---|---|---|
-| 1 | Total of 8 starts with 2 cycles between them | 5 / 7 / 8 / 9 or 10 |
+| 1 | Total of 8 starts with 2 cycles between them | 5 / 7 / 8 / 10 / 12 |
 | 2 | Total of 8 starts with 4 cycles between them | 0 |
 
 **5 – WRITE, 512 PIX.** and the next test use a picture of 512 pixels. The dots have 2 clocks, so the slots come sooner.
 
 | # | Check | Expected |
 |---|---|---|
-| 1 | Total of 4 starts | 0 / 1 / 1 / 1 |
+| 1 | Total of 4 starts | 0 / 1 / 1 / 1 / 2 |
 
 **6 – READ, 512 PIX.**
 
 | # | Check | Expected |
 |---|---|---|
-| 1 | Total of 4 starts | 2 / 3 / 5 / 6 |
+| 1 | Total of 4 starts | 2 / 3 / 5 / 6 / 7 |
 
 **7 – MODES 1 AND 2**: with these modes of MWR the CPU has only one slot every 8 dots while the VDC reads the background, so the totals need 32 starts.
 
 | # | Check | Expected |
 |---|---|---|
-| 1 | Write in the mode 1 | 208 / 219 / 229 / 240 |
-| 2 | Read in the mode 1 | 293 / 304 / 315 / 325 |
-| 3 | Write in the mode 2 | 208 / 219 / 229 / 240 |
-| 4 | Read in the mode 2 | 293 / 304 / 315 / 325 |
+| 1 | Write in the mode 1 | 208 / 219 / 229 / 240 / 251 |
+| 2 | Read in the mode 1 | 293 / 304 / 315 / 325 / 336 |
+| 3 | Write in the mode 2 | 208 / 219 / 229 / 240 / 251 |
+| 4 | Read in the mode 2 | 293 / 304 / 315 / 325 / 336 |
 
 **8 – 1 AND 2, BLANK**: outside the background the slots are the ones of the mode 0, but a read is a little longer.
 
 | # | Check | Expected |
 |---|---|---|
-| 1–2 | Mode 1, total of 8 starts, write and read | 20 / 23 / 25 / 28, 41 / 44 / 47 / 49 |
-| 3–4 | Mode 2, the same | 20 / 23 / 25 / 28, 41 / 44 / 47 / 49 |
+| 1–2 | Mode 1, total of 8 starts, write and read | 20 / 23 / 25 / 28 / 31, 41 / 44 / 47 / 49 / 52 |
+| 3–4 | Mode 2, the same | 20 / 23 / 25 / 28 / 31, 41 / 44 / 47 / 49 / 52 |
 
 **9 – MODE 3 BLANK**: this mode has one slot every 4 dots, and only when the VDC does not read the background or the sprites.
 
 | # | Check | Expected |
 |---|---|---|
-| 1–2 | Total of 16 starts, write and read | 147 / 152 / 157 / 163, 189 / 195 / 200 / 205 |
+| 1–2 | Total of 16 starts, write and read | 147 / 152 / 157 / 163 / 168, 189 / 195 / 200 / 205 / 211 |
 
 **10 – MODE 3 BURST**: if the background and the sprites are disabled in the complete frame, the rows are like the blank.
 
 | # | Check | Expected |
 |---|---|---|
-| 1 | Total of 16 starts of a write in a row | 147 / 152 / 157 / 163 |
+| 1 | Total of 16 starts of a write in a row | 147 / 152 / 157 / 163 / 168 |
 
-**11 – MODE 3 ROW**: in a row, a write waits until the VDC finishes the background. Single waits use a range for both consoles and all power-on alignments. Test 13 also uses totals.
+**11 – MODE 3 ROW**: in a row, a write waits until the VDC finishes the background. Single waits use a range for both consoles and all power-on alignments. If the delay is not the usual one, the single waits that are not 0 can be one cycle longer, here and in the tests 12, 14, 15 and 16. Test 13 also uses totals.
 
 | # | Check | Expected |
 |---|---|---|
@@ -116,11 +116,11 @@ The picture has 256 pixels, and no sprites unless the test says it. "Row" is the
 
 | # | Check | Expected |
 |---|---|---|
-| 1 | Read of the high byte and then of the low byte, total of 8 starts | 20 / 23 / 25 / 28 |
+| 1 | Read of the high byte and then of the low byte, total of 8 starts | 20 / 23 / 25 / 28 / 31 |
 | 2 | The same with BXR selected. There is no request | 0 |
 | 3 | A read of the data after MARR, while the register 1 is selected, in the mode 3 | 0 |
 
-**14 – SPRITE TIME**: the VDC reads the sprites of the next row just after the background, 4 dots for each one of 16 pixels. In the mode 3 the CPU waits also for them. If the delay is not the usual one, the wait with 8 sprites can be one cycle longer, here and in the next test.
+**14 – SPRITE TIME**: the VDC reads the sprites of the next row just after the background, 4 dots for each one of 16 pixels. In the mode 3 the CPU waits also for them.
 
 | # | Check | Expected |
 |---|---|---|
@@ -164,7 +164,7 @@ The picture has 256 pixels, and no sprites unless the test says it. "Row" is the
 | 4 | Background enabled at 92, too late. The frame is in burst mode | `$00` |
 | 5 | Only the sprites enabled at 84, and that is enough for a normal frame | `$40` |
 
-**20 – BUSY TIME**: the busy flag goes off when the VDC [finishes the access](../docs/huc6270.md#94-how-long-the-cpu-waits). The program reads the status some cycles after the request, from 8 starts. The checks count how many of the reads still find the flag. The numbers are the same with the four delays.
+**20 – BUSY TIME**: the busy flag goes off when the VDC [finishes the access](../docs/huc6270.md#94-how-long-the-cpu-waits). The program reads the status some cycles after the request, from 8 starts. The checks count how many of the reads still find the flag. The numbers are the same with all the delays.
 
 | # | Check | Expected |
 |---|---|---|

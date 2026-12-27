@@ -2,7 +2,8 @@
 ; CPU to the VRAM waits for the end of that request
 ;
 ; The slots are at fixed dots of the line, and the position of the CPU cycles in the line changes in each power-on. So the
-; tests add the waits of several starts, one cycle later each time, until the positions repeat. The total is always the same
+; tests add the waits of several starts, one cycle later each time, until the positions repeat. With the usual delay the
+; total is always the same
 ;
 ; After a wait, some consoles let the CPU go on some clocks later than others. The test WRITE finds that delay, shows it under
 ; the list and leaves it in $220F, and the other tests use it to know the correct totals
@@ -49,8 +50,8 @@ ROW		= 100
 BLANK		= 232
 ROW_CYCLE	= 200
 
-; CHECK_CYCLES with the value for the delay of the console, from 0 to 3 clocks. If the delay is not the usual one, the accesses
-; do not always have the same one, so the values of the delays before and after it are also correct
+; CHECK_CYCLES with the value for the delay of the console, from 0 to 4 clocks. If the delay is not the usual one, each access can
+; have a different one, so the totals from the delay before it to the one after it are correct
 CHECK_DELAY	.macro
 	lda #LOW(.table\@)
 	sta <table
@@ -59,7 +60,7 @@ CHECK_DELAY	.macro
 	jsr check_delay
 	bra .end\@
 .table\@:
-	dw \1, \2, \3, \4
+	dw \1, \2, \3, \4, \5
 .end\@:
 	.endm
 
@@ -144,12 +145,13 @@ test_write:
 	MODE $0010
 	WAITS row_write, ROW, ROW_CYCLE, 35, 8
 	jsr delay_find
-	CHECK_DELAY 20, 23, 25, 28
+	CHECK_DELAY 20, 23, 25, 28, 31
 	WAITS blank_write, BLANK, ROW_CYCLE, 35, 8
-	CHECK_DELAY 20, 23, 25, 28
+	CHECK_DELAY 20, 23, 25, 28, 31
 	jmp delay_show
 
-; The delay from the total of WRITE. With an unknown total it is the usual one of the console, and the test fails
+; The delay from the total of WRITE, also when the 8 waits do not have the same one. With an unknown total it is the usual one
+; of the console, and the test fails
 delay_find:
 	stz <near
 	lda <supergrafx
@@ -160,52 +162,39 @@ delay_find:
 	lda <value + 1
 	bne .end
 	lda <value
-	ldx #1
-	cmp #23
+	clx
+.next:
+	cmp .totals,x
+	bcc .found
 	beq .found
 	inx
-	cmp #25
-	beq .found
-	inx
-	cmp #28
-	bne .end
+	cpx #4
+	bne .next
+	bra .end
 .found:
 	stx <delay
+	txa
+	beq .end
 	inc <near
 .end:
 	rts
+.totals:
+	db 20, 23, 25, 31
 
 check_delay:
 	lda <delay
-	sec
+	clc
 	adc <near
-	cmp #4
-	bcc .limit
-	lda #4
-.limit:
-	sta <last
-	lda <delay
-	sec
-	sbc <near
-	tax
-.next:
-	txa
 	asl a
 	tay
 	lda [table],y
-	cmp <value
-	bne .other
+	sta <last
 	iny
 	lda [table],y
-	cmp <value + 1
-	beq .found
-.other:
-	inx
-	cpx <last
-	bne .next
-	ldx <delay
-.found:
-	txa
+	sta <last + 1
+	lda <delay
+	sec
+	sbc <near
 	asl a
 	tay
 	iny
@@ -213,7 +202,7 @@ check_delay:
 	tax
 	dey
 	lda [table],y
-	jmp check_cycles
+	jmp check_range
 
 delay_show:
 	lda <delay
@@ -228,23 +217,16 @@ delay_show:
 test_read:
 	MODE $0010
 	WAITS row_read, ROW, ROW_CYCLE, 35, 8
-	CHECK_DELAY 31, 33, 36, 39
+	CHECK_DELAY 31, 33, 36, 39, 41
 	WAITS blank_read, BLANK, ROW_CYCLE, 35, 8
-	CHECK_DELAY 31, 33, 36, 39
+	CHECK_DELAY 31, 33, 36, 39, 41
 	rts
 
 ; The VDC works while the CPU does other things, so the wait is shorter
 test_gap:
 	MODE $0010
 	WAITS .two, ROW, ROW_CYCLE, 37, 8
-	lda <delay
-	cmp #3
-	beq .long
-	CHECK_DELAY 5, 7, 8, 9
-	bra .free
-.long:
-	CHECK_RANGE 9, 10
-.free:
+	CHECK_DELAY 5, 7, 8, 10, 12
 	WAITS .four, ROW, ROW_CYCLE, 39, 8
 	CHECK_CYCLES 0
 	rts
@@ -269,14 +251,14 @@ test_write_512:
 	jsr display_512
 	MODE $0010
 	WAITS row_write, ROW, ROW_CYCLE, 35, 4
-	CHECK_DELAY 0, 1, 1, 1
+	CHECK_DELAY 0, 1, 1, 1, 2
 	rts
 
 test_read_512:
 	jsr display_512
 	MODE $0010
 	WAITS row_read, ROW, ROW_CYCLE, 35, 4
-	CHECK_DELAY 2, 3, 5, 6
+	CHECK_DELAY 2, 3, 5, 6, 7
 	rts
 
 display_512:
@@ -290,37 +272,37 @@ display_512:
 test_mode1:
 	MODE $0011
 	WAITS row_write, ROW, ROW_CYCLE, 35, 32
-	CHECK_DELAY 208, 219, 229, 240
+	CHECK_DELAY 208, 219, 229, 240, 251
 	WAITS row_read, ROW, ROW_CYCLE, 35, 32
-	CHECK_DELAY 293, 304, 315, 325
+	CHECK_DELAY 293, 304, 315, 325, 336
 	MODE $0012
 	WAITS row_write, ROW, ROW_CYCLE, 35, 32
-	CHECK_DELAY 208, 219, 229, 240
+	CHECK_DELAY 208, 219, 229, 240, 251
 	WAITS row_read, ROW, ROW_CYCLE, 35, 32
-	CHECK_DELAY 293, 304, 315, 325
+	CHECK_DELAY 293, 304, 315, 325, 336
 	rts
 
 ; In the blank they have the slots of the mode 0. A read takes one dot more
 test_mode1_blank:
 	MODE $0011
 	WAITS blank_write, BLANK, ROW_CYCLE, 35, 8
-	CHECK_DELAY 20, 23, 25, 28
+	CHECK_DELAY 20, 23, 25, 28, 31
 	WAITS blank_read, BLANK, ROW_CYCLE, 35, 8
-	CHECK_DELAY 41, 44, 47, 49
+	CHECK_DELAY 41, 44, 47, 49, 52
 	MODE $0012
 	WAITS blank_write, BLANK, ROW_CYCLE, 35, 8
-	CHECK_DELAY 20, 23, 25, 28
+	CHECK_DELAY 20, 23, 25, 28, 31
 	WAITS blank_read, BLANK, ROW_CYCLE, 35, 8
-	CHECK_DELAY 41, 44, 47, 49
+	CHECK_DELAY 41, 44, 47, 49, 52
 	rts
 
 ; The mode 3 has one slot every 4 dots, and only when the VDC does not read the background
 test_mode3_blank:
 	MODE $0013
 	WAITS blank_write, BLANK, ROW_CYCLE, 35, 16
-	CHECK_DELAY 147, 152, 157, 163
+	CHECK_DELAY 147, 152, 157, 163, 168
 	WAITS blank_read, BLANK, ROW_CYCLE, 35, 16
-	CHECK_DELAY 189, 195, 200, 205
+	CHECK_DELAY 189, 195, 200, 205, 211
 	rts
 
 ; Without background and sprites in the complete frame, the rows are like the blank
@@ -332,22 +314,22 @@ test_mode3_burst:
 	DELAY 60000
 	DELAY 60000
 	WAITS burst_write, ROW, ROW_CYCLE, 35, 16
-	CHECK_DELAY 147, 152, 157, 163
+	CHECK_DELAY 147, 152, 157, 163, 168
 	rts
 
 ; In a row the wait lasts until the VDC finishes the background
 test_mode3:
 	MODE $0013
 	WAITS row_write, ROW, ROW_CYCLE, 35, 1
-	CHECK_RANGE 232, 233
+	CHECK_WAIT 232, 233
 	WAITS row_write, ROW, ROW_CYCLE + 100, 35, 1
-	CHECK_RANGE 132, 133
+	CHECK_WAIT 132, 133
 	rts
 
 ; In the mode 3, after a request: which accesses wait for it
 WHO	.macro
 	WAITS \1, ROW, ROW_CYCLE, \2, 1
-	CHECK_RANGE \3, \4
+	CHECK_WAIT \3, \4
 	.endm
 
 REQUEST	.macro
@@ -364,9 +346,12 @@ test_who:
 	WHO .vwr_high, 35, 232, 233
 	WHO .read_low, 36, 231, 232
 	WHO .read_high, 36, 231, 232
-	WHO .status, 36, 0, 0
-	WHO .select, 35, 0, 0
-	WHO .scroll, 45, 0, 0
+	WAITS .status, ROW, ROW_CYCLE, 36, 1
+	CHECK_CYCLES 0
+	WAITS .select, ROW, ROW_CYCLE, 35, 1
+	CHECK_CYCLES 0
+	WAITS .scroll, ROW, ROW_CYCLE, 45, 1
+	CHECK_CYCLES 0
 	rts
 .mawr_low:
 	REQUEST
@@ -415,7 +400,7 @@ test_who:
 test_ports:
 	MODE $0010
 	WAITS .reads, ROW, ROW_CYCLE, 37, 8
-	CHECK_DELAY 20, 23, 25, 28
+	CHECK_DELAY 20, 23, 25, 28, 31
 	WAITS .other, ROW, ROW_CYCLE, 37, 8
 	CHECK_CYCLES 0
 	MODE $0013
@@ -457,7 +442,7 @@ test_sprites:
 	jsr sprites_set
 	MODE $0013
 	WAITS sprites_write, ROW, ROW_CYCLE, 35, 1
-	CHECK_RANGE 303, 304
+	CHECK_WAIT 303, 304
 	rts
 
 ; They take their time also when CR disables the sprites, or when they are outside the picture
@@ -508,7 +493,7 @@ sprites_set:
 test_layers:
 	MODE $0013
 	WAITS .hide, ROW - 2, ROW_CYCLE, 35, 1
-	CHECK_RANGE 232, 233
+	CHECK_WAIT 232, 233
 	rts
 .hide:
 	st0 #R_CR
