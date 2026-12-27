@@ -8,14 +8,12 @@ How long the CPU waits when it uses the VRAM. The VDC reads the background and t
 
 | CPU delay | WRITE | Seen in |
 |---|---:|---|
-| 0 | 20 | CoreGrafx and Duo |
-| 1 | 23 | SuperGrafx |
+| 0 | 20 | Two CoreGrafx and a Duo |
+| 1 | 23 | SuperGrafx, one white PC Engine and one Shuttle |
 | 2 | 25 | CoreGrafx II with another flash card |
 | 3 | 28 | The same CoreGrafx II and card, with an adapter in the expansion port too |
 
-A CoreGrafx and a Shuttle with that card also have one of the last two delays.
-
-The cause of the delays 2 and 3 is not known. It can be the console, the flash card or the adapter. **An emulator should give 0 in a PC Engine and 1 in a SuperGrafx.** The ROM also accepts 2 and 3 in a PC Engine, so look at the number and not only at the total of passed tests. Any other total of WRITE fails, and the ROM then uses the usual delay of the console.
+The cause of the delays of the PC Engine consoles is not known. The console is a part of it: with the same flash card, power supply and video adapter, the white PC Engine has 1 and a CoreGrafx has 0. **An emulator should give 0 in a PC Engine and 1 in a SuperGrafx.** The ROM also accepts 1, 2 and 3 in a PC Engine, so look at the number and not only at the total of passed tests. Any other total of WRITE fails, and the ROM then uses the usual delay of the console.
 
 With the delays 2 and 3, only the first check of the tests 2 to 10 and 13 has been read in a console. The values of the other checks are calculated from them.
 

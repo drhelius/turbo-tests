@@ -158,7 +158,10 @@ delay_find:
 	lda <value + 1
 	bne .end
 	lda <value
-	ldx #2
+	ldx #1
+	cmp #23
+	beq .found
+	inx
 	cmp #25
 	beq .found
 	inx
