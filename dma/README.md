@@ -78,25 +78,31 @@ Addresses are in words. The source starts at `$5000` with `$A500`, `$A501`, …,
 
 **10 – LENR IN COPY** changes the length of a 64-word copy that is running. LENR is [the live counter](../docs/huc6270.md#103-the-vram-transfer) of the copy. The VDC keeps a write only in a small part of each word, so the test writes the same byte twelve times, every 15 master clocks.
 
-This test also finds two properties of the console that tests 20 to 22 use. The first is the power-on alignment, A, B or C: the CPU cycle boundary is 1, 2 or 3 master clocks after the raster request. The interrupts of a copy of one word and a copy of three words identify it. The second is the timing of the VDC. The twelfth write always ends in R, the clock where the VDC writes the counter back with the first timing. With the first timing it is kept. With the second timing, the one of the PC Engine Duo, it is lost, and the write before it counts, one word sooner. Both are correct. The screen shows what the test found beside its name, for example `A1` or `C2`. See [the two halves of a word](../docs/huc6270.md#104-the-two-halves-of-a-word).
+This test also finds three properties of the console that tests 20 to 22 use. The first is the power-on alignment, A, B or C: the CPU cycle boundary is 1, 2 or 3 master clocks after the raster request. The interrupts of a copy of one word and a copy of three words identify it. The second is the extra clock. In one white PC Engine, the writes reach the VDC one master clock later than the alignment found with the interrupts predicts. This agrees with a video interrupt that reaches the CPU one clock later, although the cause is not known. One write to SOUR in the last cycle before the lost ones finds it, because then it is lost too. The third is the timing of the VDC. The twelfth write always ends in R, the clock where the VDC writes the counter back with the first timing. With the first timing it is kept. With the second timing, the one of the PC Engine Duo, it is lost, and the write before it counts, one word sooner. Both are correct. The screen shows what the test found beside its name, for example `A1` or `C2`, and a `+` when the writes have the extra clock, for example `B1+`. **For the reference timings, an emulator should not show the `+`.** See [the two halves of a word](../docs/huc6270.md#104-the-two-halves-of-a-word).
 
 | # | Check | A | B | C |
 |---|---|---|---|---|
 | 1 | Interrupt of a copy of 1 word, in cycles as in test 13 | 561 | 561 | 560 |
 | 2 | Interrupt of a copy of 3 words | 572 | 571 | 571 |
-| 3 | Write 7 to the low byte, starting at 200, 205 or 210. Words of the copy, in hex, with the first timing | `$1F` | `$20` | `$21` |
-| 3 | The same with the second timing | `$1E` | `$1F` | `$20` |
-| 4 | Read `$603F` after vertical blank | `$0000` | `$0000` | `$0000` |
-| 5–6 | Write 1 to the high byte. Read `$603F` and `$6080` | `$A53F`, `$A580` | `$A53F`, `$A580` | `$A53F`, `$A580` |
-| 7 | Interrupt of a copy of 8 words requested in the vertical blank. The code starts at 537, 542 or 547 | 646 | 651 | 656 |
-| 8 | The same with a start 5 cycles later, with the first timing | 652 | 657 | 662 |
-| 8 | The same with the second timing | 646 | 651 | 656 |
+| 3 | Write `$80` to the low byte of SOUR at 607, 612 or 601, as in the test 20. Words before the change | `$0A` | `$0B` | `$09` |
+| 3 | The same with the extra clock | `$20` | `$20` | `$20` |
+| 4 | Write 7 to the low byte of LENR, starting at 200, 205 or 210. Words of the copy, in hex, with the first timing | `$1F` | `$20` | `$21` |
+| 4 | The same with the second timing | `$1E` | `$1F` | `$20` |
+| 5 | Read `$603F` after vertical blank | `$0000` | `$0000` | `$0000` |
+| 6–7 | Write 1 to the high byte. Read `$603F` and `$6080` | `$A53F`, `$A580` | `$A53F`, `$A580` | `$A53F`, `$A580` |
+| 8 | Interrupt of a copy of 8 words requested in the vertical blank. The code starts at 537, 542 or 547 | 646 | 651 | 656 |
+| 9 | The same with a start 5 cycles later, with the first timing | 652 | 657 | 662 |
+| 9 | The same with the second timing | 646 | 651 | 656 |
 
-In check 3, GOT is `$FF` if the data did not form a valid sequence, or if the copy did not stop. If GOT is not one of the two values of the column, EXP shows the one of the first timing.
+With the extra clock, the checks 4, 8 and 9 start 5 cycles later. The check 4 then has one word more. The check 8, and the 9 with the second timing, have 6 cycles more, and the 9 with the first timing 5 more.
+
+In check 3, GOT is `$FF` if the data did not form a valid sequence. If GOT is not one of the two values of the column, EXP shows the one without the extra clock.
+
+In check 4, GOT is `$FF` if the data did not form a valid sequence, or if the copy did not stop. If GOT is not one of the two correct values, EXP shows the one of the first timing.
 
 If check 1 or 2 fails, look at the start of the vertical blank, the duration of a word and the completion interrupt. The two results together must be one of the columns, so 560 and 572 is an error.
 
-Checks 7 and 8 look at the last clock when a [request in the vertical blank](../docs/huc6270.md#103-the-vram-transfer) can use a word. In check 7 the request is one clock late for a word with the second timing, and two clocks late with the first one, so both use the next word. In check 8 the request ends in the clock that only the second timing accepts. If check 8 gives the value of the other timing, see if the emulator mixes both.
+Checks 8 and 9 look at the last clock when a [request in the vertical blank](../docs/huc6270.md#103-the-vram-transfer) can use a word. In check 8 the request is one clock late for a word with the second timing, and two clocks late with the first one, so both use the next word. In check 9 the request ends in the clock that only the second timing accepts. If check 9 gives the value of the other timing, see if the emulator mixes both.
 
 **11 – LENR AFTER** copies four words and then writes `$00` only to the high byte of LENR. The [counter](../docs/huc6270.md#103-the-vram-transfer) is `$FFFF` after a copy, so this asks for 256 words more. If the second copy has only four words, the counter did not change during the first one.
 
@@ -188,7 +194,7 @@ Tests 20 and 21 queue 32 words in row 223. Each trial writes `$80` to the low by
 
 The CPU advances three master clocks per step, visiting every position of the word. A write between reading an address and putting its incremented value back is lost. See [the two halves of a word](../docs/huc6270.md#104-the-two-halves-of-a-word). In mode 0 the three lost writes have circular gaps of 5, 5 and 6 cycles, and the four of the second timing 1, 5, 5 and 5. The destination pattern is eight steps away from the source pattern.
 
-A, B and C are the three power-on alignments. Test 10 finds the alignment and the timing, and tests 20, 21 and 22 must agree with both in every sample. If test 10 fails, correct it first. A pass means that the emulator agrees with one of the two timings, and not that it is the right one for the console that it emulates.
+A, B and C are the three power-on alignments. Test 10 finds the alignment and the timing, and tests 20, 21 and 22 must agree with both in every sample. With the extra clock, A uses the column B, B uses the column C, and C uses the column A one cycle earlier. If test 10 fails, correct it first. A pass means that the emulator agrees with one of the two timings, and not that it is the right one for the console that it emulates.
 
 If the number of lost writes is wrong, look at the length of the interval where the VDC writes over the CPU. If the number is right and a sample is wrong, look at the place of that interval in the word, and at the distance between the one of the source and the one of the destination.
 

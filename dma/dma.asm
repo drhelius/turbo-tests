@@ -43,6 +43,9 @@ index:		ds 1
 lost:		ds 2
 split:		ds 1
 phase:		ds 1
+extra:		ds 1
+place:		ds 1
+first:		ds 1
 late:		ds 1
 limit:		ds 1
 table:		ds 2
@@ -244,7 +247,7 @@ COPY_START	.macro
 	TIME timed_copy, 223, 200, 55
 	.endm
 
-; RUN with a start of 200, 205 or 210, for each alignment
+; RUN with a start of 200, 205, 210 or 215, for each place of the writes
 RUN_AT	.macro
 	lda #LOW(\1)
 	sta <run_code
@@ -253,19 +256,45 @@ RUN_AT	.macro
 	lda #\2
 	sta <run_line
 	stz <run_line + 1
-	lda <phase
+	lda <place
 	asl a
 	asl a
 	clc
-	adc <phase
+	adc <place
 	adc #200
 	sta <run_cycle
 	stz <run_cycle + 1
 	jsr run
 	.endm
 
+; RUN of the first position of a sweep. The place 3 uses the samples of the 0, one cycle before
+RUN_POSITION	.macro
+	lda #200
+	ldx <place
+	cpx #3
+	bne .start\@
+	dec a
+.start\@:
+	sta <first
+	RUN_SWEEP \1
+	.endm
+
+RUN_SWEEP	.macro
+	lda #LOW(\1)
+	sta <run_code
+	lda #HIGH(\1)
+	sta <run_code + 1
+	lda #223
+	sta <run_line
+	stz <run_line + 1
+	lda <first
+	sta <run_cycle
+	stz <run_cycle + 1
+	jsr run
+	.endm
+
 ; The counter is alive during a copy. A write is kept only in a small part of each word, and the twelve writes, at intervals
-; of 15 master clocks, visit twelve different places of the 16 that a word has. The start depends on the alignment, so the last one
+; of 15 master clocks, visit twelve different places of the 16 that a word has. The start depends on place, so the last one
 ; is always in the clock where the VDC writes the counter back with the first timing, which keeps it. The second timing loses it, and
 ; then the write before it is the one that counts, one word sooner
 KEEP_LENR	.macro
@@ -301,6 +330,7 @@ KEEP_LENR	.macro
 test_length:
 	jsr prepare
 	stz <phase
+	stz <extra
 	stz <late
 	VDC R_DCR, COPY_IRQ
 	COPY_START 1
@@ -323,13 +353,14 @@ test_length:
 	CHECK_CYCLES 571
 	inc <phase
 .copy:
+	jsr find_place
 	jsr prepare
 	RUN_AT .shorter, 223
 	lda #130
 	sta <limit
 	jsr count_words
 	sta <data
-	lda <phase
+	lda <place
 	clc
 	adc #30
 	cmp <data
@@ -359,7 +390,13 @@ test_length:
 	lda <late
 	clc
 	adc #'1'
-	jmp text_char
+	jsr text_char
+	lda <extra
+	beq .shown
+	lda #'+'
+	jsr text_char
+.shown:
+	rts
 .shorter:
 	VDC R_LENR, 63
 	DELAY 400
@@ -372,6 +409,41 @@ test_length:
 	KEEP_LENR 2, 1
 	DELAY 2000
 	rts
+
+; In some consoles the writes reach the VDC one clock later than the alignment of the interrupts predicts. A write to SOUR in the
+; last cycle before the lost ones finds it, because then it is lost too. place is the alignment of the writes, from 0 to 3. The
+; place 3 is the 0 one cycle later
+find_place:
+	lda <phase
+	sta <place
+	jsr prepare
+	lda #R_SOUR
+	sta <reg
+	jsr reset_copy
+	ldx <phase
+	lda .cycles,x
+	sta <first
+	RUN_SWEEP redirect
+	jsr read_split
+	ldx <run_error
+	bne .check
+	cmp #32
+	bne .check
+	inc <extra
+	inc <place
+	tax
+	jmp check_byte
+.check:
+	pha
+	ldy <phase
+	lda .words,y
+	tax
+	pla
+	jmp check_byte
+.cycles:
+	db 207, 212, 201
+.words:
+	db 10, 11, 9
 
 ; Eight words asked for in the vertical blank. The second request is five cycles later, exactly in the clock that only one of the
 ; timings accepts for the same first word
@@ -393,17 +465,22 @@ test_clock:
 	ldx #LOW(646)
 .check:
 	txa
+	cpx #LOW(652)
+	beq .start
+	clc
+	adc <extra
+.start:
 	clc
 	adc <data + 2
 	ldx #HIGH(646)
 	jmp check_cycles
 .time:
 	pha
-	lda <phase
+	lda <place
 	asl a
 	asl a
 	clc
-	adc <phase
+	adc <place
 	sta <data + 2
 	pla
 	clc
@@ -665,7 +742,7 @@ sweep:
 	inc <reg
 .register:
 	jsr reset_copy
-	RUN redirect, 223, 200
+	RUN_POSITION redirect
 .sample:
 	lda <run_error
 	bne .end
@@ -684,7 +761,7 @@ sweep:
 	inc <run_cycle
 	lda <run_cycle
 	sec
-	sbc #200
+	sbc <first
 	cmp <positions
 	beq .end
 	jsr reset_copy
@@ -807,11 +884,15 @@ check_sixteen:
 check_table:
 	sta <index
 	lda <late
-	beq .alignment
+	beq .timing
 	lda #3
-.alignment:
+.timing:
+	ldx <place
+	cpx #3
+	beq .place
 	clc
-	adc <phase
+	adc <place
+.place:
 	tax
 	beq .start
 .advance:
@@ -876,7 +957,7 @@ test_lengths:
 	stz <index
 	stz <lost
 	jsr reset_copy
-	RUN .write, 223, 200
+	RUN_POSITION .write
 .sample:
 	lda <run_error
 	beq .count
