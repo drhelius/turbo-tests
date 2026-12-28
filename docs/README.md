@@ -123,6 +123,8 @@ With D = 4 and D = 2, one clock of the line does not fit in the dots: 341 · 4 =
 
 The CPU and the VCE divide the master clock separately, and nothing puts them in step. At high speed a line has exactly 455 CPU cycles, so the cycles of the CPU are in the same place in every line. But that place can be different each time that the console is turned on: a CPU cycle can start in the clock 0, 1 or 2 of the line. For this reason, a program with very exact timing can give three different results in the same machine. An implementation that always starts in the same position shows only one of the three.
 
+The line can change too. The VCE starts to count lines while the CPU is still in reset. In a CoreGrafx, the CPU starts about one second after the console is turned on, and the VCE has already counted many frames. The first instruction can run in different lines of the frame, even in the same console. The first vertical blank can come very soon, so a program must prepare its interrupt handlers before it enables the interrupts.
+
 At low speed a line has 113 cycles and 9 clocks. The cycles are in a different place in each line, and the pattern repeats after 4 lines.
 
 ### 4.3 The parts of a dot
@@ -777,6 +779,7 @@ A good reference also says what it does not define. The next points can change f
 | Point | Notes |
 |---|---|
 | Position of the CPU cycles in the line after power on | One of three |
+| Line of the frame in which the CPU starts after power on | It can change each time. An implementation can choose a random line |
 | Position of the timer after power on | One of three (section 9.2) |
 | An acknowledgment of the timer in the clock where another period ends, with an old request still there | If the new request stays |
 | A stop of the timer at another speed than the start | The exact border between the two halves |
