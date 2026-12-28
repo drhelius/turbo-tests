@@ -143,3 +143,23 @@ Tests 13–16 use 263 lines. Each length is taken at the HDW edge in its own lin
 | 1 | 240 rows requested in a 262-line frame. Only 235 fit | 6924–6925 |
 | 2 | 240 rows in 263 lines. Now 236 fit | 7379–7380 |
 | 3–4 | 301 and 512 rows in 263 lines. The same limit applies | 7379–7380 each |
+
+## Cut lines at the edges of the picture
+
+Tests 19 and 20 use HSW = 27 and HDW = 109, so the horizontal sync cuts the display in every line. With HDS = 0 these lines [lose their raster events](../docs/huc6270.md#55-lines-that-do-not-fit), and with HDS = 1 they keep them. The frame has 263 lines.
+
+**19 – CUT LAST ROWS** cuts the lines from the last rows to the blank. The vertical blank starts in its normal line even if the raster events are lost. Read the status three times: just before the blank, just after it, and again in the following line. The cycles are relative to the raster interrupt of row 224 in a normal picture, where the interrupt of the blank comes at 99–100.
+
+| # | Check | Expected |
+|---|---|---|
+| 1–3 | HDS = 1, cut from row 222. Read at 76, 100 and 565 | `$00`, `$20`, `$00` |
+| 4–6 | HDS = 0, cut from row 222. Read at 66, 90 and 555 | `$00`, `$20`, `$00` |
+| 7–9 | HDS = 0, cut from row 216. Read at 66, 90 and 555 | `$00`, `$20`, `$00` |
+
+**20 – CUT FIRST ROWS** cuts 33 lines from row 240, during the vertical sync, the wait before the display and the first rows. The [row counter](../docs/huc6270.md#62-the-rows-come-one-line-later) needs the raster event in the last line of VDS to restart. Measure the next raster interrupt from row 240.
+
+| # | Check | Expected |
+|---|---|---|
+| 1 | HDS = 1, row 20. The counter restarts in its normal line | 19565 |
+| 2 | HDS = 0, row 20. The counter does not restart, and does not reach 20 during the test | NONE |
+| 3 | HDS = 0, row 250. The counter continues from the picture before, with 32 steps missing | 19110 |

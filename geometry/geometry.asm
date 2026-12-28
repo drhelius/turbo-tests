@@ -23,6 +23,8 @@ rom_tests:
 	TEST "VCR LIMIT", test_vcr
 	TEST "HEIGHT", test_height
 	TEST "TOO HIGH", test_high
+	TEST "CUT LAST ROWS", test_last
+	TEST "CUT FIRST ROWS", test_first_rows
 	TESTS_END
 
 ROW		= 100
@@ -429,4 +431,72 @@ test_high:
 	jsr frame_wait
 	TIME blank, 220, 200, 10
 	CHECK_RANGE 7379, 7380
+	rts
+
+; The sync cuts the last lines of the picture. HDS, first row, and cycles to wait after the change. The reads of the status are
+; just before the blank, just after it, and one line later
+CUT_LAST	.macro
+	RUN .cut\@, \2, 200
+	lda <data
+	CHECK $00
+	lda <data + 1
+	CHECK SR_BLANK
+	lda <data + 2
+	CHECK $00
+	bra .end\@
+.cut\@:
+	VDC R_CR, CR_BG + CR_BLANK
+	VDC R_HSR, (\1) * 256 + CUT_HSW
+	VDC R_HDR, CUT_HDR
+	DELAY \3
+	lda VDC_SR
+	sta <data
+	DELAY 14
+	lda VDC_SR
+	sta <data + 1
+	DELAY 455
+	lda VDC_SR
+	sta <data + 2
+	VDC R_HSR, NORMAL_HSR
+	VDC R_HDR, NORMAL_HDR
+	rts
+.end\@:
+	.endm
+
+CUT_HSW	= 27
+CUT_HDR	= $016D
+
+test_last:
+	jsr long_frame
+	CUT_LAST 1, 221, 1190
+	CUT_LAST 0, 221, 1180
+	CUT_LAST 0, 215, 3910
+	rts
+
+; The sync cuts 33 lines around the start of the picture, from the row 240. HDS and RCR
+CUT_FIRST	.macro
+	TIME .cut\@, 240, 200, CUT_LINES * 455 + 60
+	bra .end\@
+.cut\@:
+	VDC R_HSR, (\1) * 256 + CUT_HSW
+	VDC R_HDR, CUT_HDR
+	DELAY CUT_LINES * 455 - 30
+	VDC R_HSR, NORMAL_HSR
+	VDC R_HDR, NORMAL_HDR
+	VDC R_RCR, \2
+	VDC R_CR, CR_BG + CR_RASTER
+	jmp STREAM
+.end\@:
+	.endm
+
+CUT_LINES	= 33
+
+test_first_rows:
+	jsr long_frame
+	CUT_FIRST 1, 64 + 20
+	CHECK_CYCLES 43 * 455
+	CUT_FIRST 0, 64 + 20
+	CHECK_CYCLES RUN_NONE
+	CUT_FIRST 0, 64 + 250
+	CHECK_CYCLES 42 * 455
 	rts
