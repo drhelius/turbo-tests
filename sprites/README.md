@@ -1,10 +1,10 @@
 # sprites — Finding sprite pixels with the collision flag
 
-A sprite can look right and still cause a game to miss a hit. The PC Engine's video display controller (VDC) reports when an opaque pixel of sprite 0 meets an opaque pixel of another sprite. It also reports overflow when more sprite data is needed than it can fetch for one row. This ROM uses those two flags to find out which pixels actually reached the collision detector.
+A sprite can look right and still cause a game to miss a hit. The PC Engine's video display controller (VDC) reports when an opaque pixel of sprite 0 meets an opaque pixel of another sprite. It also reports [overflow](https://github.com/drhelius/turbo-tests/wiki/Sprites#cells-that-fit-in-a-row) when more sprite data is needed than it can fetch for one row. This ROM uses those two flags to find out which pixels actually reached the collision detector.
 
 For example, put a single opaque pixel at (1, 2) inside sprite 0. Put the only opaque pixel of sprite 1 at that exact spot, then move it one pixel right. Both sprite rectangles overlap in either position.
 
-The collision bit should change from 1 to 0. Once that works, the same method can locate a mark in a flipped sprite or tell whether the last half of a wide sprite made it onto a busy row.
+The [collision bit](https://github.com/drhelius/turbo-tests/wiki/Collision#pixels-that-collide) should change from 1 to 0. Once that works, the same method can locate a mark in a flipped sprite or tell whether the last half of a wide sprite made it onto a busy row.
 
 **Read the test name first, then use `#` to find the first failed check within that test.** `GOT` is the observed value and `EXP` is the expected value. In a group of checks, read the results in the order of the listed positions or settings. The usual flag check loads the sprite table, reads status to clear old events, waits about one frame, then reads status again and keeps just these two bits.
 
@@ -69,7 +69,7 @@ A cell is a 16 × 16 pattern stored in 64 words of video memory (VRAM). The ROM 
 
 For these checks and test 21, sprite 0 begins at screen position (48, 48). The probe is the top left pixel of sprite 1. **Coordinates in the tables are relative to sprite 0.** Probing (1, 2) therefore puts the probe at screen position (49, 50).
 
-The numbers below follow the source cells. A horizontal flip reverses both the cell order and the pixel position within a cell. In the full sprite, the mark in cell 0 moves from (1, 2) to (30, 2).
+The numbers below follow the source cells. A [horizontal flip](https://github.com/drhelius/turbo-tests/wiki/Sprite-data#flips) reverses both the cell order and the pixel position within a cell. In the full sprite, the mark in cell 0 moves from (1, 2) to (30, 2).
 
 ```text
        Original 32 × 64                       Horizontal flip
@@ -340,7 +340,7 @@ The other widths start at x = 1. Their different dot clocks give separations of 
 
 **Does moving one pixel at a time preserve the fraction of a CPU cycle?**
 
-On a 256-pixel row the CPU sees four cycles for every three pixels. Moving the contact from x = 63 to 78 on row 64 therefore adds 20 cycles in uneven steps. The first and last results are fixed. The placement of each two-cycle step depends on the alignment of the two clocks.
+In the 256-pixel setup, the raster request is 135 clocks before sync. The first pixel leaves the VDC 264 clocks after sync. A contact at x therefore follows the request by `399 + 4 × x` master clocks. The CPU sees four cycles for every three pixels. Moving the contact from x = 63 to 78 on row 64 therefore adds 20 cycles in uneven steps. The first and last results are fixed. The placement of each two-cycle step depends on the alignment of the two clocks.
 
 Read one column all the way down. At x = 64 a result of 674 selects A. With 673, the result at x = 65 selects B for 675 or C for 674. Later checks must follow that same sequence. Picking an allowed value independently for each pixel can hide a timing drift.
 
@@ -387,7 +387,9 @@ The ROM changes one bit of CR at a time and reads status later. The table gives 
 
 Counting master clocks from the leading edge of horizontal sync, the timing model puts the contact at 264 + 4 × 90 = 624. Cycle 252 ends at clocks 622–624 depending on CPU alignment. Even a write ending at 624 qualifies. Cycle 253 ends at 625–627 and misses.
 
-The sprite display bit must already be set when the VDC prepares the row. Switching it at cycle 91 is too late, even though the contact is still far ahead. Finally the ROM puts 17 cells on the row and brackets the separate overflow event. Applying all three bits at a single instant cannot give all nine results.
+The sprite display bit must already be set when the VDC prepares the row. The overflow enable can change later, before the VDC reports the extra cell. In the 256-pixel model their deadlines are clocks 132 and 174. That puts the last timely writes at cycles 88 and 102, with 89 and 103 too late.
+
+The ROM samples either side of those limits at 86 and 91 for sprite display, then 100 and 105 for overflow. It can distinguish the two decisions without pinpointing either one to a single cycle.
 
 | # | Control change and cycle on row 64 | Status |
 |---|---|---|

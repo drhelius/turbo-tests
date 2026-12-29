@@ -6,7 +6,7 @@ The [PC Engine hardware guide](https://github.com/drhelius/turbo-tests/wiki) exp
 
 ## Tests
 
-If you are bringing up a new system, start with tests 1–8 in `cpu.pce`. Then run `timer.pce`. The remaining CPU tests use the timer, so a timer fault can make several instructions appear to take the wrong number of cycles.
+The programs run their checks automatically. If you are bringing up a new system, start with tests 1–8 in `cpu.pce`. Then run `timer.pce`. CPU tests 9–22 use the timer, so a timer fault can make several instructions appear to take the wrong number of cycles. Continue down the table as each test passes. The later tests depend on more parts of the system.
 
 Use the normal CPU speed settings and leave the hardware sprite limit enabled. The baseline measurements come from a CoreGrafx, with separate results from a SuperGrafx and a PC Engine Duo. The PC Engine expectations also apply to the TurboGrafx-16 in these programs. They do not represent a separate set of measurements on that console.
 
@@ -61,7 +61,7 @@ FRAME LINES      SYNC
 Here `FIRST AND LAST` failed check 1. The ROM asked whether the first display row could set the raster flag. It expected bit 2 (`$04`) and read `$00`. This tells you which flag was missing. The next row has no timing result at all because the ROM could not establish its reference.
 
 - **PASS** means every comparison in the row succeeded.
-- **A number** identifies the comparison. GOT is the observed value. EXP is the expected value or the nearest end of the accepted range. Later failures do not replace the first one.
+- **A number** identifies the comparison. GOT is the observed value. EXP is the expected value or the nearest end of the accepted range. The ROM continues checking the row. Later failures do not replace the first one.
 - **SYNC** means the reference interrupt never arrived, came at the wrong interval or kept repeating after acknowledgment. Check CPU timing and the raster interrupt first.
 - **NONE** means the event was outside the observation window or never arrived. The value in RAM is `$FFFF`. Some checks expect it.
 - **NO CHECKS** means the test ended without making a comparison. It counts as a failure.
@@ -107,7 +107,7 @@ In `visual` and `visual-sgx`, a nonzero value at `$220E` means synchronization f
 | `$220B` | 1 | Number of tests that did not pass |
 | `$220C` | 1 | Test that is running, from 1. At the end, the last one |
 | `$220D` | 1 | 1 if the console is a SuperGrafx |
-| `$220F` | 1 | VRAM WAITS only. Selected or fallback delay column |
+| `$220F` | 1 | VRAM WAITS only. Selected or fallback CPU DELAY column, in master clocks |
 | `$2210` | 8 for each test | The results of the tests, in the order of the screen |
 
 Each test occupies eight bytes. The two words are little-endian. For cartridges, interpret them only on a comparison failure with at least one check. The disc also stores a BLOCKED code in GOT.
@@ -127,7 +127,7 @@ Install [PCEAS](https://github.com/pce-devel/huc) from HuC. The visual tests and
 
 Run `make` in a program directory or `./build-all.sh` at the repository root. Use `./build-all.sh roms` to collect the output in the release directory layout under `roms`.
 
-The [shared routines](shared) handle setup, timing, comparisons and reporting.
+The [shared routines](shared) handle setup, timing, comparisons and reporting. To add a numbered cartridge test, put a `TEST` entry in the ROM’s list before `TESTS_END` and write the routine that makes its comparisons.
 
 ## License
 

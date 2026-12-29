@@ -100,6 +100,7 @@ CD numbers refer to the groups in `cdrom.cue`. The other names are program folde
 |---|---|
 | [A. HuC6270 registers](https://github.com/drhelius/turbo-tests/wiki/VDC-registers) | vdc, geometry |
 | [B. Display timing](https://github.com/drhelius/turbo-tests/wiki/Timing-tables) | raster, geometry, vram |
+| [C. CD-ROM and ADPCM timing](https://github.com/drhelius/turbo-tests/wiki/CD-timing) | CD 2–4, 6–8 |
 
 <details>
 <summary>Bookmarks from the original system guide</summary>

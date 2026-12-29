@@ -1,6 +1,6 @@
 # interrupts.pce — When the HuC6280 enters a handler
 
-An interrupt request can be pending for several instructions. It can also disappear before the handler gets to inspect it. Checking the request only after every instruction has finished updating all its registers can put an interrupt on the wrong side of a load, a store or a change to the interrupt mask.
+An [interrupt request](https://github.com/drhelius/turbo-tests/wiki/Interrupts#mask-and-request-registers) can be pending for several instructions. It can also disappear before the handler gets to inspect it. Checking the request only after every instruction has finished updating all its registers can put an interrupt on the wrong side of a load, a store or a change to the interrupt mask.
 
 The ROM uses the timer and the video display controller (VDC) as separate sources. It records the address and status the CPU saves on entry. If the code runs `INX` three times starting with X at zero and the handler saves X equal to 1, exactly one increment finished before entry. The saved return address can identify an equally precise boundary even when the code has no room for an increment.
 
@@ -154,7 +154,7 @@ One entry with X at zero confirms the immediate handoff. X at 1 suggests `RTI` a
 
 The timer is pending but masked. After `CLI` and a `NOP` have cleared the CPU restriction, `STA $1402` enables the timer. The decision at the store still uses the previous mask, so one increment should run.
 
-A repeat puts `SEI` directly after the store. A zero entry count here suggests `SEI` prevented an interrupt already due.
+A saved X of zero in the first run can mean immediate entry or no entry. A repeat puts `SEI` directly after the store. A zero entry count here suggests `SEI` prevented an interrupt already due.
 
 | # | Observation | Expected byte |
 |---|---|---|
@@ -181,7 +181,7 @@ Tests 12–18 and 21 repeat a short sequence at **64 consecutive start times**. 
 
 The handler records the return address. A trial counts only when that address points immediately past the **last instruction in the sequence**. For `LDA` followed by `NOP`, an interrupt between them adds nothing to the count. One immediately after `NOP` adds one.
 
-An ordinary two-cycle `NOP` has two chances to catch a request that missed the preceding instruction. Moving an interrupt decision earlier can take a chance away from one instruction and give it to the next. The counts measure how many starts work, so an equal shift of every decision could pass unnoticed.
+An ordinary two-cycle `NOP` has two chances to catch a request that missed the preceding instruction. Moving an [interrupt decision](https://github.com/drhelius/turbo-tests/wiki/IRQ-timing#the-normal-decision) earlier can take a chance away from one instruction and give it to the next. The counts measure how many starts work, so an equal shift of every decision could pass unnoticed.
 
 ### 12. DECISION
 
@@ -217,7 +217,7 @@ That leaves three starts for the two-cycle `NOP`. A pair of 6 and 2 places the d
 
 The ROM moves one or four bytes with `TII`. A request during the copy waits for its end, so the count spans all 17 fixed cycles plus 6 per RAM byte.
 
-A one-byte copy to VCE address `$0406` also includes the video cycle before the decision. A count of 23 followed by 3 for the next `NOP` would put that extra cycle on the wrong side of the decision.
+A one-byte copy to VCE address `$0406` also includes the video cycle before the decision. A count of 23 followed by 3 for the next `NOP` would put that extra cycle on the wrong side of the decision. A pair of 23 and 2 suggests the extra cycle is missing.
 
 | # | Final instruction | Matching starts |
 |---|---|---|
@@ -246,7 +246,7 @@ These trials move the request across the very instruction that might block it. C
 
 With interrupts enabled, two starts place a request in time for the decision at `SEI`. The CPU still uses the old I flag for that decision. By the time it saves status, `SEI` has set I.
 
-The ROM begins with `$04` and ANDs it with **every matching saved status**. A clear I in either match makes check 2 fail. Check 1 independently requires two matches. A separate sweep ending in `NOP` must give none because the new flag now blocks entry.
+A zero count in check 1 suggests the CPU applied the new I flag to the decision at `SEI`. The ROM begins with `$04` and ANDs it with **every matching saved status**. A clear I in either match makes check 2 fail. Check 1 independently requires two matches. A separate sweep ending in `NOP` must give none because the new flag now blocks entry.
 
 | # | Observation | Expected |
 |---|---|---|
@@ -273,9 +273,9 @@ The second sweep adds a `NOP`. Any entry immediately after it suggests the new m
 
 The ROM writes zero to `$1403` while the timer request moves through `STZ`. Clearing the source itself can prevent entry. At high speed only one of the usual five starts should still enter immediately after the store.
 
-In the timing model a newly acknowledged request remains visible to the CPU for three master clocks from its arrival. Moving the start by one fast cycle shifts the request by those same three clocks. Only one start fits. Counting entries cannot tell us whether the flag was still set inside the handler.
+In the timing model a newly acknowledged request remains visible to the CPU for three master clocks from its arrival. Moving the start by one fast cycle shifts the request by those same three clocks. Only one start fits. In timer alignment 1 the request at master clock 3081 must still count at the fast decision at 3083. Holding it for only two clocks would give zero matches there. Counting entries cannot tell us whether the flag was still set inside the handler.
 
-The second sweep puts `CSL` and `NOP` before the store. The slow store spans twenty fast cycles and the test accepts zero through two matches. Five fast matches would suggest the acknowledge never influences that decision.
+The second sweep puts `CSL` and `NOP` before the store. The slow store spans twenty fast cycles. The same model predicts one match, and the test accepts zero through two. Five fast matches would suggest the acknowledge never influences that decision.
 
 | # | Observation | Matching starts |
 |---|---|---|
@@ -284,7 +284,7 @@ The second sweep puts `CSL` and `NOP` before the store. The slow store spans twe
 
 ## Display timing and waits
 
-For tests 19, 20 and 22, the ROM uses the VDC's raster interrupt, a request tied to a chosen display row. Cycle 0 is when the CPU takes that row's interrupt, near the end of the preceding scanline.
+For tests 19, 20 and 22, the ROM uses the VDC's raster interrupt, a request tied to a chosen display row. Cycle 0 is the first fast CPU boundary after that row's raster request, one to three master clocks later. An instruction already in progress can delay entry.
 
 Rows here are 455 fast cycles apart. The ROM uses three interrupts four rows apart to align each run. A failed alignment can produce `SYNC`. Test 21 returns to the timer sweep to isolate video port timing.
 
@@ -294,7 +294,7 @@ Rows here are 455 fast cycles apart. The ROM uses three interrupts four rows apa
 
 The ROM schedules 32 starts at cycles 329–360 of row 100. After 94 cycles of setup, `LDA $0000` begins at 423–454, sweeping the read across the request for row 101. The handler saves the return address and reads VDC status itself. It preserves A so the ROM can compare both reads of the raster flag, bit 2 of VDC status.
 
-Five starts should enter immediately after the load. In all five the load sees the raster flag and the handler finds it clear. A low second count alone points to which read saw the flag or whether the first read cleared it.
+Five starts should enter immediately after the load. In all five the load sees the raster flag and the handler finds it clear. A low first count suggests the status read canceled the interrupt. A low second count alone points to which read saw the flag or whether the first read cleared it.
 
 | # | Observation | Matching starts |
 |---|---|---|
@@ -307,7 +307,7 @@ Five starts should enter immediately after the load. In all five the load sees t
 
 At cycle 199 of row 98 the ROM starts a sequence with the memory width register set to `$0013` for video RAM (VRAM) access mode 3. It starts the timer, waits 440 `NOP` instructions and uses `ST2` to start a word write. The following `ST1` normally stalls for more than 200 cycles. The ROM counts increments before entry. It does not measure the length of the stall.
 
-The timer request falls inside that wait, after the decision for `ST1`. The next `INX` runs before entry. X at zero suggests another decision during or after the stall. X at 4 can indicate too little waiting. The saved value stays at `$FF` if the handler never runs.
+The timer request falls inside that wait, after the decision for `ST1`. The next `INX` runs before entry. X at zero suggests another decision during or after the stall. X at 4 can indicate too little waiting. The saved value stays at `$FF` if the handler never runs. Check MODE 3 ROW in `vram.pce` to isolate the wait itself.
 
 | # | Observation | Expected byte |
 |---|---|---|
@@ -318,7 +318,7 @@ The timer request falls inside that wait, after the decision for `ST1`. The next
 
 **Which extra cycle matters when the instruction touches video twice?**
 
-The 64 timer starts now cover three nine-cycle instructions at unused VCE address `$0406`. `INC` and `TSB` read and then write. The read's extra cycle comes before the decision, while the final write's extra cycle comes after it.
+The 64 timer starts now cover three nine-cycle instructions at unused VCE address `$0406`. `INC` and `TSB` read and then write. The read's extra cycle comes before the decision, while the [extra cycle of the final write](https://github.com/drhelius/turbo-tests/wiki/IRQ-timing#accesses-to-the-vdc-and-vce) comes after it.
 
 `TST` reads once and still has work left after its read. Its decision includes all nine cycles. If `INC` also gives 9, check whether the final write delayed the decision. The following `NOP` should gain one start only after `INC`.
 
@@ -336,7 +336,7 @@ The 64 timer starts now cover three nine-cycle instructions at unused VCE addres
 
 The ROM repeats the 32 starts at 329–360 of row 100 and inserts `CSL` before the load. The switch takes six fast cycles, so the slow load begins at 429–460. At low speed more time separates the status read from the interrupt decision.
 
-Only one start should enter immediately after the load. The raster flag arrives too late for that read and is still present in the handler. Many matches suggest the read failed to remove the request soon enough.
+For a load ending at master clock `z`, the status includes requests through `z − 19` and the CPU decides at `z − 16`. That leaves three clocks, `z − 18` through `z − 16`, where the read misses the flag but the handler still gets it. Each start moves the load by three master clocks, so exactly one start should enter immediately after it. Many matches suggest the read failed to remove the request soon enough.
 
 | # | Observation | Matching starts |
 |---|---|---|

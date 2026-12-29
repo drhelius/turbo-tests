@@ -1,12 +1,14 @@
 # dual.sgx — Two video controllers on one interrupt line
 
-The SuperGrafx has two video display controllers (VDCs), A and B. They follow the same sync signals and can both interrupt the CPU through the IRQ1 line. Each chip still has its own video memory (VRAM), display counters and pending requests. Treating the two controllers as a single device can lose an interrupt or stall the CPU while the chip it wants is free.
+The SuperGrafx has two video display controllers (VDCs), A and B. They follow the same sync signals and can both interrupt the CPU through the [IRQ1 line](https://github.com/drhelius/turbo-tests/wiki/SuperGrafx#interrupts-and-status). Each chip still has its own video memory (VRAM), display counters and pending requests. Treating the two controllers as a single device can lose an interrupt or stall the CPU while the chip it wants is free.
 
 For example, if both chips request an interrupt on row 101, reading A's status acknowledges A. B still has a request, so the CPU must still see IRQ1. Test 5 checks the line directly, test 7 lets the CPU handle the requests and test 17 reverses the read order.
 
 Run in SuperGrafx mode and look for `TWO VDCS`. The message `THIS ROM NEEDS A SUPERGRAFX` means the RAM bank check failed. A result line shows `PASS`, `SYNC` or the first failed comparison with its observed and expected values. For a range, the expected value is the nearer endpoint. Values beginning with `$` are hexadecimal. Times use fast CPU cycles.
 
 To compare several observations after a failure, trace the program’s reads in a debugger. Reading a status port yourself clears its flags.
+
+If the first few checks fail, verify port selection with `vpc.sgx`. For a common timing error, check the single-controller results in `raster.pce` and `vram.pce` first.
 
 ## Keeping the two sets of registers separate
 
@@ -38,6 +40,8 @@ The ROM sets B's address step to 32 and writes four words starting at `$2000`. I
 | 3 | A at offset 1 | `$4401` |
 
 ## Timing and acknowledging interrupts
+
+Unless a test changes them, both priority bytes hold `$11`, so only A reaches the screen. Tests 14, 15 and 18 change the priority and restore it afterward. The raster, blanking, memory wait and copy measurements on B therefore exercise a hidden controller. Tests 3 and 9 establish the results to compare with B visible in test 15.
 
 Unless a test changes these settings, both controllers use a 256 × 224 picture with four master clocks per dot, HSR `$0202` and HDR `$031F`. Bits 0–1 of the memory width register (MWR) select VRAM access mode 0.
 
@@ -173,7 +177,7 @@ A short first wait suggests that B is still using mode 0 or has no background fe
 
 The ROM starts a word write in A during a mode 3 background fetch, then writes the low data byte in B, which uses mode 0. It swaps the modes and repeats in reverse. Neither sequence should take extra time because the second access uses the other chip's port.
 
-A separate run starts a write in B and delays 40 cycles before sampling bit 6, the busy flag. This confirms that B can remain busy while A is free. If B is already idle, a zero wait in that direction is inconclusive. The same limitation applies to A in check 1. This test never samples A’s busy flag during that trial.
+A separate run starts a write in B and delays 40 cycles before sampling bit 6, the [busy flag](https://github.com/drhelius/turbo-tests/wiki/Waits#two-vdcs). This confirms that B can remain busy while A is free. If B is already idle, a zero wait in that direction is inconclusive. The same limitation applies to A in check 1. This test never samples A’s busy flag during that trial.
 
 | # | Observation on row 100 | Expected result |
 |---|---|---|
@@ -219,7 +223,7 @@ The ROM changes which chip can signal completion. A delay only with two copies s
 
 **Can two sprites from different chips trigger a collision?**
 
-The ROM writes `$33` to both priority bytes so both chips contribute to the picture. Each starts with solid sprite 0 at (100, 100). A collision requires an opaque pixel of sprite 0 and another sprite on the same controller.
+The ROM writes `$33` to both priority bytes so both chips contribute to the picture. Each starts with solid [sprite 0](https://github.com/drhelius/turbo-tests/wiki/Collision#pixels-that-collide) at (100, 100). A collision requires an opaque pixel of sprite 0 and another sprite on the same controller.
 
 The ROM adds sprite 1 at that position on B, then on A. After each change it lets the sprite tables load, clears old flags and samples bit 0 of each status after the sprites have been drawn.
 
@@ -238,7 +242,7 @@ Finally it moves B's sprite 0 and A's sprite 1 offscreen. The remaining pair ove
 
 The ROM clears both priority bytes, hiding both pictures. It measures B's next raster interrupt, B's mode 0 write waits and A's vertical blank. It then writes `$22` to both bytes to show B alone and repeats the first two measurements. The controllers' own display settings stay the same.
 
-Compare checks 1 and 4, then 2 and 5. Differences suggest that choosing the output also changes display or memory timing. All five checks depend on A's raster interrupts even with A hidden.
+Compare checks 1 and 4, then 2 and 5. Differences suggest that choosing the output also changes display or memory timing. Compare check 3 with test 8, check 3. Both time A’s vertical blank from row 220. In test 8 A is visible, while here it is hidden. All five checks depend on A's raster interrupts even with A hidden.
 
 | # | Measurement | Expected cycles |
 |---|---|---|

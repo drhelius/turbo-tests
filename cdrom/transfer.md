@@ -1,6 +1,6 @@
 # CD-ROM tests for transfers to ADPCM memory
 
-The CD unit can copy data from the drive straight into sound memory. The player decodes the data there using adaptive differential pulse-code modulation (ADPCM). When using direct memory access (DMA), the CPU only has to choose the destination and start the transfer.
+The CD unit can copy data from the drive straight into sound memory. The player decodes the data there using adaptive differential pulse-code modulation (ADPCM). When using [direct memory access](https://github.com/drhelius/turbo-tests/wiki/ADPCM-DMA#transfer-modes) (DMA), the CPU chooses the destination and starts the transfer. The hardware acknowledges each data byte. The CPU still finishes the command and, in continuous mode, clears DMA before acknowledging status.
 
 The difficult part is deciding who takes the next byte. A gap between sectors can look like the end of a read even though the drive still owes the program data.
 
@@ -20,7 +20,9 @@ Sector numbers count from zero on the disc. Bits 0 and 1 of `$180B` select the t
 
 The drive reads sectors 4102–4104. The CPU writes `$01` to `$180B` when the first byte is ready, waits for the transfer to turn itself off and writes `$5A` through the sound data port at `$180A`. It tries `$01` again in the gap. This time the transfer should turn off without taking a byte. A millisecond after the next request, sector 4103 should still be waiting for the CPU.
 
-The CPU reads that sector itself and starts the last transfer with a byte ready. Sound memory should now contain sector 4102, the marker and sector 4104. If check 3 passes but 4 or 5 fails, look for a transfer that took data after its mode bits cleared. The test stops if the mode stays active. An incomplete CPU read reports **BLOCKED** if no earlier comparison failed.
+The CPU reads that sector itself and starts the last transfer with a byte ready. Sound memory should now contain sector 4102, the marker and sector 4104.
+
+If the mode stays active, the test stops. A result of `$01` in check 3 means this happened in the gap. If check 3 passes but 4 or 5 fails, look for a transfer that took data after its mode bits cleared. An incomplete CPU read reports **BLOCKED** if no earlier comparison failed.
 
 | # | Observation | Expected |
 |---|---|---|
@@ -42,7 +44,7 @@ The CPU reads that sector itself and starts the last transfer with a byte ready.
 
 The program requests sectors 4110–4112 and writes `$02` once when data is ready. About 10 ms later the first sector should be complete. The test samples the bus and mode there, then again at the status request. A zero mode in check 2 suggests the transfer stopped at the first gap.
 
-The CPU disables DMA before accepting status. If the status request never appears, the test ends after check 4. Otherwise the CPU writes `$5A` and reads back the three sectors and the marker. A misplaced marker can reveal an extra or missing byte even if the mode stayed on throughout.
+The CPU disables DMA before accepting status. If the status request never appears, the test ends after check 4. Otherwise the CPU writes `$5A` and reads back the three sectors and the marker. A failed page check or a misplaced marker can reveal a missing, repeated or extra byte even if the mode stayed on throughout.
 
 | # | Observation | Expected |
 |---|---|---|
@@ -64,7 +66,9 @@ The timing unit is one hundredth of the measured time to play one four-bit sampl
 
 The program transfers sector 4118 twice with playback stopped. The first byte sets the half flag. The byte that finds the length at 32768 clears it. Starting 512 bytes below that level puts 512 byte intervals between those two events.
 
-At two slots per byte, 512 intervals take `512 × 2 / 288` periods, or about 356 hundredths. Tripling the distance should triple the time. If a single-sector transfer stays enabled for about 30 ms, the test stops waiting. A proportional timing error points to the transfer rate or the rate at which the drive supplies bytes. A similar fixed error in both readings suggests checking when the flag changes.
+At two slots per byte, 512 intervals take `512 × 2 / 288 ≈ 3.56` periods. Starting 1536 bytes below the threshold takes about 10.67 periods. The displayed values are in hundredths, about 356 and 1067.
+
+If a single-sector transfer stays enabled for about 30 ms, the test stops waiting. A proportional timing error points to the transfer rate or the rate at which the drive supplies bytes. A similar fixed error in both readings suggests checking when the flag changes.
 
 | # | Starting length | Time from half flag set to half flag clear |
 |---|---|---|
@@ -77,7 +81,9 @@ At two slots per byte, 512 intervals take `512 × 2 / 288` periods, or about 356
 
 The program loads `$7C18`, 1000 bytes below the threshold, and starts playback at rate 14. The first playback nibble sets the half flag and starts the measurement. The CPU then starts DMA for sector 4126. Each transferred byte adds two nibbles in two slots, while playback consumes one nibble every 36 slots.
 
-In 36 slots the counter gains 35 nibbles. Gaining 2000 nibbles therefore takes about 1029 transferred bytes, or 714 hundredths of a rate-0 period. A reading near 694 would fit a transfer with no playback subtraction. The program checks that playback is still active, then stops it and verifies the sector and marker. If DMA stays active, it skips the final three checks.
+In 36 slots the [counter gains 35 nibbles](https://github.com/drhelius/turbo-tests/wiki/ADPCM-DMA#transferring-during-playback). Gaining 2000 nibbles therefore takes about 1029 transferred bytes, or 714 hundredths of a rate-0 period. A reading near 694 would fit a transfer with no playback subtraction. A time above 723 suggests a slow transfer or playback consuming too many nibbles. Compare the times in TWO SLOTS with playback stopped.
+
+The program checks that playback is still active, then stops it and verifies the sector and marker. If DMA stays active, it skips the final three checks.
 
 | # | Observation | Expected |
 |---|---|---|

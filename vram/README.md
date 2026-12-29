@@ -36,7 +36,30 @@ Column 4 supplies an upper limit only. These are the ROM’s acceptance limits. 
 
 Use the whole interval between the indicated columns, including both ends. For example, a PC Engine with a WRITE total of 23 accepts any READ total from 31 through 36. A result of 37 shows `EXP 36`. A SuperGrafx with the same WRITE total requires exactly 33.
 
-Other first totals fail. The ROM then uses column 0 on PC Engine or column 1 on SuperGrafx. Check WRITE before diagnosing later failures. The columns allow for variation between accesses and include calculated limits. They do not identify a console revision.
+Other first totals fail. The ROM then uses column 0 on PC Engine or column 1 on SuperGrafx. Check WRITE before diagnosing later failures. The columns allow for variation between accesses and include calculated limits. They do not identify a console revision. Some figures in columns 2 and 3 are calculated, as is column 4. A PC Engine that first scores 20 and then gives slightly longer waits will fail the later checks because the ROM has no way to distinguish that variation from an emulation error.
+
+For reference timing, an emulator should show **CPU DELAY 0 on PC Engine and 1 on SuperGrafx**. Check this value even if all the tests pass.
+
+### Why the delay can vary
+
+These are examples from individual systems. The same CoreGrafx II gave different totals with different equipment attached.
+
+| System or setup | WRITE total | CPU DELAY |
+|---|---:|---:|
+| Two CoreGrafx units and a Duo | 20 | 0 |
+| A SuperGrafx, a white PC Engine and a Shuttle | 23 | 1 |
+| A CoreGrafx II with a different flash card | 25 | 2 |
+| The same CoreGrafx II and card with an expansion port adapter attached | 28 | 3 |
+
+The VDC holds the CPU’s RDY line low during a wait. On one CoreGrafx the voltage fell quickly and rose slowly through a resistor. Adding capacitance with oscilloscope probes slowed the rise. The CPU had to wait longer for the voltage to reach a high level. The busy flag counts in test 20 stayed the same.
+
+| Probes on RDY | Rise time constant | WRITE total | CPU DELAY |
+|---|---:|---:|---:|
+| None | Unmeasured | 20 | 0 |
+| One | 175 ns | 23 | 1 |
+| Two | 250 ns | 28 | 3 |
+
+Assuming a 4.7 kΩ resistor, the 75 ns increase corresponds to about 16 pF per probe. With one probe, READ gave 33 and then 34, and the first check of MODES 1 AND 2 gave 219 and then 226. The cause of the delay on the other systems is unknown.
 
 ## Submitting a word and waiting for it
 
@@ -59,7 +82,7 @@ With no request pending, each trial selects VWR and writes only the high byte. T
 
 **Does the next low byte have to wait for the previous word?**
 
-The CPU writes VWR high, then immediately writes VWR low to begin another word. That second access must wait for the first word to finish. Mode 0 offers the same two-dot spacing during background fetches and vertical blank, so both sweeps use the same limits.
+The CPU writes VWR high, then immediately writes VWR low to begin another word. That second access must wait for the first word to finish. Mode 0 offers the same two-dot spacing during [background fetches](https://github.com/drhelius/turbo-tests/wiki/Slots#background-interval) and vertical blank, so both sweeps use the same limits.
 
 Check 1 selects the delay as described above. Check 2 tests it independently during blanking. A difference within the allowed interval is acceptable.
 
@@ -124,7 +147,7 @@ Back at 256 pixels, the CPU changes the VRAM access mode in MWR. Each write tria
 
 **Do modes 1 and 2 leave the same gaps for the CPU?**
 
-On row 100 background fetches leave one CPU slot every eight dots in either mode. A sweep now takes 32 starts. Reads release the CPU two dots later than writes. With delay 0, a write total near 80 would be four repetitions of the mode 0 total, a sign that the slots still come every two dots.
+On row 100 background fetches leave one CPU slot every eight dots in either mode. A sweep now takes 32 starts. Reads [release the CPU](https://github.com/drhelius/turbo-tests/wiki/Waits#cpu-release) two dots later than writes. With delay 0, a write total near 80 would be four repetitions of the mode 0 total, a sign that the slots still come every two dots.
 
 | # | 32 starts during background fetches | 0 | 1 | 2 | 3 | 4 |
 |---|---|---|---|---|---|---|
@@ -161,7 +184,7 @@ On row 232, mode 3 offers a slot every four dots and takes longer to release the
 
 **Can a display row offer the same access as vertical blank?**
 
-The CPU disables both layers for more than a frame so the VDC enters burst mode, leaving display time available for VRAM access. It repeats the mode 3 write on row 100. A total well above MODE 3 BLANK suggests the VDC still reserves time for the background.
+The CPU disables both layers for more than a frame so the VDC enters [burst mode](https://github.com/drhelius/turbo-tests/wiki/Slots#burst-mode), leaving display time available for VRAM access. It repeats the mode 3 write on row 100. A total well above MODE 3 BLANK suggests the VDC still reserves time for the background.
 
 | # | 16 starts on row 100 | 0 | 1 | 2 | 3 | 4 |
 |---|---|---|---|---|---|---|
@@ -223,7 +246,7 @@ Mode 3 makes the first free slot after background and sprite fetches easy to loc
 
 **How much does adding four sprites delay the CPU?**
 
-The ROM stacks 16 × 16 sprites at screen x = 32 across the test row. It times a write with eight entries and repeats with twelve. Each additional 16-pixel cell reserves four dots after the background. Eight cells take 128 clocks.
+The ROM stacks 16 × 16 sprites at screen x = 32 (sprite table X = 64) across the test row. It times a write with eight entries and repeats with twelve. Each additional 16-pixel cell reserves four dots after the background. Eight cells take 128 clocks.
 
 The write now crosses sync, adding a 21-clock pause. That moves the release by 149 clocks, about 50 CPU cycles. Going from eight to twelve adds just 64 clocks, about 21 CPU cycles. A wrong difference points to the time charged per cell.
 
@@ -261,7 +284,7 @@ Reading status lets the CPU inspect a pending request without waiting for it. Th
 
 **Does changing MWR affect the current picture?**
 
-The CPU changes mode 0 to mode 3 on row 98. On row 100 it submits a VWR word and delays 100 cycles before reading status. It repeats the probe in the next picture. The first request should finish quickly. A busy result there would mean the mode changed during the picture.
+The CPU changes mode 0 to mode 3 on row 98. On row 100 it submits a VWR word and delays 100 cycles before reading status. It repeats the probe in the next picture. The first request should finish quickly. A busy result there would mean the mode changed during the picture. The second probe should still be busy. The two samples show which frame uses the change, leaving the exact deadline open.
 
 | # | Row 100 probe | Busy bit |
 |---|---|---|
@@ -272,7 +295,7 @@ The CPU changes mode 0 to mode 3 on row 98. On row 100 it submits a VWR word and
 
 **When does the next picture take its access mode?**
 
-The CPU changes MWR in either direction near the start of vertical blank. The low-byte write ends 95 or 103 cycles from the raster reference for row 224. These times bracket the deadline. They do not establish its exact cycle.
+The CPU changes MWR in either direction near the start of vertical blank. The low-byte write ends 95 or 103 cycles from the raster reference for row 224. The model puts the deadline at the vertical blank interrupt, clock 164 from sync. Depending on alignment, the last write in time ends at cycle 98 or 99. The two trials bracket the deadline without establishing its exact cycle.
 
 The probe writes a word on row 100 of the next picture and delays 40 cycles. Only mode 3 should still be busy. The earlier change should take effect in both directions and the later one should leave the old mode in use.
 
@@ -286,6 +309,8 @@ The probe writes a word on row 100 of the next picture and delays 40 cycles. Onl
 **When does the VDC decide to reserve time for the display?**
 
 Row 236 is in vertical blank, 26 lines before row 0 of the next 262-line frame. In mode 3 the CPU changes the layer enables at cycle 84 or 92 from the raster reference for row 236. It always restores the background 2,000 cycles later. If the VDC waited until the picture began to decide, every trial would now behave alike.
+
+The model puts the deadline at clock 132 from sync. Cycle 88 ends at clock 130–132, and cycle 89 is late. If writes arrive one clock later than the interrupt alignment predicts, the last usable cycle can be 87.
 
 After a write on row 100 and a 40-cycle delay, a clear bit shows that the VDC chose burst mode. The early changes should determine that choice. Enabling just sprites in time should reserve display time too.
 

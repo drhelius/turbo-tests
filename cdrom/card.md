@@ -1,10 +1,12 @@
 # CD-ROM tests for Arcade Card memory and arithmetic
 
-The optional Arcade Card adds 2 MB of RAM. The CPU reaches that memory through four ports. Each port has its own address registers, but all four see the same RAM. The program can therefore write a byte at a known address through one port and ask a second port to find it by calculation.
+The optional Arcade Card adds 2 MB of RAM. The CPU reaches that memory through four ports. Each port has its own [address registers](https://github.com/drhelius/turbo-tests/wiki/Arcade-Card#address-calculation), but all four see the same RAM. The program can therefore write a byte at a known address through one port and ask a second port to find it by calculation.
 
 Three values are easy to confuse. A port stores a 24-bit base and a 16-bit offset. The memory uses only the low 21 bits of the calculated address. For example, a port with base `$1FFFFE` and offset 3 can reach byte `$000001`. Reading the base back should still give `$1FFFFE` unless a separate operation changed it.
 
-Group 9 occupies RAM records 56–62. The program expects `$00 $00 $10 $51` at `$1AFC–$1AFF` in ascending address order. If identification fails, all seven tests show **NONE** and do not count toward the totals. Otherwise `#` identifies the first failed comparison in the named test. Multi-byte results below are written as whole numbers. The program checks one byte at a time, low byte first.
+Group 9 occupies RAM records 56–62. The program expects `$00 $00 $10 $51` at `$1AFC–$1AFF` in ascending address order. The program reads them from `$1AFF` down and stops at the first mismatch. If identification fails, all seven tests show **NONE** and do not count toward the totals. If a card is present but the group shows **NONE**, check the identification reads first.
+
+For a card that passes identification, `#` identifies the first failed comparison in the named test. Multi-byte results below are written as whole numbers. The program checks one byte at a time, low byte first.
 
 ## Registers and the 32-bit shifter
 
@@ -31,7 +33,7 @@ The program also reads registers 11–15, checks that the control drops bit 7 an
 
 **Does a count write operate on the current four bytes, and where do the outgoing bits go?**
 
-The CPU loads `$81C2A5F3` at `$1AE0–$1AE3` before each operation. Writing a count to `$1AE4` shifts the value and fills the vacated bits with zeros. Writing it to `$1AE5` rotates the outgoing bits back into the opposite end. The top bit starts set, so a left shift by one ends in `$E6` and a left rotation ends in `$E7`.
+The CPU loads `$81C2A5F3` at `$1AE0–$1AE3` before each operation. Writing a count to `$1AE4` shifts the value and fills the vacated bits with zeros. Writing it to `$1AE5` [rotates the outgoing bits](https://github.com/drhelius/turbo-tests/wiki/Arcade-Card#shifter) back into the opposite end. The top bit starts set, so a left shift by one ends in `$E6` and a left rotation ends in `$E7`.
 
 Only the low four count bits take effect and read back. Zero leaves the number unchanged, 1 through 7 shift left by that many bits and 8 through 15 shift right by 16 minus the count. Each group of five checks compares the count first and then the four result bytes. For example, checks 1–5 expect `$01 $E6 $4B $85 $03`.
 
@@ -62,7 +64,9 @@ The next three tests separate the address used for a single access from changes 
 
 Port 3 writes nine different bytes directly to the expected addresses. Port 0 reads them with the listed settings. Then port 0 writes the bitwise complement of each byte and port 3 reads it at the reference address. The two check numbers in a row cover these opposite directions.
 
-Control bit 1 includes the offset in the address. Bit 3 treats it as a signed 16-bit value. Thus `$8000` adds 32768 in check 2 and subtracts 32768 in check 3. A failure only for negative offsets suggests checking sign extension. Failures close to the top of RAM point to the 21-bit wrap.
+Control bit 1 includes the offset in the address. Bit 3 treats it as a signed 16-bit value. Thus `$8000` adds 32768 in check 2 and subtracts 32768 in check 3.
+
+Failures confined to the negative offsets in checks 3 and 8 and their return checks 12 and 17 suggest a sign extension error. Failures close to the top of RAM point to the 21-bit wrap. If both directions fail in one row, compare the calculated address on port 0 with the reference address on port 3.
 
 | # | Control | Base | Offset | RAM address | Port 0 reads | Port 3 reads |
 |---|---|---|---|---|---|---|
@@ -110,7 +114,7 @@ The final three checks establish the order of the operations. With an increment 
 
 The program loads the base and offset with control clear, selects the control and makes one write. Bits 5–6 select the trigger. With `$20` it is register 5 (offset low byte), with `$40` register 6 (high byte) and with `$60` register 10. With both bits clear no write triggers the addition. Each row checks the three base bytes and then the two offset bytes.
 
-In the first row the new low byte makes the offset `$1256`. Adding that to `$001000` gives `$002256`. Using the old offset would give `$002234`. Checks 51–60 write the same byte back to show that the write itself triggers the add. The last rows test signed offsets with bit 3 and wrapping of the 24-bit sum.
+In the first row the new low byte makes the offset `$1256`. Adding that to `$001000` gives `$002256`. Using the old offset would give `$002234`. Checks 51–60 write the same byte back to show that the write itself triggers the add. If only these checks fail, look for an implementation that waits for the value to change. The last rows test signed offsets with bit 3 and wrapping of the 24-bit sum.
 
 | # | Control | Base | Offset | Write to a register | Base after | Offset after |
 |---|---|---|---|---|---|---|
@@ -141,7 +145,7 @@ The card also maps each data port across an entire CPU memory bank. A block tran
 
 The CPU maps banks `$40–$43` in turn at `$6000–$7FFF`. It first uses the block transfer instruction `TII` to copy 16 bytes to `$6100` in bank `$40`. Although `TII` increments both CPU addresses, every destination byte should go through port 0. Its base starts at `$012340` and advances by 16.
 
-Next the program sets the four bases to `$012340–$012343` and reads at `$7234` in each bank. Each read should advance just its own port once. That leaves port 1 at `$012342` for an eight-byte `TII` from `$6000` in bank `$41`. If the bases advance correctly but the data is wrong, check whether the address within the bank leaked into the RAM calculation.
+Next the program sets the four bases to `$012340–$012343` and reads at `$7234` in each bank. Each read should advance just its own port once. That leaves port 1 at `$012342` for an eight-byte `TII` from `$6000` in bank `$41`. If checks 2–5 give wrong data but checks 6–9 show the right advances, check whether the address within the bank leaked into the RAM calculation.
 
 | # | Observation | Expected |
 |---|---|---|
@@ -157,7 +161,7 @@ Next the program sets the four bases to `$012340–$012343` and reads at `$7234`
 
 Before each instruction the program restores `$10 $20 $30` at `$012340` and sets port 0 there with an increment of 1 in the base. A read returns `$10` and advances to `$012341`. If an `INC` write succeeds, it stores `$11` at that second address and advances again. Reading back the low base byte and all three data bytes distinguishes these effects.
 
-At high CPU speed the closely spaced data accesses in `INC`, `TSB` and a one-byte `TII` leave only the effects of the read. With the slower CPU or two separate instructions, both accesses complete.
+At high CPU speed the closely spaced data accesses in `INC`, `TSB` and a one-byte `TII` leave only the effects of the read. If the base ends in `$42` in check 1, 5 or 9, the port counted a second access. Check the next three bytes to see whether it also stored the write. With the slower CPU or two separate instructions, both accesses complete.
 
 The test only inspects the three bytes shown and the port position. It cannot exclude a write elsewhere. The last `TII` targets register 7 instead. That register takes the write, and the base advances using the old increment.
 

@@ -2,7 +2,7 @@
 
 A still picture can hide a lot of activity. The long white bar, for example, has 189 red pixels in the middle of every row. The CPU writes to the palette just as the video color encoder (VCE) reaches the bar.
 
-While the port is busy the encoder repeats white over all 189 pixels. An emulator that ignores CPU palette accesses during display can show a red bar even with every tile in the right place.
+While the port is busy the encoder [repeats white](https://github.com/drhelius/turbo-tests/wiki/Palette-timing#which-pixels-are-lost) over all 189 pixels. An emulator that ignores CPU palette accesses during display can show a red bar even with every tile in the right place.
 
 ![Ten checks with cyan numbers, white shapes and three colored squares](reference.png)
 
@@ -14,6 +14,8 @@ Wait for the picture to settle. On both PC Engine and SuperGrafx, leave the hard
 - A cyan number identifies the shape to inspect. It does not certify the pixels. Checks 7 and 8 share a timing reference. Check 5 runs without one.
 - In checks 3 and 10 the ROM also reads the video display controller (VDC) status and uses the result to color part of the picture. The contacts that set the flags are hidden elsewhere on screen.
 
+The labels 2 and 6 are themselves sprites. The ROM draws a digit with color number 4 plus its test number, so these two use 6 and 10. Each needs data from both pairs of sprite planes. The program changes sprite palette entries `$106` and `$10A` to report synchronization for them.
+
 ## Assembling the top row
 
 The circle joins a sprite to the background. The rectangle comes from alternating parts of the background map. The hollow square combines two sprites with the same background. If all three break across the same rows, examine the scroll change in check 2 first.
@@ -22,7 +24,7 @@ The circle joins a sprite to the background. The rectangle comes from alternatin
 
 **Can a source change at cycle 551 from row 223 still affect the automatic copy?**
 
-The VDC automatically copies a table of sprite positions and attributes from video memory during vertical blank, the interval between pictures. During display the source register (DVSSR) points to word `$7E00`. Just after the last visible row the CPU changes it to `$7F00`. The automatic copy should still use that new address.
+The VDC automatically copies a table of sprite positions and attributes from video memory during vertical blank, the interval between pictures. During display the source register (DVSSR) points to word `$7E00`. Just after the last visible row the CPU changes it to `$7F00`. The [automatic copy](https://github.com/drhelius/turbo-tests/wiki/SATB#start-of-the-transfer) should still use that new address. If the circle fails, check AUTOMATIC in `satb.pce` first. It checks refresh with the address held fixed. ADDRESS LIMIT then checks the timing of the change to the source.
 
 The circle spans x = 32–71 and y = 12–51. Only the second table supplies the horizontally flipped 32 × 64 sprite at (52, 12). It covers the red right half of the circle with white.
 
@@ -52,6 +54,8 @@ A red center suggests that the renderer gave the second sprite another chance af
 | 87 | A read two cycles later clears the first contact and loses the second at the end of the read. | 1 | 0 |
 | 88 | There is no contact at x = 224. The same late read finds nothing to clear, so the second contact survives. | 0 | 1 |
 
+For a numerical check of the same clear and reassertion behavior, use [TWO CONTACTS in `sprites.pce`](../sprites/README.md#19-two-contacts). The contacts are at different coordinates, but their separation is also 31 pixels.
+
 ## What fits in one row
 
 The next two checks use different limits. A busy palette port can make one pixel last for most of a row. A busy video memory interface can leave the VDC time to fetch only half of a sprite.
@@ -80,7 +84,7 @@ The triangle changes the map line the VDC reads. The two panels beneath it chang
 
 **Can a second write of the same scroll value make the next row repeat a map line?**
 
-Writing the vertical scroll register (BYR) requests a reload of the background line counter, even if the value stays the same. The VDC displays the written value plus one. For each pair of rows the CPU writes the same low byte twice before the first row. The first pair starts at map line 318, the next at 314, and so on down to 258.
+Writing the [vertical scroll register](https://github.com/drhelius/turbo-tests/wiki/Scroll#vertical-scroll) (BYR) requests a reload of the background line counter, even if the value stays the same. The VDC displays the written value plus one. For each pair of rows the CPU writes the same low byte twice before the first row. The first pair starts at map line 318, the next at 314, and so on down to 258.
 
 The triangle spans x = 96–159. The CPU moves the second write two cycles earlier halfway down it. It also switches to the other half of the map for the second row in every pair. That half contains the next slice of the triangle only on the expected line.
 
@@ -95,7 +99,7 @@ The point should face up. Red stripes in the upper half suggest a lost reload. S
 
 **Can the VDC read one word as a map entry and then read its replacement as pixel data?**
 
-On rows 168–183, the map entry at x = 64 selects a tile whose first word occupies that very same address. On row 168 the background starts at map pixel (64, 352). Screen x = 64 reaches tile column 16 of row 44. With 64 entries per row, the address is `44 × 64 + 16 = $0B10`.
+On rows 168–183, the [map entry at x = 64](https://github.com/drhelius/turbo-tests/wiki/Live-VRAM#changing-a-word-after-the-map-fetch) selects a tile whose first word occupies that very same address. On row 168 the background starts at map pixel (64, 352). Screen x = 64 reaches tile column 16 of row 44. With 64 entries per row, the address is `44 × 64 + 16 = $0B10`.
 
 This word holds `$F0B1`. This selects palette `$F` and tile `$0B1`. Each tile takes 16 words, so tile `$0B1` starts at `$0B10`. The CPU replaces the word with `$214E` between the two reads. The VDC must keep the original tile selection and fetch the new pixels.
 

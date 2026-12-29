@@ -1,16 +1,16 @@
 # vpc.sgx — How the CPU reaches the two video controllers
 
-The SuperGrafx has two video display controllers (VDCs), A and B. Each has its own video memory (VRAM). The HuC6202 video priority controller (VPC) combines their pictures. It also decides which chip receives the CPU's dedicated video instructions. Applying that choice to every video access can send a block of graphics to the wrong chip.
+The SuperGrafx has two video display controllers (VDCs), A and B. Each has its own video memory (VRAM). The HuC6202 video priority controller (VPC) combines their pictures. It also decides which chip receives the CPU's [dedicated video instructions](https://github.com/drhelius/turbo-tests/wiki/SuperGrafx#routing-st0-st1-and-st2). Applying that choice to every video access can send a block of graphics to the wrong chip.
 
-For example, write 1 to `$000E` to select B. A subsequent `ST1` writes B's low data byte, but `STA $0002` still writes A's. The ROM makes the difference visible by putting a different word at the same address in each VRAM and checking **both** after a write. The register checks observe what the CPU can read back. They do not establish which picture appears on screen.
+For example, write 1 to `$000E` to select B. A subsequent `ST1` writes B's low data byte, but `STA $0002` still writes A's. The ROM makes the difference visible by putting a different word at the same address in each VRAM and checking **both** after a write. The register checks observe what the CPU can read back. Use `visual-sgx.sgx` to check which picture actually reaches the screen.
 
 Run in SuperGrafx mode. Startup displays `THIS ROM NEEDS A SUPERGRAFX` if writing RAM bank `$F9` also changes the test byte in `$F8`. Each result line shows `PASS` or the first failed check number, the value read and the expected value.
 
-Use the number in the first column of that test's table. Values starting with `$` are hexadecimal. For later values after a failure, trace the checks in a debugger. Extra reads of VDC status can clear the flags.
+Match the failed check to the first column in the table for that test. Only test 10, ACCESS CYCLES, uses the CPU timer. Values starting with `$` are hexadecimal. For later values after a failure, trace the checks in a debugger. Extra reads of VDC status can clear the flags.
 
 ## Reading the priority and window registers
 
-The VPC divides a line into regions using two window edges. The two priority bytes PR1 and PR2 hold the rules for choosing a picture in each region. Each window width takes two bytes. These tests read the registers immediately after writes, even though the picture can keep the earlier settings for the rest of the line.
+The VPC divides a line into regions using two [window edges](https://github.com/drhelius/turbo-tests/wiki/Windows#finding-the-edge). The two priority bytes PR1 and PR2 hold the rules for choosing a picture in each region. Each window width takes two bytes. These tests read the registers immediately after writes, even though the picture can keep the earlier settings for the rest of the line.
 
 ### 1. REGISTERS
 

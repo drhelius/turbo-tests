@@ -1,6 +1,6 @@
 # CD-ROM sound samples and subcode
 
-The drive gives the CPU two ways to follow an audio track. It can capture a sample from the sound being played, and it can read subcode, the stream of track and timing information that accompanies the audio. The tests use known changes of level on the disc to check whether the sound agrees with the position the drive reports.
+The drive gives the CPU two ways to follow an audio track. It can capture a sample from the sound being played, and it can read [subcode](https://github.com/drhelius/turbo-tests/wiki/Subcode#building-a-q-frame), the stream of track and timing information that accompanies the audio. The tests use known changes of level on the disc to check whether the sound agrees with the position the drive reports.
 
 For example, the left channel jumps from −256 to +2048 at sector 55147. End playback one sector earlier and the CPU should miss the louder level entirely. Include sector 55147 and the CPU should see it for about 13.33 ms. This measures the end of playback even if the drive returned command status long before then.
 
@@ -8,7 +8,7 @@ Group 8 uses RAM records 48–55. The `#` column gives the first failed comparis
 
 ## Capturing the left and right channels
 
-Writing `$1805` requests a sample. After a short delay the CPU reads a signed 16-bit value at `$1805–$1806` and bit 1 of `$1803` tells it which channel it caught. The bit is set for left. The program varies the time between requests to catch both channels. When a pair is required, failure to obtain both within 64 attempts can give TIME.
+Writing `$1805` [requests a sample](https://github.com/drhelius/turbo-tests/wiki/Subcode#taking-an-audio-sample). After a short delay the CPU reads a signed 16-bit value at `$1805–$1806` and bit 1 of `$1803` tells it which channel it caught. The bit is set for left. The program varies the time between requests to catch both channels. When a pair is required, failure to obtain both within 64 attempts can give TIME.
 
 Track 6 contains ten steady levels, each 22.5 sectors long, starting at LBA 54967. The first two place +2048 and −2048 on the right. The last two place them on the left starting at 55147. The screen shows negative values as unsigned words, so −2100 through −1600 appear as 63436–63936.
 
@@ -82,12 +82,14 @@ At 75 sectors per second the expected rate is 7350 bytes per second, one every 1
 
 During playback on track 5 the program reads 7425 successive bytes from `$1807`. After the second synchronization byte (`$FD`), it collects 96 Q bits in order. A valid frame leaves the 16-bit error check (CRC) at `$1D0F` because the disc stores the check bits inverted. The first byte combines control flags in the high four bits with a frame type in the low four. Type 1 carries a position.
 
-The program compares both time fields with the previous good position, allowing for the change of second every 75 frames. A low count in check 1 suggests lost synchronization, incorrect bit order or a bad CRC. If only check 2 is low, valid frames are skipping or repeating positions. To get the final LBA, the program converts absolute time to sectors and removes the 150-sector offset.
+The program compares both time fields with the previous good position, allowing for the change of second every 75 frames. A low count in check 1 suggests lost synchronization, incorrect bit order or a bad CRC. If only check 2 is low, valid frames are skipping or repeating positions, or parts of the byte stream are missing. To get the final LBA, the program converts absolute time to sectors and removes the 150-sector offset.
+
+A drive can fail to read some frames. One bad frame can break two steps, the one that reaches it and the one after it. At most 75 complete frames fit in the bytes read, so isolated bad frames leave at least twice the count of check 1 less 76. The minimum for check 2 is twice that count less 80, which allows four more broken steps. With 75 good frames it is 70, and with 65 it is 50.
 
 | # | Count or calculation | Expected |
 |---|---|---|
 | 1 | Position frames with a valid CRC | 60–76 |
-| 2 | Frames with both track and disc times advancing one sector | 55–76 |
+| 2 | Frames with both track and disc times advancing one sector | 2 × check 1 − 80, up to 76 |
 | 3 | Frames where the first byte, track, index or byte 6 differ from `$01 $05 $01 $00` | `$00` |
 | 4 | Final good LBA minus elapsed track sectors | 24817 |
 

@@ -1,6 +1,6 @@
 # CD-ROM audio playback and command timing
 
-The CD drive can play an audio track while the CPU does other work. The CPU selects a start with `$D8` and supplies the last sector and playback mode with `$D9`. The mode determines when the drive answers. For a two-second passage, mode 2 keeps the CPU waiting for status until the end. Mode 3 returns status almost immediately, with playback still to come.
+The CD drive can play an audio track while the CPU does other work. The CPU selects a start with `$D8` and supplies the last sector and [playback mode](https://github.com/drhelius/turbo-tests/wiki/CD-audio#end-modes) with `$D9`. The mode determines when the drive answers. For a two-second passage, mode 2 keeps the CPU waiting for status until the end. Mode 3 returns status almost immediately, with playback still to come.
 
 The program uses a silent passage of track 5. It follows the pickup through position replies (`$DD`) and watches the bus to see when the drive needs the CPU. **POSITION** checks that the reported location advances at the right speed before later tests use it to predict when the passage will end.
 
@@ -34,6 +34,8 @@ The program plays 75 and 150 sectors in mode 2, then 150 in mode 3, each from LB
 
 The first request should be status. The program checks the byte before acknowledging it. If the phase is wrong or the bus is already free, check 2, 5 or 8 compares the masked bus signals with `$D8` (busy, request and status) and stops the test. A timeout in the remaining exchange gives TIME at check 3, 6 or 9 in RAM. The first failure takes precedence.
 
+The remaining exchange must contain just that status and one message, both `$00`. Checks 15–23 count the phases and compare the last status and message, so a second status with an error cannot pass.
+
 In mode 3 the program polls until playback ends. Check 10 includes the final wait of about 18 ms after the first reply reporting that playback has stopped. All times in the table are timer units.
 
 | # | Run and observation | Expected |
@@ -44,6 +46,9 @@ In mode 3 the program polls until playback ends. Check 10 includes the final wai
 | 9 | State about 0.4 seconds later | `$00` playing |
 | 10–11 | Time until polling detects the end and final state | 13940–18000, `$03` stopped |
 | 12–14 | Bus release times for the three runs in order | 6950–10500, 13940–17500, 1–700 |
+| 15–17 | First run, number of phases, last status and message | 2, `$00`, `$00` |
+| 18–20 | Second run, the same | 2, `$00`, `$00` |
+| 21–23 | Third run, the same | 2, `$00`, `$00` |
 
 ### 3. PAUSE
 
@@ -89,7 +94,7 @@ No request within about 2.9 seconds gives TIME. If the first phase is not status
 
 The program plays 150 sectors starting 50 sectors into track 5. About eight sectors before the end it asks for position, acknowledges five bytes and leaves the sixth on the bus. That byte is the seconds field of the track time, `$02`. The program watches for a phase change for about 0.3 seconds.
 
-In mode 2 the phase changes to status with the old byte still at `$1801`. Only after the CPU acknowledges that byte does the real status appear. Leaving the bus in the data phase fails check 3. Replacing the byte immediately fails check 4. Mode 3 has already delivered its status, so the position reply can finish undisturbed.
+In mode 2 the [phase changes to status](https://github.com/drhelius/turbo-tests/wiki/CD-interruptions#with-a-data-byte-waiting) with the old byte still at `$1801`. Only after the CPU acknowledges that byte does the real status appear. Leaving the bus in the data phase fails check 3. Replacing the byte immediately fails check 4. Mode 3 has already delivered its status, so the position reply can finish undisturbed.
 
 | # | Observation | Expected signals and byte, unless noted |
 |---|---|---|

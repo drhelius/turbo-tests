@@ -1,8 +1,8 @@
 # bus.pce — What the HuC6280 reads and writes
 
-A program can read the same register twice with no change in the device and get two different bytes. Several devices supply only some bits. The HuC6280 fills the rest from a byte it remembers, the input/output (I/O) buffer. An emulator that keeps just the device registers loses that history.
+A program can read the same register twice with no change in the device and get two different bytes. Several devices supply only some bits. The HuC6280 fills the rest from a byte it remembers, the [input/output (I/O) buffer](https://github.com/drhelius/turbo-tests/wiki/Bus#the-io-buffer). An emulator that keeps just the device registers loses that history.
 
-The ROM maps hardware bank `$FF` into the first 8 KB of CPU addresses. Inside it, accesses to `$0800–$17FF` can change the buffer. Reading `$1400` reveals the whole byte. For example, put `$A0` there and read an interrupt mask of 6. The controller supplies the low three bits, giving `$A6`. Reading `$1400` again tells us whether that combined byte became the new buffer.
+The tests need no precise raster timing. The ROM maps hardware bank `$FF` into the first 8 KB of CPU addresses unless a test changes that mapping. Inside it, accesses to `$0800–$17FF` can change the buffer. Reading `$1400` reveals the whole byte. For example, put `$A0` there and read an interrupt mask of 6. The controller supplies the low three bits, giving `$A6`. Reading `$1400` again tells us whether that combined byte became the new buffer.
 
 Each row on screen shows `PASS` or the first failed comparison. Find its `#` in the table for that test. `GOT` is the observed byte and `EXP` is the expected byte, both in hexadecimal. Check the console name too. The two models differ in palette reads and memory layout.
 
@@ -30,7 +30,9 @@ The interrupt mask stores only three bits. If check 3 returns `$07`, the impleme
 
 The ROM starts and immediately stops the timer at 6 and sets the interrupt mask to 6. Before each read it writes a different pattern to `$1400`. The mask replaces three bits and the timer replaces seven. For example, the timer must overwrite every set bit in `$70`.
 
-The controller port can change with the buttons. The ROM compares the actual sample with the buffer using exclusive OR (XOR), which gives zero for identical bytes. It also checks two bits that stay high.
+If checks 1 and 2 give the starting patterns, the reads may have left the buffer untouched. If both give `$06`, the unconnected bits may have been filled with zeros.
+
+The controller port can change with the buttons. The ROM compares the actual sample with the buffer using exclusive OR (XOR), which gives zero for identical bytes. It also checks bits 4 and 5, which stay high regardless of the buttons, region or CD hardware.
 
 | # | Operation | Expected byte |
 |---|---|---|
@@ -58,7 +60,7 @@ The writes follow without refreshing the pattern. A failure there can carry into
 
 The ROM writes a fresh pattern to `$1400` and then reads the selected address directly. The sound generator supplies no readable bits. The CPU sees the entire pattern, even at the last address in the sound range.
 
-Two unused interrupt ports behave the same way. A constant `$FF` or `$00` across the patterns suggests a fixed default for unreadable addresses.
+Two unused interrupt ports behave the same way. A constant `$FF` or `$00` across the patterns suggests a fixed default for unreadable addresses. Getting a sound register’s contents suggests a write-only port has been made readable.
 
 | # | Address read | CPU receives |
 |---|---|---|
@@ -71,7 +73,7 @@ Two unused interrupt ports behave the same way. A constant `$FF` or `$00` across
 
 The interrupt controller has three sources. The ROM holds its mask at 2 and changes the buffered byte before each read of `$1402`. Only bits 3–7 should follow the buffer.
 
-Requests can change while the program runs. For `$1403` the ROM removes bits 0–2 before comparison, so a mismatch concerns only the retained bits.
+Requests can change while the program runs. For `$1403` the ROM removes bits 0–2 before comparison, so a mismatch concerns only the retained bits. Game code should do the reverse and mask with `$07` to keep only the requests.
 
 | # | Register and initial buffer | Compared byte |
 |---|---|---|
@@ -103,7 +105,7 @@ The HuC6280 can copy several bytes with one instruction. Looking at both the cop
 
 The ROM fills the destination with `$FF`, sets the buffer, and copies one byte to RAM with `TII`. In the buffered I/O range the destination gets zero. The buffer still reflects what an ordinary load would have seen.
 
-For example, the timer at 6 changes `$80` into `$86`. Leaving `$80` there suggests the transfer skipped the device read. Copying `$86` to RAM suggests it used the ordinary load result for both purposes.
+For example, the timer at 6 changes `$80` into `$86`. Leaving `$80` there suggests the transfer skipped the device read. Copying `$86` to RAM suggests it used the ordinary load result for both purposes. A zero in the buffer suggests it saved the copied byte instead of the device result.
 
 | # | Source and initial buffer | RAM, then buffer |
 |---|---|---|
@@ -134,9 +136,9 @@ An address can return the right byte yet leave the next access pointing at the w
 
 **What does the palette chip return on unused bits?**
 
-The ROM reads six addresses that supply no readable register data. It then writes black to entry `$1F0`, selects it again and reads its high byte. The ninth color bit is zero, so the remaining seven bits stand out.
+The ROM uses separate loads to read six addresses that supply no readable register data. On SuperGrafx a [block read of the same ports](https://github.com/drhelius/turbo-tests/wiki/Palette#ports) can give a different value at `$0406`. The ROM then writes black to entry `$1F0`, selects it again and reads its high byte. The ninth color bit is zero, so the remaining seven bits stand out.
 
-On PC Engine those seven bits read high. On SuperGrafx they can vary, so the ROM forces them high before comparing. Only bit 0 can fail that check on SuperGrafx.
+On PC Engine those seven bits read high. A result of `$00` in check 7 would show that all seven read low. On SuperGrafx they can vary, so the ROM forces them high before comparing. Only bit 0 can fail that check on SuperGrafx.
 
 | # | VCE read | Compared byte |
 |---|---|---|
@@ -147,7 +149,7 @@ On PC Engine those seven bits read high. On SuperGrafx they can vary, so the ROM
 
 **Does a mirrored palette port advance the same address?**
 
-The VCE ports repeat every eight bytes. The ROM replaces color `$100` at entry `$1F0` with `$0A5` through `$040A–$040D`. Reads through the original ports and the last group of mirrors must see the change. The SuperGrafx high byte uses the same adjustment as test 9.
+The VCE ports repeat every eight bytes through `$07FF`. The ROM replaces color `$100` at entry `$1F0` with `$0A5` through `$040A–$040D`. Reads through the original ports and the last group of mirrors must see the change. The SuperGrafx high byte uses the same adjustment as test 9.
 
 Next the ROM puts `$5A` and `$33` in adjacent entries and returns to the first. Reading the high byte at `$07FD` should advance to the second color. Seeing `$5A` again means the address failed to advance.
 
@@ -163,7 +165,7 @@ Next the ROM puts `$5A` and `$33` in adjacent entries and returns to the first. 
 
 For each base address, the ROM selects VDC registers and writes a new word at VRAM address `$2000` through offsets 2 and 3. It sets the read address independently with the dedicated `ST0`, `ST1` and `ST2` instructions, then reads through the same mirrored ports.
 
-The four bases sample the layout shared by both consoles. Getting the previous word back suggests the write through the new base never reached that location.
+On both consoles the four ports appear twice in `$0000–$0007` and that group repeats every 32 bytes through `$03FF`. The PC Engine also repeats the ports every four bytes throughout the area. The four bases sample the layout shared by both consoles. Getting the previous word back suggests the write through the new base never reached that location.
 
 | # | Base of register group | Low byte, then high byte |
 |---|---|---|
@@ -182,7 +184,7 @@ The last tests use side effects to detect an unexpected read or write, then chan
 
 At `$0000` a write selects a VDC register and a read clears pending status flags. The ROM enables the vertical blank interrupt, clears status and waits more than a frame for the display to enter vertical blank. The first check establishes that bit 5 is set.
 
-The ROM repeats the wait before each indexed store with a zero index. A preliminary read during either store could clear bit 5. The final deliberate read confirms that this flag really does clear on a read.
+The ROM repeats the wait before each [indexed store](https://github.com/drhelius/turbo-tests/wiki/Bus#indexed-accesses) with a zero index. A preliminary read during either store could clear bit 5. The final deliberate read confirms that this flag really does clear on a read.
 
 | # | Vertical blank bit | Expected |
 |---|---|---|
@@ -210,7 +212,7 @@ Each trial selects the first of two colors with low bytes `$11` and `$22`. Seein
 
 Memory page register 0 (MPR0) selects the bank at `$0000–$1FFF`. The ROM replaces hardware bank `$FF` with RAM bank `$F8`, then uses `ST0`, `ST1` and `ST2` to address VRAM and write `$6677`.
 
-After restoring the normal mapping it reads the word back. An ordinary mapped store would have changed RAM and left an old word in video memory.
+After restoring the normal mapping it reads the word back. An ordinary mapped store would have changed RAM and left an old word in video memory. The overwritten RAM can cause later failures too.
 
 | # | VRAM word `$2000` | Expected byte |
 |---|---|---|

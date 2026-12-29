@@ -1,6 +1,6 @@
 # visual-maps — How the background wraps and changes color
 
-The PC Engine draws a window onto a larger grid of 8 × 8 pixel tiles. What happens when the window crosses the right edge of that grid? The video display controller (VDC) must go back to the first column of the **same row**.
+The PC Engine draws a window onto a larger grid of 8 × 8 pixel tiles. The [background map](https://github.com/drhelius/turbo-tests/wiki/Tiles#from-screen-to-map) selects a tile for each position. What happens when the window crosses the right edge of that grid? The video display controller (VDC) must go back to the first column of the **same row**.
 
 Reading the next word in video memory would take it to the row below. This ROM puts both edges of the map in the middle of the picture so even a one-tile error breaks a familiar shape.
 
@@ -92,7 +92,7 @@ The ROM repeats the largest map with width code 3. As in state 7, both halves us
 
 ## Changing which bits the VDC uses
 
-Each tile stores four bits per pixel in separate layers of bits called planes. The bits form a color number within a palette. In background access mode 3 the VDC uses just two planes. Bit 7 of MWR, called CM, selects the pair. The ROM keeps the tile data fixed and puts the intended colors at different palette positions.
+Each tile stores four bits per pixel in separate layers of bits called planes. The bits form a color number within a palette. In [background access mode 3](https://github.com/drhelius/turbo-tests/wiki/Tiles#two-planes-in-access-mode-3) the VDC uses just two planes. Bit 7 of MWR, called CM, selects the pair. The ROM keeps the tile data fixed and puts the intended colors at different palette positions.
 
 | Color | All four planes, states 1–8 and 11 | Low pair, planes 0 and 1 | High pair, planes 2 and 3 |
 |---|---|---|---|
@@ -127,6 +127,8 @@ The wide middle band allows the change to fall on different rows. A correct pict
 The SCREEN field of MWR sets the map dimensions. The VDC has already taken the 64 × 32 setting near the end of the preceding display when the ROM writes `$50` for 64 × 64 during blanking. The ROM restores `$10` during display, in time for the next sample. Both halves must look like state 2.
 
 Taking the size at the first visible row can produce a distinctive reversal. In frames 1–30, y = 400 would start at row 50 and expose unused rows above the number. In frames 31–60, y = 144 would start at row 18 and continue into unused row 32 below the number. Red can move from the top half to the bottom even though the number stays at 11.
+
+MODE LIMIT in `vram.pce` checks the related access mode bits at the start of blanking. If both tests fail, check when the VDC loads the frame settings from MWR. If only state 11 fails, look at the map size bits and the row stride.
 
 ## Following the count in a debugger
 

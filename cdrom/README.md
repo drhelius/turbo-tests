@@ -1,6 +1,6 @@
 # CD-ROM tests for the PC Engine
 
-A game can ask the CD drive to read a sector, send its contents straight to sound memory, or play an audio track. These operations share a set of registers, but they finish at different times. The drive can be playing audio long after it has returned success to the CPU. It can even finish an earlier command while the CPU is reading the reply to a new one.
+A game can ask the CD drive to [read a sector](https://github.com/drhelius/turbo-tests/wiki/CD-bus#command-sequence), send its contents straight to sound memory, or play an audio track. These operations share a set of registers, but they finish at different times. The drive can be playing audio long after it has returned success to the CPU. It can even finish an earlier command while the CPU is reading the reply to a new one.
 
 This disc makes those differences visible. Data sectors carry their own numbers so the program can tell a late sector from a wrong one. Audio tracks change level at known positions so it can check which sector actually played. The disc also carries a stream of timing and track information called subcode. The program checks both the raw stream and the positions the drive reports in command replies.
 
@@ -30,11 +30,11 @@ Once commands work, **POSITION** establishes how to locate a passage of CD audio
 
 ## Running the disc
 
-Open `cdrom.cue` with `cdrom.bin` beside it. Use System Card 3.0 and press RUN. Keep the volume low for the sound tests. For a CD-R, write one disc-at-once session. The track boundaries and index marks are part of the test.
+Open `cdrom.cue` with `cdrom.bin` beside it. Use System Card 3.0 and press RUN. Keep the volume low for the sound tests. For a CD-R, burn the cue sheet at low speed in one disc-at-once session. The track boundaries and index marks are part of the test.
 
 The System Card loads the program. A solid red screen means all five attempts to load the remaining banks failed. **THE PROGRAM IS NOT COMPLETE** means a bank marker was wrong after loading. In that case the result signature is present but the run state is still 0.
 
-The program then operates the CD unit directly. The groups run automatically, followed by totals. If any tests fail, the screen alternates between the totals and the failed cases.
+The program then operates the CD unit directly. The groups run automatically, each on its own screen. On the Duo a run took a little over a minute. The totals follow the last group. If any tests fail, the screen alternates between the totals and the failed cases.
 
 ## Reading a result
 
@@ -55,7 +55,7 @@ Drive times use units of 1024 fast CPU cycles, about 0.143 ms. At 75 sectors per
 | `$FF02` | The drive did not answer. |
 | `$FF03` | The bus entered an unexpected phase. |
 | `$FF04` | The reply had the wrong length. |
-| `$AD00` | An ADPCM write did not finish. |
+| `$AD00` | An ADPCM write did not finish. The program stops writing to ADPCM memory for the rest of the run. |
 | `$AD01` | The program could not measure the playback period. |
 
 ## Reading results from RAM
@@ -75,7 +75,7 @@ Test numbers restart in each guide. RAM numbers run from 1 through 62 even witho
 
 ## Where to find each passage
 
-A logical block address (LBA) counts sectors from zero. The table gives each track's index 01, where its elapsed time starts. A pregap belongs to the upcoming track and has index 00. Absolute times in drive replies include an extra 150 sectors, so LBA 0 appears as 0 minutes, 2 seconds and 0 frames.
+A [logical block address](https://github.com/drhelius/turbo-tests/wiki/CD-interface#disc-addresses) (LBA) counts sectors from zero. The table gives each track's index 01, where its elapsed time starts. A pregap belongs to the upcoming track and has index 00. Absolute times in drive replies include an extra 150 sectors, so LBA 0 appears as 0 minutes, 2 seconds and 0 frames.
 
 | Track | Start LBA | Contents |
 |---|---:|---|

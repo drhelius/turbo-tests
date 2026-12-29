@@ -2,7 +2,7 @@
 
 The CD unit has 64 KB of memory for sound compressed with adaptive differential pulse-code modulation (ADPCM). The CPU reads and writes whole bytes through `$180A`, but the sound hardware works on four bits at a time. Each half of a byte is a nibble. A change of address can take effect between two nibbles, even when the CPU issues a single read.
 
-A read returns the byte already in a buffer and starts fetching the next one. Suppose the old location holds `$F9` and the new one holds `$CF`. If the pointer moves after fetching the first nibble, the buffer receives the `F` from the old location and the `C` from the new one. The **next** CPU read returns `$FC`. This tells the program exactly when the pointer moved.
+A [read returns the byte already in a buffer](https://github.com/drhelius/turbo-tests/wiki/ADPCM-memory#reading-through-the-buffer) and starts fetching the next one. Suppose the old location holds `$F9` and the new one holds `$CF`. If the pointer moves after fetching the first nibble, the buffer receives the `F` from the old location and the `C` from the new one. The **next** CPU read returns `$FC`. This tells the program exactly when the pointer moved.
 
 Group 2 occupies RAM records 6–14. Match the test name and the first failed check `#` to the tables. The program waits for each write to finish because overlapping writes can leave the port busy indefinitely. A write timeout can give **TIME** in the current test and **BLOCKED** with `$AD00` in later ADPCM tests.
 
@@ -10,9 +10,11 @@ Group 2 occupies RAM records 6–14. Match the test name and the first failed ch
 
 The tables give read counts in decimal. The screen displays these counts in hexadecimal, so 10 reads appear as `$0A`.
 
-The CPU writes the low and high address bytes to `$1808` and `$1809`. This supplies a value that the read pointer, write pointer or length counter can use. The control bits at `$180D` determine when each one uses it.
+The CPU writes the low and high address bytes to `$1808` and `$1809`. This supplies a value that the read pointer, [write pointer](https://github.com/drhelius/turbo-tests/wiki/ADPCM-memory#pointer-rules) or length counter can use. The control bits at `$180D` determine when each one uses it.
 
 The program fills seven regions with distinct bytes. Each region runs from four bytes before its reference address through nine bytes after it, wrapping from `$FFFF` to `$0000`. The reference addresses are `$1234`, `$5679`, `$1279`, `$5634`, `$0000`, `$0100` and `$8000`. The regions at `$1279` and `$5634` mix the high and low bytes of the first two addresses. Their contents reveal which address byte changed.
+
+The `zone_bytes` table in `group-memory.asm` lists the 98 initial bytes in that order. The fifth byte of each row lies at the reference address.
 
 ### 1. READ POINTER
 
@@ -23,6 +25,8 @@ Each run leaves `$C9` in the buffer, the pointer at `$567B` (bytes `$F9 $50 $5A`
 After each nibble, bit 2 holds the pointer in place. With bit 2 clear, bit 3 selects a reload from the address. With both clear the pointer advances. That explains why holding `$08` across two reads gives the mixed `$FC` and then two copies of `C` in `$CC`. A pulse of `$08` without a read leaves the pointer alone.
 
 Clearing bit 2 also acts on the pointer. It loads the address if bit 3 **was** set and then advances one nibble if bit 3 **is now** clear. Clearing `$0C` directly therefore skips the first `C` and produces `$FB` from `$CF $BC`. Passing through `$08` first keeps the `C`.
+
+If the right bytes appear one place early or late, check the transition that clears bit 2. If a byte combines the wrong nibbles, trace when the pointer takes the address. Updating the pointer only once per byte cannot produce `$FC`.
 
 | # | Controls before the final `$00` | Two reads before and two after | Four reads after |
 |---|---|---|---|
@@ -56,11 +60,15 @@ The last three runs set the address before setting bit 3. They take one extra re
 
 **Which nibbles actually change when a write moves to a new address?**
 
-For checks 1–10 the write pointer starts at `$5679` (bytes `$0A $C9 $F9`) and the address holds `$1234`. The program writes the listed controls, clears `$180D` and writes `$D2`. It also writes `$E1` just before or just after the clear, as shown. In check 1 the `E` replaces the high nibble of `$0A`. The pointer then reloads, so the low `A` survives. The later `$D2` overwrites the nibble written at `$1234`.
+For checks 1–10 the write pointer starts at `$5679` (bytes `$0A $C9 $F9`) and the address holds `$1234`. The program writes the listed controls, clears `$180D` and writes `$D2`. It also writes `$E1` just before or just after the clear, as shown.
+
+In check 1 the `E` replaces the high nibble of `$0A`. The pointer then reloads, so the low `A` survives. The later `$D2` overwrites the nibble written at `$1234`. In check 2 the `$02` pulse ends before either data write. The two bytes then land at `$5679` and `$567A`. In check 6 the pointer has reloaded, so the same writes land at `$1234` and `$1235`.
 
 Bit 0 holds the pointer after each nibble. With bit 0 clear, bit 1 selects reload instead of advance. When bit 0 falls, the pointer reloads if bit 1 is set in the new control value. Otherwise it advances one nibble. Clearing both together advances one nibble, which explains how two bytes can touch three locations.
 
-Each check compares all 98 bytes. GOT and EXP identify the first incorrect change listed in the row, or the first unexpected change elsewhere in the regions. Checks 11–13 change the address while bit 1 is set. The first nibble of `$E1` falls outside the regions in those checks.
+Each check compares all 98 bytes. GOT and EXP identify the first incorrect change listed in the row, or the first unexpected change elsewhere in the regions. Checks 11–13 change the address while bit 1 is set. The first nibble of `$E1` falls outside the regions in those checks and is never compared.
+
+When tracing a successful check, the last comparison uses `$74` on both sides, the final byte of the seventh region. Only a failure saves the compared values in GOT and EXP.
 
 | # | Controls before `$00` | When `$E1` is written | Expected changes, with consecutive bytes grouped |
 |---|---|---|---|
@@ -107,7 +115,7 @@ Loading a length by itself leaves half unchanged. If a change appears one access
 
 The program reads and writes at lengths zero and one, then counts whole reads until end. A length of five needs six reads. The fifth leaves zero and the sixth finds it. On a read starting at zero the first nibble sets end and the count wraps to a large value. The second nibble clears half. A write at zero instead leaves a small count and sets both flags.
 
-A new length clears end while preserving half. Reset clears both. In checks 21 and 25 the numbers 6 and 4 count reads including the one that sets end.
+A new length clears end while preserving half. Reset clears both. In checks 21 and 25 the numbers 6 and 4 count reads including the one that sets end. Counts of 5 and 3 suggest that reaching zero already set the flag.
 
 | # | Steps in order | Flags or read count |
 |---|---|---|
@@ -124,7 +132,7 @@ A new length clears end while preserving half. Reset clears both. In checks 21 a
 
 The first two runs set end with a read or a write, then use long runs of writes to reach the half threshold. Writes continue to add to the count after end. Further reads still sample the flags but no longer subtract. For the long runs of 32767 or 65535 writes the code samples the flags only once, after the last write.
 
-The last run starts at `$FFFF` bytes. The results fit a counter that wraps after `$40000` nibbles, or 131072 bytes. Adding 65537 bytes reaches zero. The next write finds zero and sets end. Earlier flags suggest a counter that wraps too soon. Check 24 counts zero reads because end is already set. If the loop uses all 256 attempts it reports 255.
+The last run starts at `$FFFF` bytes. The results fit a counter that wraps after `$40000` nibbles, or 131072 bytes. Adding 65537 bytes reaches zero. The next write finds zero and sets end. Earlier flags suggest a counter that wraps too soon, as a 16-bit byte counter would. Check 24 counts zero reads because end is already set. If the loop uses all 256 attempts it reports 255.
 
 | # | Steps in order | Flags or read count |
 |---|---|---|
@@ -174,6 +182,8 @@ With length 1 and bytes `$50 $61 $72`, the program issues two reads with a gap o
 If the second request was lost, end stays clear and the third read gives `$61`. The second read may have shown `$50`, `$60` (new high nibble only) or even `$61`. An accepted request must return `$61`, set end and leave `$72` for the third read.
 
 These four combinations distinguish a partial buffer update from an actual advance. The program recognizes a complete byte from a lost request but does not require that outcome. These comparisons leave the exact first accepted spacing open. Counts stop increasing at 255.
+
+If check 3 finds no `$60`, look for a buffer that updates both nibbles at once or leaves too little time to sample them separately. For a failure in check 4, first confirm that the buffer held `$50`. Then check that the returned data, pointer advance and length change agree.
 
 | # | Trials counted | Expected |
 |---|---|---|

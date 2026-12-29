@@ -1,6 +1,6 @@
 # SATB — When the video controller loads sprites
 
-Games describe sprites in video memory (VRAM). The HuC6270 video display controller (VDC) draws from its own sprite attribute table, a copy of 64 entries of four words each. Editing a sprite in VRAM can therefore leave it on screen for another frame, or indefinitely if the game never requests a new transfer.
+Games describe sprites in video memory (VRAM). The HuC6270 video display controller (VDC) draws from its own [sprite attribute table](https://github.com/drhelius/turbo-tests/wiki/SATB#manual-and-automatic-transfers), a copy of 64 entries of four words each. Editing a sprite in VRAM can therefore leave it on screen for another frame, or indefinitely if the game never requests a new transfer.
 
 The CPU cannot read back the internal table directly. The ROM makes its contents visible through a collision. At VRAM word address `$4000`, sprites 0 and 1 each have one opaque pixel at screen position (64, 32). When the VDC draws that pair it sets status bit 0.
 
@@ -113,7 +113,7 @@ The table owns VRAM, but status bit 6 reports a pending CPU request. It should a
 
 ## How long the transfer takes
 
-For the rest of the guide, cycle 0 is when the CPU takes the raster interrupt for row 223, the last visible row. Each line lasts 455 fast CPU cycles. A cycle lasts three master clocks. The counts continue across lines. They include the wait for blanking and the delay before the CPU takes the completion interrupt.
+For the rest of the guide, cycle 0 is when the CPU takes the raster interrupt for row 223, the last visible row. Each line lasts 455 fast CPU cycles. A cycle lasts three master clocks. The counts continue across lines. They include the wait for blanking and the delay before the CPU takes the [completion interrupt](https://github.com/drhelius/turbo-tests/wiki/SATB#completion).
 
 The timing code starts at cycle 200. It runs twice, shifting entry into a stream of two-cycle no-operation instructions by one cycle to resolve odd times. `NONE` means the stream ended without an interrupt. Resolve a raster synchronization error (`SYNC`) before interpreting cycle counts. Ranges include both ends.
 
@@ -129,13 +129,21 @@ For the usual 256-pixel display, the raster request is 135 master clocks before 
 
 The alignment can change at power-on and move a result by one CPU cycle. For instance, cycle 545 is clock 136–138 of the first blank line. Cycle 547 is 142–144. The deadline at 140 falls between them.
 
+The following model intervals start at the vertical blank interrupt request and end when the table completion request appears in `$1403`. They are in master clocks. The checks below count CPU cycles from the earlier raster reference.
+
+| Picture width | Mode 0 | Mode 3 |
+|---|---:|---:|
+| 256 pixels | 4161 | 8320 |
+| 352 pixels | 3116 | 6230 |
+| 512 pixels | 2054 | 4112 |
+
 ### 8. TIME 256
 
 **Do manual and automatic loads finish together?**
 
 At 256 pixels the ROM requests one manual load, then times a repeating load by enabling its interrupt before blanking. In VRAM access mode 0 the 256 words take four dots each. At four clocks per dot that accounts for 4,096 master clocks, plus pauses around horizontal sync and the time to signal completion.
 
-Both requests should use the same transfer interval. A difference limited to check 3 points to how the automatic load starts. Only the manual run has a separate status check.
+Both requests should use the same transfer interval. If both times are off by the same amount, check the start of blanking, word time and sync pauses. A difference limited to check 3 points to how the automatic load starts. Only the manual run has a separate status check.
 
 | # | Observation | Expected |
 |---|---|---|
@@ -185,7 +193,7 @@ The VDC can already have decided to transfer the table while the CPU still has t
 
 **Can a late manual request survive until the next blank?**
 
-The CPU writes DVSSR and waits 1,800 cycles before reading status. That is long enough for an accepted load to finish in the current blank. A write at 545 still qualifies. At 547 it must wait a frame. The ROM checks that same request again before trying a new one at 600.
+The CPU writes DVSSR and waits 1,800 cycles before reading status. That is long enough for an accepted load to finish in the current blank. A write at 545 still qualifies. At 547 it must wait a frame. The ROM checks that same request again before trying a new one at 600. A missing flag one frame later suggests the VDC discarded the late request.
 
 | # | DVSSR write and observation | VDC status |
 |---|---|---|
@@ -198,7 +206,7 @@ The CPU writes DVSSR and waits 1,800 cycles before reading status. That is long 
 
 **When does an automatic load choose its source address?**
 
-With a load due anyway, the CPU changes DVSSR from the pair to the empty list. It checks collision in the first picture after the write. Even cycle 555 can still change this load, ten cycles beyond the successful manual request in test 12. If the pair still collides at 555, the emulator may be choosing the address when it accepts the request.
+With a load due anyway, the CPU changes DVSSR from the pair to the empty list. It checks collision in the first picture after the write. Even cycle 555 can still change this load, ten cycles beyond the successful manual request in test 12. The model places the limit at master clock 170 from sync. Cycle 555 ends at 166–168 and cycle 557 at 172–174. If the pair still collides at 555, the emulator may be choosing the address when it accepts the request.
 
 | # | Switch to `$4100` | Collision bit |
 |---|---|---|
@@ -211,7 +219,7 @@ With a load due anyway, the CPU changes DVSSR from the pair to the empty list. I
 
 Each trial pairs sprite 0 with one other sprite. The CPU clears the Y word of one member through VWR just as the automatic load begins. Cycle 547 still lets the edit reach VRAM. At 549 the CPU request has to wait for the table transfer, so the old pair collides in that picture.
 
-All three entries should have the same cutoff. A late edit that succeeds only for entry 31 or 63 suggests that CPU writes can slip between table words.
+The last CPU slot closes at clock 145 from sync. Cycle 547 ends at 142–144 and cycle 549 at 148–150. All three entries should have the same cutoff. A late edit that succeeds only for entry 31 or 63 suggests that CPU writes can slip between table words.
 
 | # | Y word cleared | Collision bit for edits at 547, then 549 |
 |---|---|---|
@@ -227,7 +235,7 @@ The VDC can also copy words from one part of VRAM to another by direct memory ac
 
 **Which transfer sees the old sprite position?**
 
-Starting at cycle 200, the CPU schedules an automatic table load and a one-word DMA copy from the empty list to sprite 0's Y word. The table should load first, so the pair still collides even though VRAM now contains zero.
+Starting at cycle 200, the CPU schedules an automatic table load and a one-word DMA copy from the empty list to sprite 0's Y word. [The table should load first](https://github.com/drhelius/turbo-tests/wiki/Transfer-races#sprite-table-and-vram-copy), so the pair still collides even though VRAM now contains zero.
 
 The CPU checks that low byte directly, then waits for exactly one more blank. The very next picture must use the cleared Y word. A collision there suggests a missed refresh. A missing first collision with a successful copy points to the order of the transfers.
 
@@ -243,7 +251,7 @@ The CPU checks that low byte directly, then waits for exactly one more blank. Th
 
 The ROM queues a 16-word copy alongside an automatic load. It times each operation separately by enabling only its completion interrupt. The table must finish on the same schedule as in test 8.
 
-The copy can start after the four extra dots that follow the last table word. That interval is already included in the table completion time. Counting it twice would delay only the second interrupt.
+The copy can start after the four extra dots that follow the last table word. That interval is already included in the table completion time. Counting it twice would delay only the second interrupt. A late table interrupt too suggests the queued copy held up the table.
 
 | # | Interrupt enabled | Completion cycle, then VDC status |
 |---|---|---|
@@ -256,7 +264,7 @@ The copy can start after the four extra dots that follow the last table word. Th
 
 With both layers off for a full frame, the VDC enters burst mode and can copy during display rows. The CPU starts a 256-word copy in row 223 and enables both interrupts. The automatic table load should interrupt that copy at blanking.
 
-The CPU reads status after a delay of 1,800 cycles, then again after another 1,100. A resumed copy can finish by the second sample. A full restart after the table would be too late. The last word checks that the copy reached its intended destination.
+The CPU reads status after a delay of 1,800 cycles, then again after another 1,100. A resumed copy can finish by the second sample. A full restart after the table would be too late. The last word checks that the copy reached its intended destination. A first result of `$10` means the copy finished first. A second result of `$00` can mean the copy waited or restarted after the table.
 
 | # | Observation | Expected |
 |---|---|---|
@@ -270,7 +278,7 @@ The CPU reads status after a delay of 1,800 cycles, then again after another 1,1
 
 After requesting a transfer, the CPU sets up DCR and then changes the relevant enable bit about 20 cycles before or after completion. The 32-word copy ends near cycle 726 and the table load near 1941–1942. The CPU reads status 100 cycles after the change.
 
-The enable in effect at completion determines the result. A late disable must leave an existing flag set. Completion remains active for four dots. During that interval a status read can clear the flag and the VDC can set it again. The late changes fall beyond those four dots, so they do not test that shorter interval.
+The enable in effect at completion determines the result. A late disable must leave an existing flag set. Only the table completion signal stays active for four dots. During that interval a status read can clear the flag and the VDC can set it again. The VRAM copy flag does not return this way. The late changes fall beyond those four dots, so they do not test that shorter interval. A failure only on late changes suggests the emulator keeps checking DCR too long.
 
 | # | Change to DCR | Status after the early change, then the late change |
 |---|---|---|

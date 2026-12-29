@@ -1,6 +1,6 @@
 # CD-ROM data reads and sector timing
 
-A game can receive every byte it asked for and still spend much longer loading than it should. If the CPU takes too long to collect one sector, the drive may need extra turns of the disc before it can deliver the next one. The tests check the contents and the time between sectors separately.
+A game can receive every byte it asked for and still spend much longer loading than it should. If the CPU takes too long to collect one sector, the drive may need [extra turns of the disc](https://github.com/drhelius/turbo-tests/wiki/CD-data#late-sectors) before it can deliver the next one. The tests check the contents and the time between sectors separately.
 
 The CPU sends READ (`$08`) with a starting logical block address (LBA) and a sector count. Each data sector contains 2048 bytes. Reading `$1808` takes one byte and automatically acknowledges it. For example, a two-sector request starting at 65535 should deliver 4096 bytes. The numbers stored inside those bytes tell the program whether the drive actually advanced to 65536.
 
@@ -68,9 +68,9 @@ The program reads 17 sectors from LBA 4102 and compares the 16 intervals between
 
 **Can a transfer finish in less than 13.33 ms and still delay the next sector?**
 
-The program reads nine sectors from LBA 4102 three times. The first loop takes about 10.6 ms per sector. The second takes about 12.9 ms. Both fit within one sector period, but the slower loop crosses the apparent deadline around 12 ms after the first request. The program measures the duration of the second sector in each run to confirm the loop speeds.
+The program reads nine sectors from LBA 4102 three times. The first loop takes about 10.6 ms per sector. The second takes about 12.9 ms. Both fit within one sector period, but the slower loop crosses the apparent [deadline](https://github.com/drhelius/turbo-tests/wiki/CD-data#transfer-deadline) around 12 ms after the first request. The program measures the duration of the second sector in each run to confirm the loop speeds.
 
-In the last run the faster loop pauses for 15 units (about 2 ms) before byte 1 of the first sector only, counting from byte 0. The delay should affect the very next sector and then clear. If checks 2 and 6 pass but check 7 is low, look at how the drive schedules the next sector when the CPU falls behind.
+In the last run the faster loop pauses for 15 units (about 2 ms) before byte 1 of the first sector only, counting from byte 0. The delay should affect the very next sector and then clear. If checks 2 and 6 pass but check 7 is low, check whether the drive simply waits for the CPU and then delivers the next sector without another turn of the disc.
 
 | # | Run and measurement | Expected |
 |---|---|---|

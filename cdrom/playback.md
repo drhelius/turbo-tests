@@ -1,16 +1,18 @@
 # CD-ROM tests for ADPCM playback timing
 
-The CD unit plays sound compressed with adaptive differential pulse-code modulation (ADPCM). The player takes one four-bit sample, or nibble, at a time from sound memory. The CPU supplies a length in bytes, selects a playback rate at `$180E` and sets the play bit in `$180D`. Three different moments matter to a program waiting for completion. The player starts, the length counter signals end and the player finally goes idle.
+The CD unit plays sound compressed with adaptive differential pulse-code modulation (ADPCM). The player takes one four-bit sample, or nibble, at a time from sound memory. The CPU supplies a length in bytes, selects a [playback rate](https://github.com/drhelius/turbo-tests/wiki/ADPCM-playback#playback-rate) at `$180E` and sets the play bit in `$180D`. Three different moments matter to a program waiting for completion. The player starts, the length counter signals end and the player finally goes idle.
 
 Group 3 measures those moments by polling registers. It checks timing, flags and memory position. A pass cannot validate the decoded audio. **Playing** is bit 3 of `$180C`. **Half** and **end** are bits 2 and 3 of `$1803`. Half means the count is below 32768 bytes. All the sounds here are short, so the first nibble sets half and gives the program a convenient time reference.
 
-For example, one byte contains two nibbles. The first sets half, the second leaves the counter at zero and the third finds zero and sets end. With automatic stop enabled, playing stays set for another 2.5 periods. Reporting completion as soon as the second nibble plays would give the wrong time for both end and idle.
+For example, one byte contains two nibbles. The first sets half, the second leaves the counter at zero and the third finds zero and sets end. With [automatic stop](https://github.com/drhelius/turbo-tests/wiki/ADPCM-playback#reaching-the-end) enabled, playing stays set for another 2.5 periods. Reporting completion as soon as the second nibble plays would give the wrong time for both end and idle.
 
 RAM records 15–24 hold these results. The screen shows the first failed check `#` within each test. A missing playback calibration blocks the group with `$AD01`. An unfinished write to sound memory blocks later ADPCM tests with `$AD00`. **TIME** means a required event did not arrive within the wait limit.
 
 ## Measuring a sample period and the end of playback
 
-The clock can vary between consoles. The program measures how long one nibble takes at rate 0 and uses **100 units per rate-0 period** throughout, even at faster rates. Only the first check uses raw loop counts. A time measured from the start begins when the program sees playing turn on. A time measured from half begins one nibble later.
+The clock can vary between consoles. The program measures how long one nibble takes at rate 0 and uses **100 units per rate-0 period** throughout, even at faster rates. Only the first check uses raw loop counts. A time measured from the start begins when the program sees playing turn on. A time measured from half begins one nibble later. The accepted ranges allow for the time the polling loop takes to notice each transition.
+
+The `sound_bytes` table in `watch.asm` alternates small steps up and down to keep the sound quiet. The program can still distinguish nearby nibble positions by reading the bytes back.
 
 ### 1. RATES
 
@@ -51,7 +53,7 @@ An end time short by 100 units suggests the last decrement set end too soon. If 
 
 With `$20` in `$180D`, bit 5 starts playback but bit 6 leaves automatic stop disabled. For two bytes at rate 0, end arrives after five periods and half clears one period later. The program writes `$00` to stop 3.5 periods after end. It checks playing immediately, then waits for idle before reading memory.
 
-Playback starts at `$2001` with `$18 $08 $28 $08 $38 $09`. Eight nibbles have passed by the stop, so the pointer should be at the fifth byte. The CPU still has `$08` buffered from before playback. The following two reads reveal whether the player actually advanced beyond the requested length.
+Playback starts at `$2001` with `$18 $08 $28 $08 $38 $09`. Eight nibbles have passed by the stop, so the pointer should be at the fifth byte. The CPU still has `$08` buffered from before playback. The following two reads reveal whether the player actually advanced beyond the requested length. Bytes from an earlier position suggest that the pointer stopped advancing too soon.
 
 | # | Observation | Expected |
 |---|---|---|
@@ -70,7 +72,7 @@ The next tests move CPU writes to different points within a period. A running cl
 
 The program starts a 16-byte sound at rate 0, stops it, waits for idle, pauses and starts again. It measures the time between the two transitions to playing. A clock that keeps running puts the transitions a whole number of periods apart. The reported value is the distance to the nearest whole period. For example, an interval of 397 gives 3.
 
-The waits below count polling loop iterations, with additional time spent in the surrounding code. If only checks 4–7 drift, inspect writes of the current rate. Checks 6–7 also pulse reset before the second start.
+The waits below count polling loop iterations, with additional time spent in the surrounding code. If the distance varies with the wait even in checks 1–3, setting the play bit may be resetting the divider. If only checks 4–7 drift, inspect writes of the current rate. A failure confined to checks 6–7 points to the reset pulse before the second start.
 
 | # | Requested waits in order | Action before restart | Distance to nearest period |
 |---|---|---|---|
@@ -97,7 +99,7 @@ For a change from 0 to 8 at time 25, the remaining three quarters take about 37.
 
 After the first nibble of four bytes at rate 0, the CPU writes `$00` and then `$60` to `$180D`. The first two gaps each last 70 units. Only the second spans a sample boundary, at time 100. If the player samples bit 5 only at the boundary, the first gap passes unnoticed.
 
-Each boundary with play clear costs one period. After any such interruption the first boundary with play set starts the player again without consuming a nibble. That costs one more period. The last two checks separate the length of the gap from the number of boundaries inside it.
+Each boundary with play clear costs one period. After any such interruption the first boundary with play set starts the player again without consuming a nibble. That costs one more period. Checks 2 and 3 span one boundary each, despite gaps of 70 and 120 units. If the delay follows the gap length, the player may be stopping immediately on the CPU write.
 
 | # | Stop and restart times after half | Boundaries missed | Half to end |
 |---|---|---|---|
@@ -134,7 +136,7 @@ With eight, the first nibble of the final read finds zero and the next sees the 
 
 Four bytes at rate 0 normally take 800 units from half to end. The CPU writes `$08` through `$180A` starting at address `$3000`, away from playback at `$2001`. The first write is planned 30 units after half and further writes follow at 100-unit intervals.
 
-Each byte adds two nibbles to the shared length, delaying end by 200 units. A result near 800 suggests the write pointer moved without the length increasing. A shortfall of 200 per missing byte is a reason to check for lost writes.
+Each byte adds two nibbles to the shared length, delaying end by 200 units. A result near 800 suggests that the writes did not extend the length. For each missing 200 units, check for a lost write. If the data reached memory, check whether a playback decrement overwrote the increase in the shared count.
 
 | # | CPU writes during playback | Half to end |
 |---|---|---|

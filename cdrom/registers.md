@@ -1,6 +1,6 @@
 # CD-ROM registers and the shared IRQ2 interrupt
 
-The PC Engine sees several CD events through one interrupt line, IRQ2. The CD unit records each event in a separate flag at `$1803`. The program chooses which flags can raise IRQ2 by writing the corresponding bits of `$1802`. It can then read bit 0 of the CPU's interrupt request register at `$1403` without running an interrupt handler.
+The PC Engine sees several CD events through one [interrupt line](https://github.com/drhelius/turbo-tests/wiki/CD-interface#interrupt-enables-and-requests), IRQ2. The CD unit records each event in a separate flag at `$1803`. The program chooses which flags can raise IRQ2 by writing the corresponding bits of `$1802`. It can then read bit 0 of the CPU's interrupt request register at `$1403` without running an interrupt handler.
 
 For example, a new byte of track information sets bit 4 of `$1803`. With the enable bit clear, the CPU sees the flag but no interrupt from that source. SUBCODE FLAG compares fresh arrivals with and without the enable. DRIVE REQUESTS checks what happens when the CPU enables a source with a drive byte already waiting.
 
@@ -25,7 +25,7 @@ The program writes one bit at a time to `$1802`, then sets all five together and
 
 **Does the CD interface distinguish addresses that differ only in bit 4?**
 
-The program first checks that the bus is idle and the enables are clear. A decoder that ignores address bit 4 would then return those zeros again at `$1810` and `$1812`. The 14 addresses tested in the higher range should all return `$FF`.
+The program first checks that the bus is idle and the enables are clear. A decoder that mirrors `$1800–$180F` by ignoring address bit 4 would return those zeros again at `$1810` and `$1812`. The 14 addresses tested in the higher range should all return `$FF`.
 
 The program skips `$1818` and `$181A` because reads of their possible counterparts, `$1808` and `$180A`, can advance a transfer or a memory pointer.
 
@@ -37,7 +37,7 @@ The program skips `$1818` and `$181A` because reads of their possible counterpar
 
 ## How requests reach the CPU
 
-The drive sends track and timing information as a stream of subcode bytes, even while paused on an audio track. The next two tests use that stream to raise one request at a time and then two together. A wait of about two seconds without a new byte gives TIME.
+The drive sends track and timing information as a stream of [subcode bytes](https://github.com/drhelius/turbo-tests/wiki/Subcode#reading-the-byte-stream), even while paused on an audio track. The next two tests use that stream to raise one request at a time and then two together. A wait of about two seconds without a new byte gives TIME.
 
 ### 3. SUBCODE FLAG
 
@@ -79,7 +79,7 @@ The program raises both requests again and clears them in reverse order. A drop 
 
 The directory command `$DE` in mode 0 returns four data bytes followed by a status byte. The program holds the first byte on the bus, checks the flags and enables the status interrupt before enabling the data interrupt. It then acknowledges all four bytes and reverses the order of the enables for status.
 
-Each phase should raise IRQ2 only with its own enable. If check 4 fails first, inspect the reply length and the change of phase. The expected bus value combines busy (`$80`), request (`$40`) and status (`$18`).
+Each phase should raise IRQ2 only with its own enable. If the wrong enable works, check for swapped bits or a mask that the interface ignores. If check 4 fails first, inspect the reply length and the change of phase. The expected bus value combines busy (`$80`), request (`$40`) and status (`$18`).
 
 | # | Observation | Expected |
 |---|---|---|

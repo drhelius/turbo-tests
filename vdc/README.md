@@ -1,10 +1,12 @@
 # vdc.pce — Reading and writing video memory through the HuC6270
 
-The HuC6270 video display controller (VDC) draws the picture from its own video memory (VRAM). The CPU reaches that memory through two byte ports. A program can write half a word, read a word that has already been fetched or issue a write while the VDC is busy drawing. Treating every port access as a direct memory access changes what the program sees.
+The HuC6270 video display controller (VDC) draws the picture from its own video memory (VRAM). The CPU reaches that memory through [two byte ports](https://github.com/drhelius/turbo-tests/wiki/VDC-ports#cpu-ports). A program can write half a word, read a word that has already been fetched or issue a write while the VDC is busy drawing. Treating every port access as a direct memory access changes what the program sees.
 
-With the hardware page mapped at zero, writing `$0000` selects a register. The low and high byte ports are `$0002` and `$0003`. The program sets the write address in register 0 (MAWR), the read address in register 1 (MARR) and selects register 2 for data. Addresses count 16-bit words. Reading `$0000` returns status.
+With the hardware page mapped at zero, writing `$0000` selects a register. The low and high byte ports are `$0002` and `$0003`. The program sets the write address in register 0 (MAWR), the read address in register 1 (MARR) and selects register 2 for data (VWR on writes and VRR on reads). Register 5 is the control register (CR). Addresses count 16-bit words. Reading `$0000` returns status.
 
 Many tests fill 512 words from `$2000` with their offsets added to `$5000`. For example, `$5007` identifies word `$2007`. If the screen shows `GOT $5008` and `EXP $5007`, look for an extra step in the address. The `#` column identifies the first failing check within the named test.
+
+Check these ports before interpreting failures in VRAM waits, DMA or sprites. All three depend on the same address, data and status behavior.
 
 ## Assembling and fetching words
 
@@ -28,7 +30,7 @@ Swapped bytes point to the data ports. If the second word is correct only when a
 
 **Do reads and writes use the same programmed step?**
 
-Bits 3 and 4 of the high byte of the control register (CR) select the step in words. For each setting, the program restores the numbered pattern and reads three words starting at `$2000`.
+Bits 3 and 4 of the high byte of CR select the step in words. For each setting, the program restores the numbered pattern and reads three words starting at `$2000`.
 
 It then writes `$6001` and `$6002` from the same starting address and reads the intended second location directly. A failure confined to the fourth check of a group points to the write step.
 
@@ -57,7 +59,7 @@ Each high byte writes a word using the last low byte. A second word of `$6600` s
 
 **Can a later write change a word already waiting for the CPU?**
 
-Setting MARR to `$2004` fetches `$5004` into a one-word read buffer. Before reading it, the program overwrites `$2004` with `$EEEE` and `$2005` with `$DDDD`.
+Setting MARR to `$2004` fetches `$5004` into a one-word [read buffer](https://github.com/drhelius/turbo-tests/wiki/VDC-ports#reading-vram). Before reading it, the program overwrites `$2004` with `$EEEE` and `$2005` with `$DDDD`.
 
 The first read still sees the old word. Reading its high byte fetches the next word, which has already changed. Reloading MARR proves the first write reached memory. An immediate `$EEEE` suggests the port read live VRAM or the write replaced the buffer.
 
@@ -73,7 +75,7 @@ The first read still sees the old word. Reading its high byte fetches the next w
 
 At `$2007` the CPU reads the low port three times and the high port three times, then reads a complete word. It checks the third low byte and the first high byte separately.
 
-Reading the low byte leaves the same word available. Each high read fetches another word, even if the CPU skipped its low byte. Three such reads move the buffer from `$2007` to `$200A`.
+Reading the low byte leaves the same word available. Each high read fetches another word, even if the CPU skipped its low byte. Three such reads move the buffer from `$2007` to `$200A`. A third low byte of `$09` suggests that each low read also advanced the address.
 
 | # | Port access | Expected |
 |---|---|---|
@@ -87,7 +89,7 @@ Reading the low byte leaves the same word available. Each high read fetches anot
 
 The ROM fetches `$5009` and reads both ports twice with the horizontal scroll register (BXR) selected, once with CR and twice with register 2.
 
-All three selections expose the buffered word. Only a high read with register 2 selected advances it. The first appearance of `$500A` tells you which preceding read advanced the buffer.
+All three selections expose the buffered word. Only a high read with register 2 selected advances it. The first appearance of `$500A` tells you which preceding read advanced the buffer. Seeing it in check 2 implicates the first BXR read. Seeing it first in check 4 points to the CR read. A wrong first word suggests that the selection changed the data returned.
 
 | # | Register selected for each word | Expected word |
 |---|---|---|
@@ -189,7 +191,7 @@ The CPU can read status while the word waits. A zero immediately after the write
 
 **Can the next fetch change address without replacing the buffered word?**
 
-The program loads MARR with `$2010`, then writes only its low byte, `$30`. It reads three words before loading a complete address of `$2040`.
+The program loads MARR with `$2010`, then changes only its low byte from `$10` to `$30`. The next fetch should start at `$2030` while the buffer still holds the word from `$2010`. It reads three words before loading a complete address of `$2040`.
 
 Only a high-byte write to MARR starts a fetch. An immediate `$5030` means the low write fetched too soon. A second word of `$5011` means the new address did not guide the next fetch.
 

@@ -1,10 +1,12 @@
 # raster.pce — When the video controller interrupts the CPU
 
-A game can change the scroll position halfway down the screen by asking for an interrupt just before a particular row. The HuC6270 video display controller (VDC) counts rows and compares that count with its raster compare register (RCR). The HuC6260 video color encoder (VCE) supplies the dot clock and the signals that keep lines and frames in sync.
+A game can change the scroll position halfway down the screen by asking for an interrupt just before a particular row. The HuC6270 video display controller (VDC) counts rows and compares that count with its [raster compare register](https://github.com/drhelius/turbo-tests/wiki/Raster#comparison-and-request) (RCR). The HuC6260 video color encoder (VCE) supplies the dot clock and the signals that keep lines and frames in sync.
 
-A raster match and the start of vertical blank are separate events. In the normal 256 × 224 picture, row 224 is the first row beyond the picture. Its raster interrupt comes **before** the vertical blank interrupt. An emulator that reports both at the end of one scanline can get the row count right and still leave a game too little time to change a register.
+A raster match and the start of vertical blank are separate events. In the normal 256 × 224 picture, row 224 is the first row beyond the picture. Its raster interrupt comes **before** the [vertical blank interrupt](https://github.com/drhelius/turbo-tests/wiki/Raster#vertical-blank). An emulator that reports both at the end of one scanline can get the row count right and still leave a game too little time to change a register.
 
 ## How the ROM measures a row
+
+Unless a test changes them, the ROM uses VCE clock setting 0, a 262-line frame and memory width register (MWR) `$0010`. The horizontal settings are HSR `$0202` and HDR `$031F`. The vertical settings are VSR `$1702`, VDR `$00DF` and VCR `$000C`.
 
 The VDC compares row 0 against 64. To request row 101, the program writes 101 + 64 = 165 to RCR. If the raster interrupt is enabled in the control register (CR), a match sets bit `$04` in status and requests an interrupt on the CPU's IRQ1 input. Vertical blank uses status bit `$20`. Reading status returns the pending flags and clears them.
 
@@ -12,7 +14,7 @@ The timing code asks for three raster interrupts four rows apart. For a measurem
 
 An interrupt may have to wait one cycle for a `NOP` to finish. The second handler takes an odd number of cycles, so the return address saved at the third interrupt tells the code which alignment it got. It compensates before starting the test.
 
-Cycle 0 is when the CPU can first accept the reference raster interrupt, near the end of the preceding scanline. A routine starting at cycle 200 that asks for the next row should report 455, even though only 255 cycles remain.
+Cycle 0 is when the CPU can first accept the reference raster interrupt, one to three master clocks after the request near the end of the preceding scanline. A routine starting at cycle 200 that asks for the next row should report 455, even though only 255 cycles remain.
 
 To measure an interrupt, the ROM normally runs the trial twice, entering the final `NOP` sequence one cycle later on the second run. Together the two return addresses resolve single cycles. Other trials simply read status at chosen times.
 
@@ -30,7 +32,7 @@ The first three tests establish the line period, the range of the counter and th
 
 At cycle 200 of row 100 the program selects row 101, 102 or 110 in separate trials. The VCE takes the same time to scan each line, so the intervals should grow in direct proportion to the row distance.
 
-An error that grows with distance points to the line period. A constant offset suggests checking how the CPU takes and times an interrupt.
+Each check synchronizes separately. If this test fails, check the line period, instruction lengths and interrupt entry before investigating `SYNC` failures in other ROMs. An error that grows with distance points to the line period. A constant offset suggests checking how the CPU takes and times an interrupt.
 
 | # | Target from row 100 | Fast CPU cycles |
 |---|---|---|
@@ -44,7 +46,7 @@ An error that grows with distance points to the line period. A constant offset s
 
 For each RCR value the ROM enables raster interrupts, clears status and waits 240,000 cycles with CPU interrupts masked. That covers two frames. A set raster bit means the counter reached the value at least once.
 
-Counting from 64 gives a last value of 325 in 262 lines. Setting VCE control bit 2 adds one line. If 288 misses but 326 matches in the shorter frame, see whether the comparison drops bit 8 and treats them as 32 and 70.
+Counting from 64 gives a last value of 325 in 262 lines. Setting VCE control bit 2 adds one line. If both 288 and 325 miss, the count may stop with the picture. If 288 misses but 325 and 326 both match in the shorter frame, check whether the stored RCR target alone loses bit 8, making the targets 32, 69 and 70. Dropping bit 8 on both sides would still let 288 match row 224. A flag at 63 or 0 suggests the wrong starting count.
 
 | # | RCR values in order | Raster bit |
 |---|---|---|
@@ -69,7 +71,7 @@ Identical results suggest the frame length never changed. An error of 455 cycles
 
 ## What happens to a match?
 
-The next two tests keep the CPU from taking interrupts so the program can inspect the full status byte. The third lets a handler request each successive row.
+The next two tests keep the CPU from taking interrupts so the program can inspect the full status byte. An unrelated flag can fail either test. The third lets a handler request each successive row.
 
 ### 4. FLAG AND ENABLE
 
@@ -102,7 +104,7 @@ Both comparisons have already passed. A second flag for 101 suggests a compariso
 
 **Can the handler request 20 consecutive rows without missing or repeating one?**
 
-The CPU runs one-byte `NOP` instructions while waiting for row 101. Each handler saves the VDC status and the return address from the stack. The first 19 handlers select the next row. Entry 20 sets RCR to zero and returns to a five-line wait. An extra interrupt raises the count to 21. A broken chain runs out of `NOP` instructions with a low count.
+The CPU runs one-byte `NOP` instructions while waiting for row 101. Each handler saves the VDC status and the return address from the stack. The first 19 handlers select the next row. Entry 20 sets RCR to zero and returns to a five-line wait. An extra interrupt raises the count to 21. A broken chain runs out of `NOP` instructions with a low count. Check for a lost request or a late RCR update.
 
 Only a count of 20 leads to checks 2–40. Each ordinary interrupt takes 79 cycles including entry, dispatch and return. That leaves 455 − 79 = 376 cycles for 188 two-cycle instructions. **The last 19 results count bytes between return addresses.** An unexpected gap can come from the handler timing as well as the raster interval.
 
@@ -120,7 +122,7 @@ The ROM now times two events in separate runs from the same reference row. A fix
 
 **Does vertical blank follow the programmed picture height?**
 
-From row 220 the program first requests row 224, then vertical blank. The raster interval is four lines. Blank follows another 99–100 cycles later, and the handler should see only the blank flag.
+From row 220 the program first requests row 224, then vertical blank. The raster interval is four lines. Blank follows another 99–100 cycles later, depending on CPU alignment at power-on. The handler should see only the blank flag.
 
 For a 200-row picture the program reduces the display height register (VDR) from 223 to 199 and raises the end delay (VCR) from 12 to 48. That delay prevents another picture from starting before vertical sync. The ROM times blank from row 196. A failure only on check 4 suggests a blank event tied to a fixed row.
 
@@ -150,7 +152,7 @@ The four lines still take 1,820 cycles. The new horizontal timing leaves 92–93
 
 With VCE clock 2 and HSR and HDR set to `$0B02` and `$053F`, the VDC displays 512 pixels. The ROM times the same two interrupts from row 220.
 
-Blank now follows the raster interrupt by 106–107 cycles. A result of 1919–1920 would reproduce the 256-pixel spacing even though the horizontal timing changed.
+Blank now follows the raster interrupt by 106–107 cycles. A result of 1919–1920 would reproduce the 256-pixel spacing even though the horizontal timing changed. Check both events. The interval alone cannot tell which one moved.
 
 | # | Target from row 220 | Fast CPU cycles |
 |---|---|---|
@@ -180,7 +182,7 @@ The last four tests move a single store across an event, then read the relevant 
 
 The program changes the low byte of RCR from row 150 to 101, then tries the reverse direction in separate runs. Finishing at 452 can still create or prevent the match. At 453 the old target wins.
 
-This separates the comparison from interrupt delivery. Accepting changes until the CPU takes the interrupt would reverse both results at 453.
+This separates the comparison from interrupt delivery. Accepting changes until the CPU takes the interrupt would reverse both results at 453. Failures confined to 452 suggest the comparison was fixed too early.
 
 | # | Target change and store cycles | Raster bit in order |
 |---|---|---|
@@ -204,9 +206,9 @@ Again, 452 is in time and 453 is late. If only this test fails, check whether a 
 
 **Can the program still enable a match after it is too late to cancel it?**
 
-The target stays at row 101. The ROM changes the raster enable bit in CR around cycle 455. The match can still raise a request briefly after the VDC has stopped accepting a cancellation.
+The target stays at row 101. The ROM changes the raster enable bit in CR around cycle 455. In the timing model, the match remains active for one extra dot. An enable can still raise a request after it is too late to cancel one.
 
-The exact boundary varies with clock alignment at power-on. Check 8 combines two separate readings with bitwise OR. At least one must show the match. A zero means disabling at 454 still worked and enabling at 455 already failed.
+The exact boundary varies with clock alignment at power-on. Check 8 combines two separate readings with bitwise OR. At least one must show the match. A zero means disabling at 454 still worked and enabling at 455 already failed. If checks 6 and 7 passed, that puts both last successful writes at cycle 454. There was no extra opportunity to enable the match.
 
 | # | Change to the enable bit | Raster bit in order |
 |---|---|---|

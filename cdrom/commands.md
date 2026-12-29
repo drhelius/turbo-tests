@@ -1,8 +1,8 @@
 # CD-ROM commands and drive state
 
-The CPU and drive exchange one byte at a time. The drive raises REQ (request) when a byte is ready, and the CPU answers with ACK (acknowledge). The phase bits at `$1800` tell the CPU whether it is sending a command or receiving data, status or a message. The drive holds BSY (busy) until it releases the bus.
+The CPU and drive [exchange one byte at a time](https://github.com/drhelius/turbo-tests/wiki/CD-bus#byte-handshake). The drive raises REQ (request) when a byte is ready, and the CPU answers with ACK (acknowledge). The phase bits at `$1800` tell the CPU whether it is sending a command or receiving data, status or a message. The drive holds BSY (busy) until it releases the bus.
 
-A command can complete this exchange perfectly and still fail. When the program asks for track 12 on this 11-track disc, it expects a transaction result of `$00` for a complete exchange and a drive status of `$02` for a rejected request. The CPU can then ask the drive why it refused.
+A command can complete this exchange perfectly and still fail. When the program asks for track 12 on this 11-track disc, it expects a transaction result of `$00` for a complete exchange and a drive status of `$02` for a rejected request. The CPU can then [ask the drive why it refused](https://github.com/drhelius/turbo-tests/wiki/CD-bus#status-and-sense-data).
 
 Group 5 uses RAM records 29–34. Match the first failed `#` to the checks in that test. If a later check needs a successful command or a complete reply and cannot get one, it can report BLOCKED. A rejected command is a normal comparison when the rejection itself is under test.
 
@@ -115,9 +115,9 @@ A drive that reports `$01` as soon as it accepts `$DA` fails check 4. One that k
 
 **If the CPU takes the bus during a seek, does the pickup still reach its destination?**
 
-The program starts at logical block address (LBA) 24900 and sends `$D8` to wait at 29900. About 18 ms after its last command byte, BSY should be high with no request. The CPU selects the drive again, sends the unknown command `$FF` and asks for position while the pickup is moving.
+The program starts at logical block address (LBA) 24900 and sends `$D8` to wait at 29900, a seek of 5000 sectors. About 18 ms after its last command byte, BSY should be high with no request. The CPU selects the drive again, sends the unknown command `$FF` and asks for position while the pickup is moving.
 
-The interrupted command loses its reply, but the seek continues. The program watches the free bus for about two seconds, then asks for position up to six times with about half a second between attempts. A late reply can fail check 6. Check 7 allows about 2.6 more seconds of waiting plus the queries themselves. Check 8 confirms that the pickup is waiting just short of the target.
+The interrupted command loses its reply, but the seek continues. The program watches the free bus for about two seconds, then asks for position up to six times with about half a second between attempts. A late reply can fail check 6. Check 7 allows about 2.6 more seconds of waiting plus the queries themselves. If the selection canceled the seek, the drive may never reach the expected pause state. Check 8 confirms that the pickup is waiting just short of the target.
 
 | # | Observation | Expected |
 |---|---|---|
