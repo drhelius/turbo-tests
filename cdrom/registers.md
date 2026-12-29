@@ -43,7 +43,7 @@ The drive sends track and timing information as a stream of [subcode bytes](http
 
 **Which read clears the request, and what happens to the byte?**
 
-The program asks the drive to pause at absolute time `00:06:00`, LBA 300 on track 1. A byte arrives about every 974 fast CPU cycles. Reading the flags twice must leave bit 4 set.
+The program asks the drive to pause at absolute time `00:06:00`, logical block address (LBA) 300 on track 1. A byte arrives about every 974 fast CPU cycles. Reading the flags twice must leave bit 4 set.
 
 Reading the byte at `$1807` clears that flag but leaves the byte available until the next arrival. For each of 16 fresh bytes the program reads twice in quick succession, using the first value as EXP and the second as GOT.
 
@@ -63,7 +63,7 @@ For check 21 the CPU enables the source, discards the old byte and waits for a n
 
 **Does IRQ2 stay high until the CPU clears both sources?**
 
-A read from ADPCM sound memory with zero length remaining sets the end flag. The program enables both end and subcode interrupts with `$18` and waits for a new byte. It reads `$1807` to clear subcode, then loads an ADPCM length of 1 to clear the end flag. It discards any new subcode byte before check 3.
+The ADPCM length counts the sound remaining. A read from sound memory with the count already at zero sets the end flag. The program enables both end and subcode interrupts with `$18` and waits for a new byte. It reads `$1807` to clear subcode, then loads an ADPCM length of 1 to clear the end flag. It discards any new subcode byte before check 3.
 
 The program raises both requests again and clears them in reverse order. A drop after the first action points to a shared flag or a missing interrupt source. A request left after both actions points to a flag that failed to clear.
 

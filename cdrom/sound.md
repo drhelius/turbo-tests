@@ -82,9 +82,13 @@ At 75 sectors per second the expected rate is 7350 bytes per second, one every 1
 
 During playback on track 5 the program reads 7425 successive bytes from `$1807`. After the second synchronization byte (`$FD`), it collects 96 Q bits in order. A valid frame leaves the 16-bit error check (CRC) at `$1D0F` because the disc stores the check bits inverted. The first byte combines control flags in the high four bits with a frame type in the low four. Type 1 carries a position.
 
-The program compares both time fields with the previous good position, allowing for the change of second every 75 frames. A low count in check 1 suggests lost synchronization, incorrect bit order or a bad CRC. If only check 2 is low, valid frames are skipping or repeating positions, or parts of the byte stream are missing. To get the final LBA, the program converts absolute time to sectors and removes the 150-sector offset.
+The program compares both the elapsed track time and the absolute disc time with the previous good position, allowing for the change of second every 75 frames. A low count in check 1 suggests lost synchronization, incorrect bit order or a bad CRC.
 
-A drive can fail to read some frames. One bad frame can break two steps, the one that reaches it and the one after it. At most 75 complete frames fit in the bytes read, so isolated bad frames leave at least twice the count of check 1 less 76. The minimum for check 2 is twice that count less 80, which allows four more broken steps. With 75 good frames it is 70, and with 65 it is 50.
+If only check 2 is low, valid frames are skipping or repeating positions, or parts of the byte stream are missing. To get the final LBA, the program converts absolute time to sectors and removes the 150-sector offset.
+
+A drive can fail to read some frames. One bad frame can break two steps, the one that reaches it and the one after it. At most 75 complete frames fit in the bytes read, giving 74 steps.
+
+With `N` good frames, that leaves at least `74 − 2 × (75 − N) = 2 × N − 76` good steps. Check 2 allows four more broken steps, bringing the minimum to `2 × N − 80`. With 75 good frames it is 70, and with 65 it is 50.
 
 | # | Count or calculation | Expected |
 |---|---|---|
@@ -101,7 +105,7 @@ A position reply includes the track number, an index within the track and a time
 
 **Which track owns the gap before index 01, and which way does its time run?**
 
-The program selects LBA 61050 within the pregap of track 8 and then 61140 after its start. The pregap already belongs to track 8. At index 00, track time counts down to index 01. Adding the remaining sectors to the reported LBA should recover 61117. After the start the program subtracts elapsed sectors instead.
+The program selects LBA 61050 within the pregap of track 8 and then 61140 after its start. The [pregap](https://github.com/drhelius/turbo-tests/wiki/Subcode#pregap) already belongs to track 8. At index 00, track time counts down to index 01. Adding the remaining sectors to the reported LBA should recover 61117. After the start the program subtracts elapsed sectors instead.
 
 If the track and index pass but check 4 fails, inspect the direction of the countdown and its reference point. The calculations use the actual reported position because the paused pickup moves.
 

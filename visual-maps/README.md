@@ -12,11 +12,17 @@ The ROM gives each state its own background palette and sets unused colors and o
 
 ## Two views of the same four corners
 
-The map size comes from the memory width register (MWR). The horizontal and vertical scroll registers (BXR and BYR) give the starting pixel. During frames 1–30 of each state the ROM writes (896, 400). For frames 31–60 it sets the high bytes to give the position in the last column. A jump halfway through a number is a clue about which coordinate failed to wrap.
+Bits 4 and 5 of the memory width register (MWR) select the [map width](https://github.com/drhelius/turbo-tests/wiki/Tiles#map-size). Codes 0, 1, 2 and 3 give 32, 64, 128 and 128 tiles per row. Bit 6 selects 32 rows when clear and 64 when set.
+
+The horizontal and vertical scroll registers (BXR and BYR) give the starting pixel. At the start of each state the ROM writes (896, 400) for frames 1–30. For frames 31–60 it rewrites just the high bytes to put the starting pixel inside the map.
+
+The last column of the table gives that position. In states 7 and 8 both coordinates already fit. A jump halfway through a number is a clue about which coordinate failed to wrap.
 
 For example, state 1 has 256 pixels in each direction. Subtracting three map widths from 896 leaves 128. Subtracting one map height from 400 leaves 144. Starting at (128, 144) leaves 128 pixels to the right edge and 112 to the bottom. The four corners meet under the number in both halves of the test.
 
-| State | MWR during the frame | Map in tiles | Frames 1–30 | Frames 31–60 |
+The first eight states exercise the map sizes. States 9 and 10 also change which color bits the VDC reads. In the MWR values `$03` and `$83`, the low two bits select access mode 3. Bit 7 (CM) chooses the lower or upper pair of color bits. State 11 changes the size setting temporarily to check when the VDC takes it.
+
+| State | MWR values written for the picture | Map in tiles | Frames 1–30 | Frames 31–60 |
 |---|---|---|---|---|
 | 1 | `$00` | 32 × 32 | (896, 400) | (128, 144) |
 | 2 | `$10` | 64 × 32 | (896, 400) | (384, 144) |
@@ -124,7 +130,7 @@ The wide middle band allows the change to fall on different rows. A correct pict
 
 **Does a temporary change to the map size during vertical blank affect the coming picture?**
 
-The SCREEN field of MWR sets the map dimensions. The VDC has already taken the 64 × 32 setting near the end of the preceding display when the ROM writes `$50` for 64 × 64 during blanking. The ROM restores `$10` during display, in time for the next sample. Both halves must look like state 2.
+The three size bits together form the SCREEN field. The VDC [takes these bits](https://github.com/drhelius/turbo-tests/wiki/Latches#mwr) at the start of vertical blank for use throughout the next picture. The ROM leaves `$10` for 64 × 32 in place until the blank flag appears. Only then does it write `$50` for 64 × 64. The ROM restores `$10` during display, in time for the next sample. Both halves must look like state 2.
 
 Taking the size at the first visible row can produce a distinctive reversal. In frames 1–30, y = 400 would start at row 50 and expose unused rows above the number. In frames 31–60, y = 144 would start at row 18 and continue into unused row 32 below the number. Red can move from the top half to the bottom even though the number stays at 11.
 

@@ -2,9 +2,9 @@
 
 An instruction can produce the right result and still read a device too late. For example, an eight-cycle `TST` [reads its operand in cycle 7](https://github.com/drhelius/turbo-tests/wiki/Access#where-instructions-read-and-write). A program polling a timer can see a different answer if the emulator waits until the instruction ends to fetch that byte.
 
-This cartridge asks three separate questions. Tests 1–8 inspect registers, flags and memory. Tests 9–18 measure how long code takes. Tests 19–21 locate individual reads and writes inside that time. The final test combines a memory check and a timer reading for the longest possible copy.
+Start with the instruction result, then check its duration and the timing of each access. Tests 1–8 inspect registers, flags and memory. Tests 9–18 measure how long code takes. Tests 19–21 locate individual reads and writes inside that time. The final test combines a memory check and a timer reading for the longest possible copy.
 
-Find the first failed comparison by matching the on-screen `#` to the table for that test. `GOT` is the observed value and `EXP` is the target. Hexadecimal bytes begin with `$`. Times use decimal fast CPU cycles, with four fast cycles per slow cycle. Resolve wrong instruction results first. Tests 1–8 do not need precise timing. Run `timer.pce` before investigating timing failures in tests 9–22.
+Find the first failed comparison by matching the on-screen `#` to the table for that test. `GOT` is the observed value and `EXP` is the target. Hexadecimal bytes begin with `$`. Times use decimal fast CPU cycles. One fast cycle lasts three master clocks and one slow cycle lasts twelve. Resolve wrong instruction results first. Tests 1–8 do not need precise timing. Run `timer.pce` before investigating timing failures in tests 9–22.
 
 ## Register and flag changes
 
@@ -16,7 +16,7 @@ A is the accumulator and X and Y are index registers. The code gives them differ
 
 The ROM starts A, X and Y at `$12`, `$34` and `$56` respectively. After each exchange it checks both participants. Copying one register over the other would leave two identical bytes.
 
-It then clears all three registers and combines them with OR. Any surviving bit makes the result nonzero. Finally `LDA #$FF` sets the negative flag (N) and clears the zero flag (Z). `CLA` must leave them that way. A result of `$02` would match loading zero with `LDA`.
+It then clears all three registers and combines them with OR. Any surviving bit makes the result nonzero. Finally `LDA #$FF` sets the negative flag (N) and clears the zero flag (Z). `CLA` must leave them that way. The ROM keeps only N (bit 7) and Z (bit 1) from the saved status. A result of `$02` would match loading zero with `LDA`.
 
 | # | Operation and observation | Expected byte |
 |---|---|---|
@@ -30,7 +30,7 @@ It then clears all three registers and combines them with OR. Any surviving bit 
 
 **Which instruction gets to use the transfer flag?**
 
-`SET` raises the [transfer flag](https://github.com/drhelius/turbo-tests/wiki/Instructions#memory-operations-with-the-t-flag) (T). For the next logical operation or addition in these examples, the byte at `$2000 + X` takes the place of A. Each trial starts with A at `$80`. The ROM checks the memory result first and A second. For example, OR combines `$41` with `$06` in memory while A remains `$80`.
+`SET` raises the [transfer flag](https://github.com/drhelius/turbo-tests/wiki/Instructions#memory-operations-with-the-t-flag) (T). For the next logical operation or addition in these examples, the byte at `$2000 + X` takes the place of A. Each trial starts with A at `$80`. The `ADC` trial clears carry so the only inputs to the sum are the two bytes shown. The ROM checks the memory result first and A second. For example, OR combines `$41` with `$06` in memory while A remains `$80`.
 
 One more `ORA` should update A. Even a `NOP` between `SET` and `ORA` uses up the opportunity. An unchanged A in the last checks suggests T persisted too long. The ROM infers where T acted from A and memory. It does not compare the flags after these operations.
 
@@ -47,7 +47,7 @@ One more `ORA` should update A. Even a `NOP` between `SET` and `ORA` uses up the
 
 **Do decimal operations carry and borrow between digits?**
 
-With decimal mode (D) set, each half of a byte holds a decimal digit. The ROM captures the result of `ADC` or `SBC` and the carry flag (C). These checks leave N, V and Z untested. A binary addition in the first case would produce `$3C`.
+With decimal mode (D) set, each half of a byte holds a decimal digit. The ROM captures the result of `ADC` or `SBC` and the carry flag (C). These checks leave N, the overflow flag (V) and Z untested. A binary addition in the first case would produce `$3C`.
 
 The third addition starts with carry set. Both subtractions start with carry set to request no incoming borrow. A wrong carry can spoil the next pair of digits in a score even if the current pair is correct. On subtraction a clear carry **afterward** reports a borrow, so 10 minus 20 wraps to 90 with C clear.
 
@@ -63,7 +63,9 @@ The third addition starts with carry set. Both subtractions start with carry set
 
 **Do bit operations change the intended bits and test the right value?**
 
-Starting with `$F0`, `TSB` sets the bits selected by A and `TRB` clears them. The ROM then sets bit 3 and clears bit 7. Bit 3 is now set. `BBS3` should skip one increment and `BBR3` should allow the next two. X therefore ends at 2. A result of 3 means the first branch fell through. A result of 0 means the second branch jumped after the first one did.
+Starting with `$F0`, `TSB` sets the bits selected by A and `TRB` clears them. The ROM then sets bit 3 and clears bit 7, leaving `$48`. It clears X before the branches. `BBS3` should skip one increment and `BBR3` should allow the next two.
+
+X therefore ends at 2. A result of 3 means the first branch fell through. A result of 0 means the second branch jumped after the first one did.
 
 `TST` and `BIT` take N and overflow (V) from bits 7 and 6 of memory. Z reports whether the masked result is zero. In check 5 the mask removes both high bits, yet N and V must remain set.
 
@@ -84,7 +86,7 @@ The next tests follow bytes across boundaries where the CPU must choose which ad
 
 **Does a zero-page address wrap inside its own 256 bytes?**
 
-On this machine the zero page occupies `$2000–$20FF`. The ROM puts the low byte of a pointer at `$20FF` and its high byte at `$2000`. Together they point at `$3012`, where it stores `$77`. Brackets in the table mark an indirect load through this pointer. All three should agree.
+On this machine the [zero page](https://github.com/drhelius/turbo-tests/wiki/Instructions#zero-page-addressing) occupies `$2000–$20FF`. The ROM puts the low byte of a pointer at `$20FF` and its high byte at `$2000`. Together they point at `$3012`, where it stores `$77`. Brackets in the table mark an indirect load through this pointer. All three should agree.
 
 The last load adds 1 to offset `$FF` and reads the wrapped byte itself. Getting `$30` there but missing the earlier checks suggests the pointer fetch crossed into `$2100`.
 
@@ -99,9 +101,9 @@ The last load adds 1 to offset `$FF` and reads the wrapped byte itself. Getting 
 
 **Do bank changes affect every selected memory window?**
 
-Eight memory page registers (MPRs) each choose an 8 KB bank. `TAM` writes selected registers from A and `TMA` reads a mapping back. The ROM changes MPR3, then maps cartridge bank 1 there and looks for the `NOP` opcode at `$6000`.
+Eight memory page registers (MPRs) each choose an 8 KB bank for one [CPU address window](https://github.com/drhelius/turbo-tests/wiki/Memory#eight-windows). `TAM` writes selected registers from A and `TMA` reads a mapping back. The ROM changes MPR3, then maps cartridge bank 1 there and looks for the `NOP` opcode at `$6000`.
 
-The ROM emits `$53 $18` for `TAM` with a mask that selects both MPR3 and MPR4. Different readings suggest only one changed. Finally the ROM maps RAM bank `$F8` into two windows, writes `$5C` at `$3020` and looks for it at `$7020`.
+The ROM emits `$53 $18` for `TAM` with a mask that selects both MPR3 and MPR4. A mismatch in just one register suggests the write reached only the other. Finally the ROM maps RAM bank `$F8` into two windows, writes `$5C` at `$3020` and looks for it at `$7020`. Both have offset `$1020` in their windows.
 
 | # | Mapping observation | Expected byte |
 |---|---|---|
@@ -130,7 +132,7 @@ The exact return address depends on the build. `EXP` gives the corresponding byt
 
 **Which end of a block transfer moves after each byte?**
 
-The ROM clears a RAM area and copies from `$11 $22 $33 $44`. `TII` advances both addresses and `TDD` moves both backward from their high ends. `TIN` holds the destination fixed, so the third write replaces the first two.
+The ROM clears a RAM area and tries five [address patterns](https://github.com/drhelius/turbo-tests/wiki/Access#address-patterns) on the bytes `$11 $22 $33 $44`. `TII` advances both addresses and `TDD` moves both backward from their high ends. `TIN` holds the destination fixed, so the third write replaces the first two.
 
 `TIA` alternates between two destinations, leaving the last pair there. `TAI` alternates between two sources, repeating the first pair. A final `TII` checks that the copy completed while preserving A, X and Y. An emulator that uses these registers as counters must restore them before the next instruction.
 
@@ -146,11 +148,15 @@ The ROM clears a RAM area and copies from `$11 $22 $33 $44`. `TII` advances both
 
 ## Measuring elapsed time
 
-The ROM starts the timer with reload 1 for a nominal period of 2048 fast cycles. After the code finishes, the CPU executes a stream of two-cycle `NOP` instructions until the timer interrupts it. The saved return address reveals how far the CPU got. A longer sequence leaves room for fewer `NOP` instructions.
+The timer counts down one step every 1024 fast cycles. The period is `(reload + 1) × 1024` fast cycles. Reload 1 gives a period of two steps, one at 1 and one at 0. The ROM starts the timer with this nominal period of 2048 fast cycles and runs the timed code with interrupts disabled.
 
-The ROM measures an empty sequence twice and the test sequence twice. In each pair it shifts entry into the stream by one cycle. For example, adding five cycles to a timed sequence can cost two `NOP` instructions in one run and three in the other.
+It then enables interrupts and executes a stream of two-cycle `NOP` instructions until the timer interrupts it. The saved return address reveals how far the CPU got. A longer sequence leaves room for fewer `NOP` instructions.
 
-The sum resolves all five cycles. The routine subtracts nine cycles of overhead unique to the runs with code. `NONE` means it could not obtain a usable position in the stream.
+The ROM measures an empty sequence twice and the test sequence twice. In each pair it shifts entry into the stream by one cycle. This lets one run resolve the boundary that falls between two `NOP` instructions in the other run.
+
+For each starting position, subtract the timed run’s `NOP` count from the empty run’s count. Add the differences, then subtract nine cycles spent reaching the code. The branch into that path costs two extra cycles and the indirect jump costs seven.
+
+For example, a five-cycle instruction costs 14 cycles including the overhead. Each run loses seven `NOP` instructions, so the ROM reports `7 + 7 − 9 = 5`. A four-cycle instruction costs 13 cycles and loses six in one run and seven in the other, giving `6 + 7 − 9 = 4`. `NONE` means the timer never interrupted at a usable position in the stream.
 
 The tables include every instruction in the timed sequence. A common error across many cases warrants checking the timer, interrupt entry into the stream and basic instruction lengths before adjusting individual opcodes.
 
@@ -175,14 +181,14 @@ For `TAM` the measurement includes saving A, loading the test bank number and re
 
 **How much time does a taken branch add?**
 
-The ROM clears carry before testing opposite branch conditions, then times jumps, calls and returns. A taken branch adds two cycles. The bit branches show the same difference with a zero byte in memory.
+The ROM clears carry with `CLC` before testing `BCS` (branch if set) and `BCC` (branch if clear) in separate runs, then times jumps, calls and returns. A taken branch adds two cycles. The bit branches show the same difference with a zero byte in memory.
 
 The `RTI` case includes building the return frame. The final jump leads to a backward branch across a 256-byte page boundary. Nine cycles there would suggest a page-crossing penalty.
 
 | # | Timed path | Fast cycles |
 |---|---|---|
-| 1 | Branch not taken, 2 + 2 | 4 |
-| 2 | Branch taken, 2 + 4 | 6 |
+| 1 | `CLC`, `BCS` not taken, 2 + 2 | 4 |
+| 2 | `CLC`, `BCC` taken, 2 + 4 | 6 |
 | 3–4 | `BRA`, `JMP` | 4 each |
 | 5 | `JSR` and `RTS`, 7 + 7 | 14 |
 | 6 | `BSR` and `RTS`, 8 + 7 | 15 |
@@ -261,7 +267,7 @@ The decimal trials set D with `SED` and clear it afterward with `CLD`. Both oper
 
 **How much of a block transfer is paid once?**
 
-The ROM measures a one-byte `TII` and repeats with 32 bytes, then times all other [transfer modes](https://github.com/drhelius/turbo-tests/wiki/Access#block-transfers) at the longer length. The difference of 186 cycles for 31 additional bytes gives six cycles per byte.
+The ROM measures a one-byte `TII` and repeats with 32 bytes, then times the other four modes at the longer length. The difference of 186 cycles for 31 additional bytes gives six cycles per byte.
 
 Removing six cycles from the short run leaves 17 fixed cycles. A constant error across both sizes points to that fixed cost. An error that grows with length points to the copy loop.
 
@@ -272,7 +278,7 @@ Removing six cycles from the short run leaves 17 fixed cycles. A constant error 
 
 ## Video accesses and CPU speed
 
-The video display controller (VDC) and video color encoder (VCE) occupy `$0000–$07FF` in the normal mapping. Tests 16 and 17 avoid waits for video memory so a single additional cycle per port access is visible. Test 18 changes the duration of a CPU cycle.
+The video display controller (VDC) and video color encoder (VCE) occupy `$0000–$07FF` in the normal mapping. Tests 16 and 17 avoid waits for video memory so the [extra cycle per video access](https://github.com/drhelius/turbo-tests/wiki/Access#the-extra-video-cycle) is visible. Test 18 changes the duration of a CPU cycle.
 
 ### 16. VIDEO CYCLES
 
@@ -295,7 +301,7 @@ The final loads access the sound generator, timer, controller port and interrupt
 
 **Does a transfer pay for video accesses on both sides?**
 
-The ROM copies between RAM and an unused VCE port or the VDC horizontal scroll register. Each byte costs six cycles plus one for each end that touches a video chip. The fixed cost stays at 17.
+The ROM selects VDC register 7 (horizontal scroll). It uses `TIN` to copy 32 bytes from RAM to a fixed address, first the unused VCE port `$0406` and later the low scroll port `$0002`. Each byte costs six cycles plus one for each end that touches a video chip. The fixed cost stays at 17.
 
 The final `TIN` reads `$0406–$0425` in order, including mirrors of the palette data ports. Every write goes to `$0406`. Getting 241 instead of 273 would account for just one video access per byte.
 
@@ -310,7 +316,7 @@ The final `TIN` reads `$0406–$0425` in order, including mirrors of the palette
 
 **How much time elapses when the program changes speed twice?**
 
-The ROM first measures `CSL` followed by `CSH`. A model in which each switch spends its final cycle at the new speed gives `2 + 4` for the switch to slow and `8 + 1` for the return. The pair measures their sum.
+Starting at high speed, the ROM first measures a switch to low speed and back with `CSL` and `CSH`. Each switch takes three cycles. In the model the last runs at the new speed. Two fast cycles and one slow give `2 + 4` fast cycles for the switch to slow. Two slow and one fast give `8 + 1` for the return. The pair measures their sum.
 
 The remaining trials insert work between the switches. Each slow cycle lasts four fast cycles. A constant offset suggests checking the 15-cycle pair. A growing error suggests checking the ratio.
 
@@ -325,9 +331,11 @@ The remaining trials insert work between the switches. Each slow cycle lasts fou
 
 ## Locating the access inside an instruction
 
-Tests 19–21 use a timer request as a changing input. Each trial starts the timer with reload zero. After the start write ends, the ROM waits 994 fast cycles before the first sequence and adds one cycle to that delay on each successive trial.
+Tests 19–21 use a timer request as a changing input. The CPU leaves interrupts disabled so the ROM can see the request without entering a handler. Each trial stops the timer, waits 40 fast cycles, clears the previous request by writing `$1403` and starts the timer with reload zero. This gives a nominal period of 1024 fast cycles.
 
-Across 32 starts, early reads of `$1403` see bit 2 clear and later ones see it set. An early write leaves the coming request pending. A write late enough to acknowledge it leaves the bit clear.
+After the start write ends, the ROM waits 994 fast cycles before the first sequence and adds one cycle to that delay on each successive trial.
+
+Across 32 starts, early reads of `$1403` see the timer request bit (bit 2) clear and later ones see it set. An early write leaves the coming request pending. A write late enough to acknowledge it leaves the bit clear.
 
 The ROM counts how many accesses were too early. If a reference load reading in cycle 5 is early 28 times and another sequence is early 26 times, that sequence sampled two cycles later, in cycle 7.
 
@@ -337,7 +345,7 @@ Positions count from **cycle 1 of the whole sequence**, including any setup. `NO
 
 **When does the CPU sample its operand?**
 
-The reference `LDA $1403` ends 999 through 1030 cycles after the end of the start write. The first set read occurs at 1027 or 1028 depending on power-on alignment. That leaves 28 or 29 early reads. The ROM uses this count to locate the other reads.
+The reference `LDA $1403` ends 999 through 1030 cycles after the end of the start write. The first read with bit 2 set occurs at 1027 or 1028 depending on the alignment of the timer and CPU clocks at power-on. That leaves 28 or 29 early reads. The ROM uses this count to locate the other reads.
 
 The final two comparisons separate access time from total length. `TST` reads one cycle before it finishes. With `LDX` and `SET` ahead of `AND`, the read comes at `2 + 2 + 5`. The three extra cycles for updating memory come afterward.
 
@@ -356,7 +364,7 @@ The final two comparisons separate access time from total length. `TST` reads on
 
 **When does a write reach the request register?**
 
-The ROM repeats the sweep using `STZ $1403` as a cycle-5 write reference. After each sequence a seven-cycle `JSR` enters a 60-cycle delay. The five-cycle request read ends 72 cycles after the sequence. This gives writes their own reference because a read and a write can take effect at different points within a cycle.
+Writing any value to `$1403` clears a pending timer request. The ROM repeats the sweep using `STZ $1403` as a cycle-5 write reference. After each sequence a seven-cycle `JSR` enters a 60-cycle delay. The five-cycle request read ends 72 cycles after the sequence. This gives writes their own reference because a read and a write can take effect at different points within a cycle.
 
 `INC` and `TSB` write two cycles after an ordinary store. A result of 5 would place the update at the read. The two-byte `TIN` writes to the same address twice, so its second write can clear a request the first missed.
 
@@ -373,9 +381,11 @@ The ROM repeats the sweep using `STZ $1403` as a cycle-5 write reference. After 
 
 **Do all five transfer modes sample the first byte together?**
 
-A block read from `$1403` copies zero to RAM. The CPU's input/output buffer still captures the device byte, so the ROM reads that buffer through `$1400` immediately after the copy and tests bit 2. If the sweep always gives `NONE`, check that the transfer updates the buffer even when it copies zero.
+A block read from `$1403` copies zero to RAM. The CPU’s input/output buffer still captures the device byte, so the ROM reads that buffer through `$1400` immediately after the copy and tests bit 2. If the sweep always gives `NONE`, check that the transfer updates the buffer even when it copies zero.
 
-The transfer spends 14 cycles in setup. The first read occurs in cycle 15. Depending on the timer's alignment at power-on, the buffer can see a request one fast cycle before a normal load sees it. Relative to the load this looks like a read in cycle 16. The first `TII` sets **one offset for the whole test**.
+The transfer spends 14 cycles in setup. The first read occurs in cycle 15. The buffer samples the timer bit [one master clock after the load samples it](https://github.com/drhelius/turbo-tests/wiki/Timer-edges#reading-through-the-io-buffer) in the timing model. A request arriving in that gap makes the buffer see it one fast cycle before a normal load does. That gives one fewer early trial. The subtraction therefore adds one to the apparent read cycle, giving 16.
+
+The first `TII` sets **one offset for the whole test**.
 
 For the last check `TII` starts at `$1402` so the second byte reaches `$1403` six cycles later. A first result of 15 requires 15 for every other first byte and 21 for the second. A first result of 16 requires 16 and 22.
 
@@ -387,11 +397,11 @@ For the last check `TII` starts at `$1402` so the second byte reaches `$1403` si
 
 ## The full address space
 
-A copy of every possible CPU address lasts too long for the two-run length measurement. The final test uses the timer counter itself to check roughly how much time passed.
+A copy of every possible CPU address outlasts the timer period used in tests 9–18. The final test uses the timer counter itself to check roughly how much time passed.
 
 ### 22. LENGTH 0
 
-**Does a zero length copy all 65536 bytes?**
+**Does a zero length copy all 65,536 bytes?**
 
 `TIN` advances the source and keeps one destination. The ROM temporarily maps RAM over the hardware ports so reading the whole address space cannot disturb the devices. A one-byte copy establishes `$A7` as the first byte. A length of zero should wrap the source all the way around and finish with the preceding byte, `$3C`. Skipping the copy or copying once would leave `$A7`.
 

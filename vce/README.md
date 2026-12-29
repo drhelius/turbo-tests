@@ -10,6 +10,8 @@ On a failure, `#` identifies the first failed check in the named test. Compare `
 
 The CPU selects an entry through `$0402` and `$0403` and accesses its color through `$0404` and `$0405`, low byte first in a normal transfer. Both address and color have nine bits. The ROM masks the high color byte with `$01`. Bits 1–7 read high on the CoreGrafx and can vary with earlier bus activity on the SuperGrafx.
 
+Reading or writing the high color byte advances the address to the next entry. Accessing the low color byte leaves the address alone.
+
 The first six tests and test 15 need no raster timing. They compare stored values. They cannot tell you when a new color becomes visible on the screen.
 
 ### 1. COLORS
@@ -86,7 +88,7 @@ Each entry should keep its untouched bits. An unchanged first color suggests the
 
 **Can block transfers write and read back all 512 colors?**
 
-The CPU prepares 512 distinct colors in RAM. Its `TIA` instruction copies 1,024 bytes to alternating low and high data ports. After resetting the palette address to zero, `TAI` reads those alternating ports back into another buffer.
+The CPU prepares 512 distinct colors in RAM. Entry n holds `n XOR $005A`. Its `TIA` instruction copies 1,024 bytes to alternating low and high data ports. After resetting the palette address to zero, `TAI` reads those alternating ports back into another buffer.
 
 The program finds differing bits with exclusive OR, masks the unused high bits and combines all differences with OR. Bits 1–7 report differences in the low color byte. Result bit 0 can mean a difference in either bit 0 or bit 8 of a color. The result cannot locate the entry. If individual accesses work, check the port alternation and transfer length.
 
@@ -98,15 +100,15 @@ The program finds differing bits with exclusive OR, masks the unused high bits a
 
 The VCE control register at `$0400` selects a dot clock with bits 0–1 and a [frame length](https://github.com/drhelius/turbo-tests/wiki/Vertical#selecting-262-or-263-lines) with bit 2. To time a change, the ROM asks the VDC for a raster interrupt when its row counter reaches a chosen value. The first display row is row 0, programmed as 64 in the raster compare register.
 
-Before each test the program selects clock 0 and a 262-line frame, with MWR `$0010`, VSR `$1702`, VDR `$00DF` and VCR `$000C`. The horizontal settings depend on the starting width. A temporary speed change leaves those registers alone.
+Before each test the program selects clock 0 and a 262-line frame. It sets the memory width register (MWR) to `$0010` and the vertical registers to VSR `$1702` for vertical sync count and start delay, VDR `$00DF` for display height and VCR `$000C` for the delay after the picture. The horizontal sync and display registers (HSR and HDR) depend on the starting width. A temporary speed change leaves them alone.
 
-| Width | Dot clock (DCC) | HSR | HDR |
-|---:|---|---|---|
-| 256 | 0 | `$0202` | `$031F` |
-| 352 | 1 | `$0303` | `$062B` |
-| 512 | 2, also 3 in test 7 | `$0B02` | `$053F` |
+| Width | Dot clock (DCC) | Master clocks per dot during display | HSR | HDR |
+|---:|---|---:|---|---|
+| 256 | 0 | 4 | `$0202` | `$031F` |
+| 352 | 1 | 3 | `$0303` | `$062B` |
+| 512 | 2, also 3 in test 7 | 2 | `$0B02` | `$053F` |
 
-Three interrupts four rows apart establish the reference. Cycle 0 is the first CPU boundary after the last of those raster requests, one to three master clocks later, near the end of the preceding scanline. The program then counts how many two-cycle no-operation instructions (`NOP`) fit before the target interrupt.
+Three interrupts four rows apart establish the reference. Cycle 0 is the first CPU boundary after the last of those raster requests, one to three master clocks later, near the end of the preceding scanline. The CPU saves a return address when it takes the target interrupt. That address tells the program how many two-cycle no-operation instructions (`NOP`) it completed.
 
 A second run starts that sequence one cycle later to resolve odd times. `SYNC` means the reference failed. Check the raster timing first. `NONE` means the target did not interrupt the sequence in time.
 
@@ -118,7 +120,9 @@ For a direct interrupt time, the earliest reportable cycle is the start of the f
 
 The program times row 100 to row 101 at each clock setting. It pairs each speed with a suitable picture width. A line still takes 1,365 master clocks, or 455 CPU cycles, even though it holds more dots at higher speeds. At settings 0 and 2 the extra master clock falls inside [one long dot near sync](https://github.com/drhelius/turbo-tests/wiki/Dot-clock#the-long-dot-near-sync).
 
-Settings 2 and 3 both give two master clocks per dot. Setting 2 stretches one dot in horizontal blank to absorb the extra clock in `1365 = 682 × 2 + 1`. Setting 3 skips this correction. The dots shift by one clock between successive lines, so the ROM allows one CPU cycle either way for the raster interrupt. If just one setting fails, check its divider and the VDC restart at sync.
+Settings 2 and 3 both give two master clocks per dot. Setting 2 stretches one dot in horizontal blank to absorb the extra clock in `1365 = 682 × 2 + 1`. Setting 3 skips this correction.
+
+The dots shift by one clock between successive lines, so the ROM allows one CPU cycle either way for the raster interrupt. If just one setting fails, check its divider and the VDC restart at sync.
 
 | # | VCE setting and picture width | Fast CPU cycles |
 |---|---|---|
@@ -142,9 +146,11 @@ Setting the bit adds 455 cycles. Identical results suggest the frame length neve
 
 **Can clearing the long-frame bit make the current frame longer?**
 
-The measurements fit a first sample of bit 2 at master clock 28 of frame line 255, shortly after the raster request for row 230. A zero selects 262 lines. A one leaves a second decision at clock 28 of line 256, when a one gives 263 lines and a zero gives 264.
+Frame line 0 begins three lines after the start of vertical sync. With these vertical settings, picture row 0 appears on frame line 25. Row 230 therefore belongs to line 255, and its raster request comes near the end of line 254.
 
-The ROM changes the bit 300 cycles after the row 230 reference, between those decisions. It measures from row 220 to the next row 10. A result of 24115 on check 1 would mean the initial one settled the length too early.
+The measurements fit a first sample of bit 2 at master clock 28 of line 255. A zero selects 262 lines. A one leaves a second decision at clock 28 of line 256, when a one gives 263 lines and a zero gives 264.
+
+Tests 9–11 measure from row 220 to the next row 10. The ROM adds `10 × 455` cycles to time its writes from where row 230 would interrupt. In this test it changes the bit 300 cycles after that reference, between the two decisions. A result of 24115 on check 1 would mean the initial one settled the length too early.
 
 | # | Bit 2 change and resulting frame | Fast CPU cycles |
 |---|---|---|
@@ -158,7 +164,9 @@ The ROM changes the bit 300 cycles after the row 230 reference, between those de
 
 The program starts with bit 2 set and clears it at cycle 300 from row 230 to produce a 264-line frame. It sets it again at 700 or 1100, after the second decision.
 
-The model has no third sample. Neither write should move the next row 10. Measuring 25025 cycles from row 220 would imply that the VCE accepted another extension to 265 lines.
+The two samples tested in 264 LINES fall one scanline apart. A third sample at the same clock on the next line would be two lines, or 910 cycles, after the first. That would put it near cycle 965, between the writes at 700 and 1100.
+
+The model has no third sample, so neither write should move the next row 10. Measuring 25025 cycles from row 220 would imply that the VCE accepted another extension to 265 lines.
 
 | # | Cycle of the second change | Fast CPU cycles |
 |---|---|---|
@@ -168,9 +176,11 @@ The model has no third sample. Neither write should move the next row 10. Measur
 
 **When can a control write still change the frame length?**
 
-The program finishes stores 53 or 57 cycles after row 230 and again after row 231. These times bracket the decision even when the CPU and video clocks align differently at power-on. Cycles 508 and 512 below are 455 + 53 and 455 + 57 from row 230.
+In separate trials the program finishes a store 53 or 57 cycles after the reference for row 230 or row 231. These times bracket the decision even when the CPU and video clocks align differently at power-on. Cycles 508 and 512 below are 455 + 53 and 455 + 57 from row 230.
 
-In the timing model, a store ending at master clock 32 reaches the control register at 27. One ending at 33 reaches it at 28, too late for the sample. The last store in time therefore ends at cycle 54 or 55 from the corresponding raster reference, depending on alignment. If the late store behaves like the early one, check for a sample taken too late. The reverse points to an early sample.
+In the [timing model](https://github.com/drhelius/turbo-tests/wiki/Vertical#the-write-limit), the frame length bit takes effect five master clocks before the store ends. A store ending at clock 32 reaches the control register at 27. One ending at 33 reaches it at 28, too late for the sample.
+
+The raster request comes 135 master clocks before sync. Counting from the first CPU boundary after it leaves `135 + 32 − (1 to 3)` clocks, enough for 54 or 55 fast cycles depending on alignment. If the late store behaves like the early one, check for a sample taken too late. The reverse points to an early sample.
 
 Clearing just after the first decision allows a 264-line frame. Clearing after the second leaves 263. Reversing the change tests whether a short frame is already final. All results measure row 220 to the next row 10.
 
@@ -182,7 +192,9 @@ Clearing just after the first decision allows a 264-line frame. Clearing after t
 
 ## Changing the speed within one row
 
-Tests 12–14 time row 100 to row 101. The first control write ends at cycle 230 and the second restores the original speed at 278. In those 48 CPU cycles the VCE has 144 master clocks to produce dots. The VDC counts the dots it receives, so a change can move the next raster interrupt even though the physical line length stays fixed.
+Tests 12–14 time row 100 to row 101. They keep the display width fixed and change only the [time per dot](https://github.com/drhelius/turbo-tests/wiki/Dot-clock#effect-on-vdc-events). The first control write ends at cycle 230 and the second restores the original speed at 278.
+
+In those 48 CPU cycles the VCE has 144 master clocks to produce dots. The VDC counts the dots it receives, so a change can move the next raster interrupt even though the physical line length stays fixed.
 
 ### 12. SAME CLOCK
 
@@ -190,7 +202,7 @@ Tests 12–14 time row 100 to row 101. The first control write ends at cycle 230
 
 Both stores select clock 0, the 256-pixel setting. This gives a reference for the speed changes that follow.
 
-The CoreGrafx gave 455 cycles. The ROM uses this value for machines it identifies as PC Engine. On the SuperGrafx even an unchanged control write can shift the dot timing. The ROM accepts a one-cycle difference in either direction. This tolerance does not imply that a restart can delay a dot.
+The CoreGrafx gave 455 cycles. The ROM uses this value for machines it identifies as PC Engine. On the SuperGrafx even an unchanged control write can [restart the dot counter](https://github.com/drhelius/turbo-tests/wiki/Dot-clock#supergrafx) partway through a dot. The ROM accepts a one-cycle difference in either direction. This tolerance does not imply that a restart can delay a dot.
 
 | # | Console | Fast CPU cycles |
 |---|---|---|
@@ -247,7 +259,7 @@ Each write affects the entry selected at that moment. If `$1C0` still holds `$01
 
 Starting at cycle 226 of row 100, the CPU finishes a write of clock 0 every 14 cycles. It times row 101 with two, five and eight writes. Only check 1 reports the actual interval. The next two subtract the new interval from the two-write result.
 
-At this speed 14 cycles span 10½ dots. The results on the tested SuperGrafx fit a dot restarting on a write partway through it. After the first restart each further write saves half a dot. Three more writes save 1½ dots, or two CPU cycles. A zero difference there suggests identical writes were skipped.
+At this speed 14 cycles span 10½ dots. The results on the tested SuperGrafx fit a dot restarting on a write partway through it. After the first restart each further write saves half a dot. Three more writes save 1½ dots, or two CPU cycles. On a SuperGrafx a zero difference suggests identical writes were skipped. On a PC Engine zero is the expected difference.
 
 | # | Measurement | PC Engine / SuperGrafx in cycles |
 |---|---|---|

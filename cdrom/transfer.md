@@ -42,7 +42,7 @@ If the mode stays active, the test stops. A result of `$01` in check 3 means thi
 
 **Does continuous mode stay enabled even when the drive has only status left to send?**
 
-The program requests sectors 4110–4112 and writes `$02` once when data is ready. About 10 ms later the first sector should be complete. The test samples the bus and mode there, then again at the status request. A zero mode in check 2 suggests the transfer stopped at the first gap.
+The program requests sectors 4110–4112 and writes `$02` once when data is ready. On the Duo tested the first [sector transfer](https://github.com/drhelius/turbo-tests/wiki/ADPCM-DMA#transfer-time) takes about 7.1 ms and the next request arrives about 13.3 ms after the first. Sampling the bus and mode at 10 ms catches the gap. The test samples both again at the status request. A zero mode in check 2 suggests the transfer stopped at the first gap.
 
 The CPU disables DMA before accepting status. If the status request never appears, the test ends after check 4. Otherwise the CPU writes `$5A` and reads back the three sectors and the marker. A failed page check or a misplaced marker can reveal a missing, repeated or extra byte even if the mode stayed on throughout.
 
@@ -56,9 +56,9 @@ The CPU disables DMA before accepting status. If the status request never appear
 
 ## Timing the transfer with the length counter
 
-The CPU cannot read the running sound length directly. It can watch the half flag, bit 2 of `$1803`. Memory accesses set this flag below 32768 bytes and clear it at or above that threshold. By starting a known distance below the threshold, the program can time part of a transfer without including the wait for the drive.
+The CPU cannot read the running sound length directly. It can watch the half flag, bit 2 of `$1803`. Before each nibble, the hardware sets this flag if the count is below 32768 bytes and clears it otherwise. By starting a known distance below the threshold, the program can time part of a transfer without including the wait for the drive.
 
-The timing unit is one hundredth of the measured time to play one four-bit sample (a nibble) at rate 0. One such period spans 288 memory access slots. The program uses this same unit even when playback runs faster.
+A memory slot is the time for one four-bit access, or one nibble. A [playback period](https://github.com/drhelius/turbo-tests/wiki/ADPCM-playback#playback-rate) spans `18 × (16 − rate)` slots. The program measures one period at rate 0 (288 slots) and uses a hundredth of that time as its unit, even when playback runs faster.
 
 ### 3. TWO SLOTS
 
@@ -79,9 +79,11 @@ If a single-sector transfer stays enabled for about 30 ms, the test stops waitin
 
 **Do transfers and playback update the same length at the same time?**
 
-The program loads `$7C18`, 1000 bytes below the threshold, and starts playback at rate 14. The first playback nibble sets the half flag and starts the measurement. The CPU then starts DMA for sector 4126. Each transferred byte adds two nibbles in two slots, while playback consumes one nibble every 36 slots.
+The program loads `$7C18`, 1000 bytes below the threshold, and starts playback at rate 14. The first playback nibble sets the half flag and starts the measurement. The CPU then starts DMA for sector 4126. Each transferred byte adds two nibbles in two slots. Playback consumes one nibble every `18 × (16 − 14) = 36` slots.
 
-In 36 slots the [counter gains 35 nibbles](https://github.com/drhelius/turbo-tests/wiki/ADPCM-DMA#transferring-during-playback). Gaining 2000 nibbles therefore takes about 1029 transferred bytes, or 714 hundredths of a rate-0 period. A reading near 694 would fit a transfer with no playback subtraction. A time above 723 suggests a slow transfer or playback consuming too many nibbles. Compare the times in TWO SLOTS with playback stopped.
+In 36 slots the [counter gains 35 nibbles](https://github.com/drhelius/turbo-tests/wiki/ADPCM-DMA#transferring-during-playback). Gaining 2000 nibbles therefore takes about 1029 transferred bytes, or 714 hundredths of a rate-0 period. The accepted range allows for the short delay between detecting half and starting DMA.
+
+A reading near 694 would fit a transfer with no playback subtraction. A time above 723 suggests a slow transfer or playback consuming too many nibbles. Compare the times in TWO SLOTS with playback stopped.
 
 The program checks that playback is still active, then stops it and verifies the sector and marker. If DMA stays active, it skips the final three checks.
 

@@ -87,7 +87,7 @@ In the last run the faster loop pauses for 15 units (about 2 ms) before byte 1 o
 
 **Does the point where the CPU pauses matter if total transfer time stays the same?**
 
-Four runs each read seven sectors from LBA 4102. The CPU waits 15 units before the same byte in every sector of a run. With a pause before byte 1 or 1540, the next sector usually arrives late. When only two bytes or one byte remain, the same pause has little effect.
+Four runs each read seven sectors from LBA 4102. The CPU adds the same 15-unit pause to the fast loop, about 2 ms on top of 10.6 ms. Within each run it pauses before the same byte of every sector. With a pause before byte 1 or 1540, the next sector usually arrives late. When only two bytes or one byte remain, the same pause has little effect.
 
 A deadline applied to the very last byte would make all four runs late. Ignoring the deadline would make all four normal. These cases distinguish the two mistakes without assuming exactly which byte the drive monitors.
 

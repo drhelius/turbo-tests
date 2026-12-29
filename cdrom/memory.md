@@ -62,9 +62,9 @@ The last three runs set the address before setting bit 3. They take one extra re
 
 For checks 1–10 the write pointer starts at `$5679` (bytes `$0A $C9 $F9`) and the address holds `$1234`. The program writes the listed controls, clears `$180D` and writes `$D2`. It also writes `$E1` just before or just after the clear, as shown.
 
-In check 1 the `E` replaces the high nibble of `$0A`. The pointer then reloads, so the low `A` survives. The later `$D2` overwrites the nibble written at `$1234`. In check 2 the `$02` pulse ends before either data write. The two bytes then land at `$5679` and `$567A`. In check 6 the pointer has reloaded, so the same writes land at `$1234` and `$1235`.
-
 Bit 0 holds the pointer after each nibble. With bit 0 clear, bit 1 selects reload instead of advance. When bit 0 falls, the pointer reloads if bit 1 is set in the new control value. Otherwise it advances one nibble. Clearing both together advances one nibble, which explains how two bytes can touch three locations.
+
+In check 1 the `E` replaces the high nibble of `$0A`. The pointer then reloads, so the low `A` survives. The later `$D2` overwrites the nibble written at `$1234`. In check 2 the `$02` pulse ends before either data write. The two bytes then land at `$5679` and `$567A`. In check 6 the pointer has reloaded, so the same writes land at `$1234` and `$1235`.
 
 Each check compares all 98 bytes. GOT and EXP identify the first incorrect change listed in the row, or the first unexpected change elsewhere in the regions. Checks 11–13 change the address while bit 1 is set. The first nibble of `$E1` falls outside the regions in those checks and is never compared.
 
@@ -86,7 +86,9 @@ When tracing a successful check, the last comparison uses `$74` on both sides, t
 
 ## Reading the hidden length through the flags
 
-Loading a length of one byte supplies two nibbles. A write normally adds two and a read consumes two. The hardware tests the count **before each nibble**. The half flag means the count is below a fixed threshold of 32768 bytes, regardless of the initial length. The end flag records an access at zero.
+To [load a length](https://github.com/drhelius/turbo-tests/wiki/ADPCM-memory#length-count), write the byte count to `$1808–$1809` and pulse bit 4 of `$180D`. One byte supplies two nibbles. A write normally adds two and a read consumes two.
+
+The hardware tests the count **before each nibble**. The half flag means the count is below a fixed threshold of 32768 bytes, regardless of the initial length. The end flag records an access at zero.
 
 Each step below gives one result. For example, “3 writes” means three successive flag readings. A reset step samples the flags and then loads length zero, so these checks make no assumption about the count left by reset.
 
@@ -113,7 +115,11 @@ Loading a length by itself leaves half unchanged. If a change appears one access
 
 **Does end appear on the read that empties the counter or on the next one?**
 
-The program reads and writes at lengths zero and one, then counts whole reads until end. A length of five needs six reads. The fifth leaves zero and the sixth finds it. On a read starting at zero the first nibble sets end and the count wraps to a large value. The second nibble clears half. A write at zero instead leaves a small count and sets both flags.
+A length of five needs six reads to signal end. The fifth leaves zero and the sixth finds it. To see what the ROM expects after that, follow the two nibbles of a read starting at zero.
+
+The length behaves like an **18-bit nibble count**. The first nibble finds zero, sets end and subtracts one, wrapping to `$3FFFF`. The second sees the large count and clears half. With end set, reads stop subtracting but writes still add.
+
+That explains checks 3–5. Two consecutive reads give `$09` each. The next write adds one to `$3FFFF`, wrapping to zero. Its second nibble sees zero, so both half and end are set and the result is `$0D`. Starting with a write at zero also leaves a small count and sets both flags.
 
 A new length clears end while preserving half. Reset clears both. In checks 21 and 25 the numbers 6 and 4 count reads including the one that sets end. Counts of 5 and 3 suggest that reaching zero already set the flag.
 
@@ -158,13 +164,15 @@ The final run loads 9, releases bit 4 and only then changes the address to 2. A 
 
 ## How soon the CPU can access memory again
 
+Sound memory handles one nibble per [access slot](https://github.com/drhelius/turbo-tests/wiki/ADPCM-memory#access-slots). On the Duo tested, slots are about 12.4 fast CPU cycles apart and run independently of the CPU clock.
+
 The previous tests allow each operation to finish. These two shorten the delay to see when new data becomes visible, when the busy bit clears and when the port accepts another request.
 
 ### 8. TIMES
 
 **Does an access always take the same number of CPU cycles?**
 
-At each delay the program makes 24 accesses to `$180A` and samples `$180C` that many fast CPU cycles later. It counts bit 2 for a pending write and bit 7 for a pending read. Varying the wait between trials changes where the access falls relative to the memory slots, roughly 12 cycles apart.
+At each delay the program makes 24 accesses to `$180A` and samples `$180C` that many fast CPU cycles later. It counts bit 2 for a pending write and bit 7 for a pending read. Varying the wait between trials changes where the access falls within a slot.
 
 At the shortest delay all 24 accesses should still be pending. At the longest all should have finished. Seeing only one outcome at the middle delay suggests a fixed latency or incorrect slot timing.
 
@@ -177,7 +185,9 @@ At the shortest delay all 24 accesses should still be pending. At the longest al
 
 **Can a second read return a partly updated byte, and when is its request accepted?**
 
-With length 1 and bytes `$50 $61 $72`, the program issues two reads with a gap of 5 to 31 fast CPU cycles in steps of 2, 24 times per spacing. The first must return `$50`. After the pair settles the program samples the end flag in bit 0 of `$180C` and reads a third time.
+The program fetches `$50` into the buffer, leaving `$61 $72` next in memory. It loads length 1 and issues two reads with a gap of 5 to 31 fast CPU cycles in steps of 2, 24 times per spacing.
+
+The first read must return `$50` and fetch `$61`, using up both nibbles of the count. After the pair settles the program samples the end flag in bit 0 of `$180C` and reads a third time.
 
 If the second request was lost, end stays clear and the third read gives `$61`. The second read may have shown `$50`, `$60` (new high nibble only) or even `$61`. An accepted request must return `$61`, set end and leave `$72` for the third read.
 

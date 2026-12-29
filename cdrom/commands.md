@@ -14,7 +14,9 @@ First check the order of the bytes. Then compare their contents with the track l
 
 **Does each command return the right number of bytes and release the bus?**
 
-The CPU acknowledges every byte through bit 7 of `$1802`. After the command, the program counts consecutive data requests (`$08`) as one phase. Each status (`$18`) and message (`$38`) request counts separately. TEST UNIT READY needs only status and a final message. Directory, position and sector reads add a data phase before them.
+The CPU acknowledges every byte through bit 7 of `$1802`. To identify the [bus phase](https://github.com/drhelius/turbo-tests/wiki/CD-bus#bus-signals), the program keeps only bits 3–5 of `$1800` (mask `$38`). Data, status and message then read `$08`, `$18` and `$38`. Including BSY and REQ gives `$C8`, `$D8` and `$F8` for the same three requests.
+
+The program counts consecutive data requests as one phase. Each status and message request counts separately. TEST UNIT READY needs only status and a final message. Directory, position and sector reads add a data phase before them.
 
 Each row lists the checks in order. The last three are the status byte, message byte and remaining BSY and REQ bits. READ checks the high byte of its count first and later checks the full count, as the other commands do. A drive that never releases BSY after the message gives TIME at the first check of that command, number 1, 9, 18 or 27.
 
@@ -78,7 +80,7 @@ The drive can wait near a chosen audio start, play toward an end sector, or paus
 
 **Can the drive distinguish waiting to start from pausing a passage already playing?**
 
-The program positions the pickup with `$D8` in pause mode. A pause command (`$DA`) should fail here and leave the drive ready for `$D9` mode 3, which sets the end sector and starts playback. While playing, the drive accepts both a new end and a pause. The program tries them again after the pause and after a short passage ends, then tries a pause after reading a sector.
+The program positions the pickup with `$D8` in [pause mode](https://github.com/drhelius/turbo-tests/wiki/CD-audio#legal-command-order). A pause command (`$DA`) should fail here and leave the drive ready for `$D9` mode 3, which sets the end sector and starts playback. While playing, the drive accepts both a new end and a pause. The program tries them again after the pause and after a short passage ends, then tries a pause after reading a sector.
 
 Every row starts with the transaction result and drive status. For a refusal the program also checks the sense key and code. `$05 $2C` identifies a command sent in the wrong sequence. Accepting every pause command fails check 2.
 
@@ -117,7 +119,9 @@ A drive that reports `$01` as soon as it accepts `$DA` fails check 4. One that k
 
 The program starts at logical block address (LBA) 24900 and sends `$D8` to wait at 29900, a seek of 5000 sectors. About 18 ms after its last command byte, BSY should be high with no request. The CPU selects the drive again, sends the unknown command `$FF` and asks for position while the pickup is moving.
 
-The interrupted command loses its reply, but the seek continues. The program watches the free bus for about two seconds, then asks for position up to six times with about half a second between attempts. A late reply can fail check 6. Check 7 allows about 2.6 more seconds of waiting plus the queries themselves. If the selection canceled the seek, the drive may never reach the expected pause state. Check 8 confirms that the pickup is waiting just short of the target.
+The interrupted command loses its reply, but the [seek continues](https://github.com/drhelius/turbo-tests/wiki/CD-interruptions#an-abandoned-movement). The program watches the free bus for about two seconds, then asks for position up to six times with about half a second between attempts.
+
+A late reply can fail check 6. Check 7 allows about 2.6 more seconds of waiting plus the queries themselves. If the selection canceled the seek, the drive may never reach the expected pause state. Check 8 confirms that the pickup is waiting just short of the target.
 
 | # | Observation | Expected |
 |---|---|---|

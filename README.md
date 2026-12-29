@@ -6,7 +6,9 @@ The [PC Engine hardware guide](https://github.com/drhelius/turbo-tests/wiki) exp
 
 ## Tests
 
-The programs run their checks automatically. If you are bringing up a new system, start with tests 1–8 in `cpu.pce`. Then run `timer.pce`. CPU tests 9–22 use the timer, so a timer fault can make several instructions appear to take the wrong number of cycles. Continue down the table as each test passes. The later tests depend on more parts of the system.
+The programs with numbered comparisons run their checks automatically. The three visual programs draw a picture for you to compare with the reference in each guide.
+
+If you are bringing up a new system, start with tests 1–8 in `cpu.pce`. Then run `timer.pce`. CPU tests 9–22 use the timer, so a timer fault can make several instructions appear to take the wrong number of cycles. Continue down the table as each test passes. The later tests depend on more parts of the system.
 
 Use the normal CPU speed settings and leave the hardware sprite limit enabled. The baseline measurements come from a CoreGrafx, with separate results from a SuperGrafx and a PC Engine Duo. The PC Engine expectations also apply to the TurboGrafx-16 in these programs. They do not represent a separate set of measurements on that console.
 
@@ -58,6 +60,8 @@ FIRST AND LAST   01   $00   $04
 FRAME LINES      SYNC
 ```
 
+The display controller can raise a **raster interrupt** when its row counter matches a value chosen by the program. The raster flag records that match.
+
 Here `FIRST AND LAST` failed check 1. The ROM asked whether the first display row could set the raster flag. It expected bit 2 (`$04`) and read `$00`. This tells you which flag was missing. The next row has no timing result at all because the ROM could not establish its reference.
 
 - **PASS** means every comparison in the row succeeded.
@@ -76,23 +80,29 @@ In the visual tests, compare each numbered part with the reference picture. Red 
 
 ## Timing windows
 
-The instruction length routine in `shared/length.asm` compares the code under test with an empty run. It counts how many NOPs fit before the timer interrupt. A timer interrupt that arrives before the code ends can also give NONE.
+The CPU and display use the same master clock. A fast CPU cycle lasts three master clocks, and a slow one lasts twelve. A time on the results screen only makes sense once you know where the program started counting.
 
-The video timing routine in `shared/run.asm` uses a raster interrupt as its reference. Cycle 0 begins at the first fast CPU boundary after the request, one to three master clocks later. A line takes 455 fast cycles. `RUN` starts a sequence at a chosen cycle, 164 or later. `TIME` runs it twice and delays entry into the second sequence of `NOP` instructions by one cycle to resolve odd and even times.
+The instruction length routine in `shared/length.asm` compares the code under test with an empty run. It counts how many two-cycle `NOP` instructions fit before the timer interrupt. Longer code leaves room for fewer `NOP` instructions. A timer interrupt that arrives before the code ends can also give NONE.
 
-The hardware guide counts clocks from horizontal sync. To convert a fast CPU cycle `t` from the normal 256-pixel raster setup, start at the request at clock 1230. Add the alignment `a` of 1, 2 or 3 clocks and three clocks per cycle. Subtract 1365 for each line crossed.
+The video timing routine in `shared/run.asm` uses the raster interrupt for a chosen row as its reference. The request comes near the end of the preceding line. Cycle 0 begins at the first fast CPU boundary after the request, one to three master clocks later.
 
-For example, the first raster test starts its code at cycle 200. This is clock `1230 + a + 600 − 1365` of the next line, or 466–468. To reach cycle 90 of a row, start from the preceding row and count to `455 + 90 = 545`.
+A line takes 455 fast cycles. `RUN` starts a sequence at a chosen cycle, 164 or later. `TIME` runs it twice and delays entry into the second sequence of `NOP` instructions by one cycle to resolve odd and even times.
+
+The hardware guide measures positions on a scanline in master clocks from the start of horizontal sync. That signal marks the start of each physical line. To convert a fast CPU cycle `t` from the normal 256-pixel raster setup, start at the request at clock 1230. Add the alignment `a` of 1, 2 or 3 clocks and three clocks per cycle. Subtract 1365 for each line crossed.
+
+For example, the first raster test starts its code at cycle 200. This is clock `1230 + a + 600 − 1365` of the next line, or 466–468. Cycle 90 is too early to start a sequence with `RUN`. To reach it, start from the preceding row and count to `455 + 90 = 545`.
 
 The usual 352- and 512-pixel setups start from 1260 and 1272 instead. In `timer.pce` the time origin is the end of the timer start write.
 
-After the timed sequence, the observer has 8176 NOPs, about 16,352 cycles, to catch the interrupt. A request already pending when observation starts gives the earliest reportable cycle. An event beyond the observation window gives NONE. Failure to establish the raster reference gives SYNC.
+After the timed video sequence, the CPU runs up to 8176 `NOP` instructions, about 16,352 cycles, while waiting for the interrupt. A request already pending when observation starts gives the earliest reportable cycle. An event beyond the observation window gives NONE. Failure to establish the raster reference gives SYNC.
 
 ## Reading results from RAM
 
-The following format applies to cartridges with numbered checks. The disc uses the same layout with different state codes and fixed record positions.
+Cartridges with numbered checks store their results in a block of RAM. The block begins with a header. Its signature is the eight characters `TURBOTST`. The run state at `$2209` changes from 1 while the program is running to 2 when it finishes. Each test has a separate record after the header.
 
-Read the result block at CPU address `$2200`, offset `$0200` in bank `$F8`. On a warm reset the previous result can still be present. Observe state 1 for the new run before accepting `TURBOTST` with state 2. Set a timeout in case startup fails.
+The disc uses the same layout with different state codes and fixed record positions.
+
+Read the result block at CPU address `$2200`, offset `$0200` in bank `$F8`. On a warm reset the previous result can still be present. Wait for state 1 before accepting the signature and state 2 as a new result. Set a timeout in case startup fails.
 
 The three visual ROMs have no signature or result table. Wait for `$2209` to change from 1 to 2, then compare the picture. They also set the console type at `$220D`.
 

@@ -1,6 +1,6 @@
 # PC Engine hardware guide
 
-The [complete book](https://github.com/drhelius/turbo-tests/wiki) follows a game from the HuCard to the screen. The first three chapters introduce the chips, the memory map and the common clock. The video chapters use that picture to explain the timing of individual reads, writes and interrupts.
+The [complete book](https://github.com/drhelius/turbo-tests/wiki) follows a game from the HuCard to the screen. The first three chapters introduce the chips, the memory map and the common clock. The processor chapters locate reads, writes and interrupt decisions within instructions. The video chapters show how those timings affect the picture.
 
 This index pairs each chapter with the programs that exercise it. For the numbered comparisons and the results on the screen, use the [test directory](../README.md#tests).
 

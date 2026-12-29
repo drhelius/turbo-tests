@@ -1,6 +1,6 @@
 # VRAM DMA — Copying words while the display is running
 
-The HuC6270 video display controller (VDC) can [copy data within video memory](https://github.com/drhelius/turbo-tests/wiki/VRAM-DMA#when-a-copy-starts) (VRAM) by direct memory access (DMA). The CPU sets a source address (SOUR), a destination address (DESR) and a length (LENR). Writing the high byte of LENR requests the copy. The VDC may have to wait for the display to release memory before it can begin.
+The HuC6270 video display controller (VDC) can [copy data within video memory](https://github.com/drhelius/turbo-tests/wiki/VRAM-DMA#when-a-copy-starts) (VRAM) by direct memory access (DMA). The CPU sets a source address (SOUR), a destination address (DESR) and a length (LENR) equal to the word count minus one. When the VDC is idle, writing the high byte of LENR requests the copy. The VDC may have to wait for the display to release memory before it can begin.
 
 An emulator that moves a whole block at once can produce the right picture yet miss changes made while the copy is waiting or running. This ROM checks where individual words go, when the CPU gets a [completion interrupt](https://github.com/drhelius/turbo-tests/wiki/VRAM-DMA#completion) and what happens if the CPU writes a register just as the VDC updates it.
 
@@ -73,7 +73,7 @@ After four words the VDC should leave SOUR at `$5004` and DESR at `$6004`. The C
 
 ## When a request can run
 
-The default picture has 256 × 224 pixels in a 262-line frame. Vertical blank is the interval between pictures. For timed trials, cycle 0 is when the CPU takes the raster interrupt for the named row. A line lasts 455 fast CPU cycles, with three master clocks per cycle. Counts continue across line boundaries.
+The default picture has 256 × 224 pixels in a 262-line frame. Vertical blank is the interval between pictures. For timed trials, cycle 0 is the first fast CPU boundary after the raster request for the named row. A line lasts 455 fast CPU cycles, with three master clocks per cycle. Counts continue across line boundaries.
 
 For the usual 256-pixel display, the raster request is 135 master clocks before the next horizontal sync. Cycle 0 begins one to three clocks after the request. To locate fast cycle `t` from that sync, use `3 × t + alignment − 135` and subtract 1365 for each further line. The alignment can change at power-on and move a result by one CPU cycle.
 
@@ -109,7 +109,7 @@ Starting at cycle 200 of row 100, the CPU enables completion reporting and reque
 
 **Does turning off both layers free the display rows for DMA?**
 
-The CPU leaves the background and sprites off for more than a frame so the VDC enters burst mode. It repeats the four-word request on row 100. With display time available, both the data and the completion flag should be ready well before vertical blank. If both are missing, check how the VDC selects burst mode.
+The CPU leaves the background and sprites off for more than a frame so the VDC enters [burst mode](https://github.com/drhelius/turbo-tests/wiki/Slots#burst-mode). It repeats the four-word request on row 100. With display time available, both the data and the completion flag should be ready well before vertical blank. If both are missing, check how the VDC selects burst mode.
 
 | # | Observation | Expected |
 |---|---|---|
@@ -132,7 +132,11 @@ The VDC should use all four changes when it starts. Data at `$6000` suggests it 
 
 ## The counter while a copy runs
 
-The VDC updates LENR after each word. A CPU write can change the [remaining count](https://github.com/drhelius/turbo-tests/wiki/Transfer-races#changing-the-length), but if the VDC has already taken the old count and is about to store the next one, that update can erase the CPU write. The ROM uses this competition to tell apart two timing patterns.
+In the default VRAM access mode 0, the VDC starts a word every 16 master clocks away from horizontal sync. It takes the source address and remaining count together, advances the source, then updates the destination and stores the reduced count. A CPU write after the VDC takes a register but before it stores the new value is lost.
+
+The ROM uses the [remaining count](https://github.com/drhelius/turbo-tests/wiki/Transfer-races#changing-the-length) to distinguish two timings for that last step.
+
+For the timing checks the ROM runs each sequence twice. It counts two-cycle `NOP` instructions until the completion interrupt, shifting the second run by one cycle to resolve odd times. `NONE` means the sequence ran out of instructions. A `SYNC` result means the ROM could not establish its raster reference.
 
 ### 10. LENR IN COPY
 
@@ -140,7 +144,13 @@ The VDC updates LENR after each word. A CPU write can change the [remaining coun
 
 The ROM first measures the completion interrupts of one-word and three-word copies queued on row 223. The relative position of CPU cycles and video dots can change at power-on. A shift of just one master clock can move an interrupt into the next CPU cycle.
 
-The two lengths put the interrupt near different cycle boundaries, so together they distinguish all three alignments. Only three pairs of results are valid. They give the letter printed beside LENR IN COPY. A, B and C put the next CPU cycle boundary 1, 2 and 3 master clocks after the raster request, respectively. For example, 561 followed by 571 selects B. A pair of 560 and 572 fails even though both numbers occur separately.
+Start at the raster request for row 223. The next sync is 135 master clocks away. Add one line of 1365 clocks, then 150 to the [first word position](https://github.com/drhelius/turbo-tests/wiki/VRAM-DMA#starting-positions) in blanking and 16 for completion. That gives `135 + 1365 + 150 + 16 = 1666` clocks before counting the words. Neither short copy crosses another sync.
+
+One word adds 16 clocks, giving `1682 ÷ 3 = 560⅔` fast cycles. Three words add 48 clocks, giving `1714 ÷ 3 = 571⅓`. Each result falls between two CPU boundaries.
+
+The two lengths put the interrupt near different cycle boundaries, so together they distinguish all three alignments. Only three pairs of results are valid. They give the letter printed beside LENR IN COPY.
+
+A, B and C put the next CPU cycle boundary 1, 2 and 3 master clocks after the raster request, respectively. For example, 561 followed by 571 selects B. A pair of 560 and 572 fails even though both numbers occur separately.
 
 | # | Completion cycle from row 223 | A | B | C |
 |---|---|---|---|---|
@@ -188,7 +198,9 @@ After blanking the old last word should still be clear. A fresh 64-word trial wr
 
 **Checking the request deadline**
 
-Finally the ROM makes two eight-word requests during blanking. The second starts five cycles later. Timing 2 accepts a request one master clock later than timing 1, just enough for the second request to use the same slot as the first. In check 8 the first request misses the preceding word by two clocks on timing 1 and one on timing 2. In check 9 the second request lands exactly on the timing 2 deadline for the word used in check 8. If check 9 follows the other timing, the request deadline and counter updates disagree.
+Finally the ROM makes two eight-word requests during blanking. The second starts five cycles later. Timing 1 needs the request three master clocks before a word starts. Timing 2 needs only two. That difference lets the second request use the same slot as the first on timing 2.
+
+In check 8 the first request misses the preceding word by two clocks on timing 1 and one on timing 2. In check 9 the second request lands exactly on the timing 2 deadline for the word used in check 8. If check 9 follows the other timing, the request deadline and counter updates disagree.
 
 | # | Eight-word trials from row 223 | A | B | C | A+ | B+ | C+ |
 |---|---|---|---|---|---|---|---|
@@ -231,11 +243,9 @@ Status bit 6 reports a waiting CPU request. It should stay clear during DMA alon
 
 ## Timing a word
 
-The CPU begins programming each transfer at cycle 200 of row 223, the last visible row. The copy waits for blanking. The ROM times the completion interrupt twice, shifting entry into a stream of two-cycle no-operation instructions by one cycle to resolve odd times.
+The CPU begins programming each transfer at cycle 200 of row 223, the last visible row. As in test 10, the ROM times the completion interrupt from the raster reference. The result includes the wait for blanking. A value of 273 is the earliest this code can report and can indicate that the copy ran during the picture.
 
-The result includes the wait for blanking. A value of 273 is the earliest this code can report and can indicate that the copy ran during the picture. `NONE` means the instruction stream ended without an interrupt. Resolve a raster synchronization error (`SYNC`) before using the cycle counts.
-
-For tests 13 and 14, count 1666 master clocks from the raster request before adding the time for the words. This includes 135 clocks to sync, one line of 1365 clocks and 166 clocks for the start and final work of the copy. Mode 3 starts eight clocks earlier and takes eight clocks longer to finish the last word.
+Use the same 1666-clock fixed cost as in test 10. Mode 3 starts eight clocks earlier than mode 0 and takes eight clocks longer to finish, giving the same sum.
 
 Add 16 clocks per word in mode 0 or 32 in mode 3, plus 21 per horizontal sync crossed during the copy. Divide by 3 to get CPU cycles. The selected lengths give the same result in all three alignments. For example, 128 words in mode 0 take `(1666 + 128 × 16 + 21) / 3 = 1245` cycles from the reference.
 
@@ -276,7 +286,9 @@ The following cycles are relative to the raster interrupt for line 261, immediat
 
 **Can a new request still use the last available word?**
 
-Two trials request one word, two cycles apart. The model puts the last deadline at master clock 1219 from sync, or 1220 on timing 2. Cycle 450 ends at 1216–1218 and catches the last opportunity. Cycle 452 ends at 1222–1224 and misses it. The CPU checks the late destination again after waiting through blanking to catch an emulator that postponed the rejected request.
+Two trials request one word, two cycles apart. In the model the [cutoff](https://github.com/drhelius/turbo-tests/wiki/VRAM-DMA#running-out-of-blank-time) falls at master clock 1226 from sync. The last word position before it is at 1222. Subtracting the required notice gives a deadline of 1219 on timing 1 or 1220 on timing 2.
+
+Cycle 450 ends at 1216–1218 and catches the last opportunity. Cycle 452 ends at 1222–1224 and misses it. The CPU checks the late destination again after waiting through blanking to catch an emulator that postponed the rejected request.
 
 | # | When the CPU reads `$6000` | Expected word |
 |---|---|---|
@@ -288,7 +300,7 @@ Two trials request one word, two cycles apart. The model puts the last deadline 
 
 **Can the final word still signal completion?**
 
-The CPU requests four words at cycle 432 with completion reporting enabled. Exactly four words can start. The last must finish and set status bit 4. A missing fourth word suggests the emulator stopped work already in progress. A missing bit alone points to completion reporting.
+The CPU requests four words at cycle 432 with completion reporting enabled. The write ends at clock 1162–1164. Four word starts remain at 1174, 1190, 1206 and 1222. The last must finish and set status bit 4. A missing fourth word suggests the emulator stopped work already in progress. A missing bit alone points to completion reporting.
 
 | # | Observation | Expected |
 |---|---|---|
@@ -313,7 +325,7 @@ The CPU requests five words at the same cycle 432. Only four fit, so there shoul
 
 **How soon can the CPU request another copy after cancellation?**
 
-A 32-word request at cycle 432 loses all but four words. In separate trials the CPU writes LENR again for four words at 469 or 647. The cutoff is at clock 1226 from sync. Cycle 469 is just 47–49 master clocks after it. That request should disappear. The later one should wait for blanking and continue with the advanced addresses. The trials establish two outcomes without locating the exact transition.
+A 32-word request at cycle 432 loses all but four words. In separate trials the CPU writes LENR again for four words at 469 or 647. Cycle 469 is just 47–49 master clocks after the cutoff at 1226. That request should disappear. The later one should wait for blanking and continue with the advanced addresses. The trials establish two outcomes without locating the exact transition.
 
 | # | Trial and destination | Expected words |
 |---|---|---|
@@ -361,7 +373,9 @@ The ROM checks both 32-word destination areas, including the words that should s
 
 **During which part of a word can the VDC overwrite a CPU address change?**
 
-In the timing model, for a mode 0 word starting at dot `n`, [the VDC reads the source](https://github.com/drhelius/turbo-tests/wiki/Transfer-races#address-updates-inside-a-word) from `n + 2` to `n + 4`, then writes the destination from `n + 4` to `n + 6`. It advances SOUR and DESR in those respective intervals. A write between taking an address and storing the next one can disappear. Out of 16 trials per register, timing 1 loses three writes and timing 2 loses four. A correct count with wrong individual results suggests the interval has the right length but starts at the wrong time.
+In the timing model, for a mode 0 word starting at dot `n`, [the VDC reads the source](https://github.com/drhelius/turbo-tests/wiki/Transfer-races#address-updates-inside-a-word) from `n + 2` to `n + 4`, then writes the destination from `n + 4` to `n + 6`. It advances SOUR and DESR in those respective intervals.
+
+A write between taking an address and storing the next one can disappear. Out of 16 trials per register, timing 1 loses three writes and timing 2 loses four. A correct count with wrong individual results suggests the interval has the right length but starts at the wrong time.
 
 Read the 16 positions as a circle. The gaps between lost writes are 5, 5 and 6 cycles on timing 1 and 1, 5, 5 and 5 on timing 2, up to rotation. The pattern for DESR is eight steps away from SOUR. A wrong count points to the duration of the interval.
 

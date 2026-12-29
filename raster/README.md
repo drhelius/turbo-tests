@@ -6,15 +6,19 @@ A raster match and the start of vertical blank are separate events. In the norma
 
 ## How the ROM measures a row
 
-Unless a test changes them, the ROM uses VCE clock setting 0, a 262-line frame and memory width register (MWR) `$0010`. The horizontal settings are HSR `$0202` and HDR `$031F`. The vertical settings are VSR `$1702`, VDR `$00DF` and VCR `$000C`.
+Unless a test changes them, the ROM uses VCE clock setting 0 (four master clocks per visible dot), a 262-line frame and memory width register (MWR) `$0010`. HSR `$0202` sets the horizontal sync count and start delay.
 
-The VDC compares row 0 against 64. To request row 101, the program writes 101 + 64 = 165 to RCR. If the raster interrupt is enabled in the control register (CR), a match sets bit `$04` in status and requests an interrupt on the CPU's IRQ1 input. Vertical blank uses status bit `$20`. Reading status returns the pending flags and clears them.
+HDR `$031F` sets the display width and end delay. The vertical settings are VSR `$1702` for vertical sync count and start delay, VDR `$00DF` for display height and VCR `$000C` for the delay after the picture.
+
+The VDC adds 64 to the row number before comparing it with RCR. Row 0 therefore matches 64. To request row 101, the program writes 101 + 64 = 165 to RCR.
+
+If the raster interrupt is enabled in the control register (CR), a match sets bit `$04` in status and requests an interrupt on the CPU's IRQ1 input. Vertical blank uses status bit `$20`. Reading status returns the pending flags and clears them.
 
 The timing code asks for three raster interrupts four rows apart. For a measurement from row 100 it uses rows 92, 96 and 100. Each gap should take 1,820 fast CPU cycles. The CPU runs two-cycle no-operation instructions (`NOP`) between interrupts.
 
 An interrupt may have to wait one cycle for a `NOP` to finish. The second handler takes an odd number of cycles, so the return address saved at the third interrupt tells the code which alignment it got. It compensates before starting the test.
 
-Cycle 0 is when the CPU can first accept the reference raster interrupt, one to three master clocks after the request near the end of the preceding scanline. A routine starting at cycle 200 that asks for the next row should report 455, even though only 255 cycles remain.
+Cycle 0 is the first fast CPU boundary after the reference raster request, one to three master clocks after the request near the end of the preceding scanline. A routine starting at cycle 200 that asks for the next row should report 455, even though only 255 cycles remain.
 
 To measure an interrupt, the ROM normally runs the trial twice, entering the final `NOP` sequence one cycle later on the second run. Together the two return addresses resolve single cycles. Other trials simply read status at chosen times.
 
@@ -24,7 +28,7 @@ The screen shows the first failing check (`#`), the observed value (`GOT`) and t
 
 ## Which rows can match?
 
-The first three tests establish the line period, the range of the counter and the time it takes to wrap. Test 2 reads the flag directly and can still give useful results if synchronization fails.
+The first three tests establish the line period, the range of the counter and the interval across its restart. Test 2 reads the flag directly and can still give useful results if synchronization fails.
 
 ### 1. ROW TO ROW
 
@@ -46,7 +50,9 @@ Each check synchronizes separately. If this test fails, check the line period, i
 
 For each RCR value the ROM enables raster interrupts, clears status and waits 240,000 cycles with CPU interrupts masked. That covers two frames. A set raster bit means the counter reached the value at least once.
 
-Counting from 64 gives a last value of 325 in 262 lines. Setting VCE control bit 2 adds one line. If both 288 and 325 miss, the count may stop with the picture. If 288 misses but 325 and 326 both match in the shorter frame, check whether the stored RCR target alone loses bit 8, making the targets 32, 69 and 70. Dropping bit 8 on both sides would still let 288 match row 224. A flag at 63 or 0 suggests the wrong starting count.
+Counting from 64 gives a last value of 325 in 262 lines. Setting VCE control bit 2 adds one line. If both 288 and 325 miss, the count may stop with the picture.
+
+If 288 misses but 325 and 326 both match in the shorter frame, check whether the stored RCR target alone loses bit 8, making the targets 32, 69 and 70. Dropping bit 8 on both sides would still let 288 match row 224. A flag at 63 or 0 suggests the wrong starting count.
 
 | # | RCR values in order | Raster bit |
 |---|---|---|
@@ -77,7 +83,7 @@ The next two tests keep the CPU from taking interrupts so the program can inspec
 
 **Can a program recover a match that happened while disabled?**
 
-The program enables the match for row 101 and reads status twice after it passes. Only the first read should find the event. It then selects row 102, turns off the raster interrupt in CR and waits until after the comparison before enabling it again.
+The program enables the match for row 101 and reads status twice after it passes. Only the first read should find the event. It then selects row 102, turns off the raster interrupt in CR and waits 455 cycles before enabling it again. By then the [enable window](https://github.com/drhelius/turbo-tests/wiki/Raster#the-enable-window) has closed.
 
 A final `$04` suggests the VDC kept a disabled match or compared again when the program enabled the interrupt.
 
@@ -104,7 +110,9 @@ Both comparisons have already passed. A second flag for 101 suggests a compariso
 
 **Can the handler request 20 consecutive rows without missing or repeating one?**
 
-The CPU runs one-byte `NOP` instructions while waiting for row 101. Each handler saves the VDC status and the return address from the stack. The first 19 handlers select the next row. Entry 20 sets RCR to zero and returns to a five-line wait. An extra interrupt raises the count to 21. A broken chain runs out of `NOP` instructions with a low count. Check for a lost request or a late RCR update.
+The CPU runs one-byte `NOP` instructions while waiting for row 101. Each handler saves the VDC status and the return address from the stack. The first 19 handlers select the next row.
+
+Entry 20 sets RCR to zero and returns to a five-line wait. An extra interrupt raises the count to 21. A broken chain runs out of `NOP` instructions with a low count. Check for a lost request or a late RCR update.
 
 Only a count of 20 leads to checks 2–40. Each ordinary interrupt takes 79 cycles including entry, dispatch and return. That leaves 455 − 79 = 376 cycles for 188 two-cycle instructions. **The last 19 results count bytes between return addresses.** An unexpected gap can come from the handler timing as well as the raster interval.
 
@@ -116,7 +124,9 @@ Only a count of 20 leads to checks 2–40. Each ordinary interrupt takes 79 cycl
 
 ## Where vertical blank begins
 
-The ROM now times two events in separate runs from the same reference row. A fixed horizontal shift can cancel when comparing two raster interrupts. The interval to vertical blank also depends on where the VDC starts and ends the display within a line.
+The ROM now times two events in separate runs from the same reference row. A fixed horizontal shift can cancel when comparing two raster interrupts. The raster request follows the end of the internal display interval, while vertical blank follows its start on the next line.
+
+At 256 pixels, count from master clock 1230 to the next sync at 1365, then another 164 clocks to blank. The gap is 299 master clocks, or 99⅔ fast CPU cycles.
 
 ### 7. BLANK LINE
 
@@ -163,7 +173,7 @@ Blank now follows the raster interrupt by 106–107 cycles. A result of 1919–1
 
 **Do both interrupts continue when neither layer is visible?**
 
-The program turns off the background and sprites for 120,000 cycles so the VDC enters burst mode. It leaves them off while enabling each interrupt separately.
+The program turns off the background and sprites for 120,000 cycles, just over a frame. That covers the point where the VDC checks both layers and selects [burst mode](https://github.com/drhelius/turbo-tests/wiki/Slots#burst-mode), freeing display time for VRAM transfers. It leaves them off while enabling each interrupt separately.
 
 The counters still run with the normal 256-pixel timing. If the implementation stops generating raster requests when it skips drawing, even the initial alignment can fail with `SYNC`.
 
@@ -180,7 +190,7 @@ The last four tests move a single store across an event, then read the relevant 
 
 **When does the VDC commit to the target row?**
 
-The program changes the low byte of RCR from row 150 to 101, then tries the reverse direction in separate runs. Finishing at 452 can still create or prevent the match. At 453 the old target wins.
+The program changes the low byte of RCR from 214 to 165 (row 150 to row 101), then tries the reverse direction in separate runs. Finishing at 452 can still create or prevent the match. At 453 the old target wins.
 
 This separates the comparison from interrupt delivery. Accepting changes until the CPU takes the interrupt would reverse both results at 453. Failures confined to 452 suggest the comparison was fixed too early.
 
@@ -193,7 +203,7 @@ This separates the comparison from interrupt delivery. Accepting changes until t
 
 **Does changing only the upper byte have the same deadline?**
 
-The low byte stays at 165. A high byte of zero selects row 101, while one puts the target beyond the frame. The ROM clears or sets this byte without rewriting the low byte.
+The low byte stays at 165. A high byte of zero selects row 101, while one gives RCR = 421, beyond the last value of 325 in this frame. The ROM clears or sets this byte without rewriting the low byte.
 
 Again, 452 is in time and 453 is late. If only this test fails, check whether a high-byte write changes the comparison immediately.
 

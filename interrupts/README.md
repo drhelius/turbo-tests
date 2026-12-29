@@ -2,7 +2,9 @@
 
 An [interrupt request](https://github.com/drhelius/turbo-tests/wiki/Interrupts#mask-and-request-registers) can be pending for several instructions. It can also disappear before the handler gets to inspect it. Checking the request only after every instruction has finished updating all its registers can put an interrupt on the wrong side of a load, a store or a change to the interrupt mask.
 
-The ROM uses the timer and the video display controller (VDC) as separate sources. It records the address and status the CPU saves on entry. If the code runs `INX` three times starting with X at zero and the handler saves X equal to 1, exactly one increment finished before entry. The saved return address can identify an equally precise boundary even when the code has no room for an increment.
+The ROM uses the timer and the video display controller (VDC) as separate sources. A **handler** is the routine the CPU runs when it accepts a request. It records the address and status the CPU saves on entry.
+
+If the code runs `INX` three times starting with X at zero and the handler saves X equal to 1, exactly one increment finished before entry. The saved return address can identify an equally precise boundary even when the code has no room for an increment.
 
 ## Reading the results
 
@@ -10,9 +12,13 @@ The CPU uses its interrupt disable flag (I) to block maskable requests. `CLI` cl
 
 Read `#` as the first failed comparison in that test, `GOT` as its observation and `EXP` as its target. Hexadecimal bytes begin with `$`. Most decimal values are **counts of trials**, even when they match an instruction's cycle count. `SYNC` indicates a timing or interrupt guard failed.
 
-Check basic CPU and timer operation first. Tests 2, 3, 5 and 6 also require a working vertical blank signal. Tests 19, 20 and 22 depend on scanline timing.
+Check basic CPU and timer operation first. Tests 2, 3, 5 and 6 also require a working vertical blank signal from the VDC at the end of the picture. Tests 19, 20 and 22 depend on scanline timing.
+
+The CPU checks whether to enter a handler near the end of an instruction. Call that moment the **decision**. The status it saves on entry may already include a change that came too late for the decision.
 
 ## What happens on entry?
+
+The two sources use different [acknowledgments](https://github.com/drhelius/turbo-tests/wiki/Interrupts#clearing-a-request). Writing `$1403` clears a timer request. Reading VDC status at `$0000` returns the pending event flags and clears them.
 
 For a stable timer request the ROM lets a period expire with I set, then stops the timer without clearing its request. For a stable video request it enables the vertical blank interrupt, reads status to clear old flags and waits longer than a frame. These requests let the code choose when to allow entry.
 
@@ -20,7 +26,9 @@ For a stable timer request the ROM lets a period expire with I set, then stops t
 
 **Does the stack preserve the state the interrupted program needs?**
 
-With the timer pending, the ROM sets decimal mode (D) and carry (C), then executes `CLI` and `NOP`. The return address should point to the following `SEI`. Its address depends on the build. `EXP` shows the low or high byte for this ROM. The saved status should have D and C set, I clear and the software break bit (B) clear.
+With the timer pending, the ROM sets decimal mode (D) and carry (C), then executes `CLI` and `NOP`. The CPU still uses the old I flag for the decision at `CLI`. The `NOP` runs, so the return address should point to the following `SEI`.
+
+Its address depends on the build. `EXP` shows the low or high byte for this ROM. The saved status should have D and C set, I clear and the software break bit (B) clear.
 
 The handler captures its own status before changing it. Entry should set I and clear D for the handler. If only check 5 fails, inspect how `RTI` restores the original flags.
 
@@ -39,7 +47,7 @@ A pending vertical blank interrupt occurs once inside a timed sequence. Its hand
 
 The ROM compares two runs with the sequence against two empty runs. A missing or unusable return address in the stream gives `NONE`. Changing the delay before the stream by one cycle in each pair resolves odd lengths.
 
-After removing the measurement overhead, the main code accounts for 25 cycles, the indirect jump to the handler for 7, and its body and `RTI` for 14. The remaining 8 cycles are entry itself. A total of 25 suggests no video interrupt occurred.
+The CPU uses `RTI` to restore the saved status and return address. After removing the measurement overhead, the main code accounts for 25 cycles, the indirect jump to the handler for 7, and its body and `RTI` for 14. The remaining 8 cycles are entry itself. A total of 25 suggests no video interrupt occurred.
 
 | # | Timed sequence | Fast cycles |
 |---|---|---|
@@ -105,7 +113,7 @@ One entry suggests the CPU waited for a new transition. Three entries with X at 
 
 ## Enabling interrupts with a request already pending
 
-The next five tests arrange the same pending timer request and change just how the program admits it. Watch the distinction between the status used to decide on entry and the status saved once entry begins.
+Tests 7–11 keep a timer request pending. Each changes the instruction that lets the CPU accept it. Compare the saved state with the number of instructions that actually ran after the change.
 
 ### 7. AFTER CLI
 
@@ -165,7 +173,7 @@ A saved X of zero in the first run can mean immediate entry or no entry. A repea
 
 **Can a pending timer interrupt get ahead of the software break handler?**
 
-The instruction after `CLI` is `BRK`. It starts its own handler with I set. After two `NOP` instructions that handler records how many timer entries have occurred. A 1 here exposes early timer service, though it cannot locate the exact point of entry.
+The instruction after `CLI` is `BRK`. Unlike `CLI`, `BRK` uses its new I flag immediately. It starts its own handler with I set. After two `NOP` instructions that handler records how many timer entries have occurred. A 1 here exposes early timer service, though it cannot locate the exact point of entry.
 
 Returning from the break restores I clear. The timer should enter before the first increment. Together, the counts check the ordering on both sides of the break.
 
@@ -177,11 +185,13 @@ Returning from the break restores I clear. The timer should enter before the fir
 
 ## Measuring the time available for a request
 
-Tests 12–18 and 21 repeat a short sequence at **64 consecutive start times**. In each trial a write starts the timer at reload 0. Measured from the end of that write, the sequence begins 972 through 1035 fast cycles later. This moves the instruction past the first timer request one cycle at a time.
+Tests 12–18 and 21 repeat a short sequence at **64 consecutive start times**. In each trial a write starts the timer at reload 0. Measured from the end of that write, the sequence begins 972 through 1035 fast cycles later. The first request comes just after cycle 1024. Moving the sequence one cycle at a time puts the same request before, during or after the instruction being measured.
 
 The handler records the return address. A trial counts only when that address points immediately past the **last instruction in the sequence**. For `LDA` followed by `NOP`, an interrupt between them adds nothing to the count. One immediately after `NOP` adds one.
 
-An ordinary two-cycle `NOP` has two chances to catch a request that missed the preceding instruction. Moving an [interrupt decision](https://github.com/drhelius/turbo-tests/wiki/IRQ-timing#the-normal-decision) earlier can take a chance away from one instruction and give it to the next. The counts measure how many starts work, so an equal shift of every decision could pass unnoticed.
+The number of matching starts measures the distance between two consecutive decisions in fast CPU cycles. For example, an ordinary two-cycle `NOP` normally catches two starts. If the preceding instruction decides one cycle early, the interval grows to three.
+
+Moving an [interrupt decision](https://github.com/drhelius/turbo-tests/wiki/IRQ-timing#the-normal-decision) earlier can take a chance away from one instruction and give it to the next. The counts measure how many starts work, so an equal shift of every decision could pass unnoticed.
 
 ### 12. DECISION
 
@@ -273,9 +283,13 @@ The second sweep adds a `NOP`. Any entry immediately after it suggests the new m
 
 The ROM writes zero to `$1403` while the timer request moves through `STZ`. Clearing the source itself can prevent entry. At high speed only one of the usual five starts should still enter immediately after the store.
 
-In the timing model a newly acknowledged request remains visible to the CPU for three master clocks from its arrival. Moving the start by one fast cycle shifts the request by those same three clocks. Only one start fits. In timer alignment 1 the request at master clock 3081 must still count at the fast decision at 3083. Holding it for only two clocks would give zero matches there. Counting entries cannot tell us whether the flag was still set inside the handler.
+The timing model keeps a request visible to the CPU for three master clocks from its arrival, even if a write has cleared the bit. One fast CPU cycle is three clocks, so only one start fits that interval.
 
-The second sweep puts `CSL` and `NOP` before the store. The slow store spans twenty fast cycles. The same model predicts one match, and the test accepts zero through two. Five fast matches would suggest the acknowledge never influences that decision.
+For example, in [timer alignment 1](https://github.com/drhelius/turbo-tests/wiki/Timer-edges#three-power-on-alignments) the request arrives at master clock 3081 from the end of the start write.
+
+For a fast store ending at cycle 1028 the CPU decides one master clock before the end, at `1028 × 3 − 1 = 3083`. It can still accept that request. Holding it for only two clocks would give zero matches there. Counting entries cannot tell us whether the flag was still set inside the handler.
+
+The second sweep switches the CPU to low speed with `CSL` and executes a `NOP` before the store. The slow store spans twenty fast cycles. The same model predicts one match, and the test accepts zero through two. Five fast matches would suggest the acknowledge never influences that decision.
 
 | # | Observation | Matching starts |
 |---|---|---|
@@ -305,7 +319,9 @@ Five starts should enter immediately after the load. In all five the load sees t
 
 **Does a long video memory wait reopen the interrupt decision?**
 
-At cycle 199 of row 98 the ROM starts a sequence with the memory width register set to `$0013` for video RAM (VRAM) access mode 3. It starts the timer, waits 440 `NOP` instructions and uses `ST2` to start a word write. The following `ST1` normally stalls for more than 200 cycles. The ROM counts increments before entry. It does not measure the length of the stall.
+At cycle 199 of row 98 the ROM starts a sequence with the memory width register set to `$0013` for [video RAM (VRAM) access mode 3](https://github.com/drhelius/turbo-tests/wiki/Waits#waiting-through-a-mode-3-row). In this mode the VDC cannot serve the CPU’s word request while it fetches the background.
+
+The ROM starts the timer, waits 440 `NOP` instructions and uses `ST2` to submit a word write. The following `ST1` needs the same port while that write is still pending. It normally stalls for more than 200 cycles. The ROM counts increments before entry. It does not measure the length of the stall.
 
 The timer request falls inside that wait, after the decision for `ST1`. The next `INX` runs before entry. X at zero suggests another decision during or after the stall. X at 4 can indicate too little waiting. The saved value stays at `$FF` if the handler never runs. Check MODE 3 ROW in `vram.pce` to isolate the wait itself.
 
@@ -318,7 +334,7 @@ The timer request falls inside that wait, after the decision for `ST1`. The next
 
 **Which extra cycle matters when the instruction touches video twice?**
 
-The 64 timer starts now cover three nine-cycle instructions at unused VCE address `$0406`. `INC` and `TSB` read and then write. The read's extra cycle comes before the decision, while the [extra cycle of the final write](https://github.com/drhelius/turbo-tests/wiki/IRQ-timing#accesses-to-the-vdc-and-vce) comes after it.
+The 64 timer starts now cover three nine-cycle instructions at unused VCE address `$0406`. `INC` and `TSB` read and then write. The read's extra cycle comes before the decision, while the extra cycle of the final write comes after it.
 
 `TST` reads once and still has work left after its read. Its decision includes all nine cycles. If `INC` also gives 9, check whether the final write delayed the decision. The following `NOP` should gain one start only after `INC`.
 
@@ -336,7 +352,9 @@ The 64 timer starts now cover three nine-cycle instructions at unused VCE addres
 
 The ROM repeats the 32 starts at 329–360 of row 100 and inserts `CSL` before the load. The switch takes six fast cycles, so the slow load begins at 429–460. At low speed more time separates the status read from the interrupt decision.
 
-For a load ending at master clock `z`, the status includes requests through `z − 19` and the CPU decides at `z − 16`. That leaves three clocks, `z − 18` through `z − 16`, where the read misses the flag but the handler still gets it. Each start moves the load by three master clocks, so exactly one start should enter immediately after it. Many matches suggest the read failed to remove the request soon enough.
+For a load ending at master clock `z`, the [status read](https://github.com/drhelius/turbo-tests/wiki/IRQ-timing#vdc-status-reads) includes requests through `z − 19` and the CPU decides at `z − 16`.
+
+That leaves three clocks, `z − 18` through `z − 16`, where the read misses the flag but the handler still gets it. Each start moves the load by three master clocks, so exactly one start should enter immediately after it. Many matches suggest the read failed to remove the request soon enough.
 
 | # | Observation | Matching starts |
 |---|---|---|

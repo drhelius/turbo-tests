@@ -1,8 +1,10 @@
 # timer.pce — Following the HuC6280 countdown from start to interrupt
 
-The HuC6280 exposes three stages of a timer interrupt. It can read a counter, see an interrupt request, or enter an interrupt handler. A simple countdown that calls the handler as soon as it reaches zero misses an entire unit of time. [Zero lasts as long as any other count](https://github.com/drhelius/turbo-tests/wiki/Timer#count-the-time-spent-at-zero), and a request can remain pending while the CPU ignores it.
+The HuC6280 timer counts down in units of 1024 fast CPU cycles. Each fast cycle lasts three master clocks. It spends a whole unit at each value, [including zero](https://github.com/drhelius/turbo-tests/wiki/Timer#count-the-time-spent-at-zero). Stepping below zero is **underflow**. The counter briefly reads `$7F`, reloads and requests an interrupt.
 
-Writing `$0C00` sets the value to load at the next start or underflow. Writing 1 to `$0C01` starts a stopped timer. A read of either address gives the current count in bits 0–6. Bit 2 of `$1403` shows the request. The ROM keeps just that bit for request checks, so `$04` means pending and `$00` means clear.
+The ROM checks three things separately. What does the counter read? When does the request bit appear? When does the CPU enter the handler? A counter that signals as soon as it reaches zero is a full unit early. A correct request may remain pending while the CPU masks it.
+
+Writing `$0C00` sets the **reload value**, the number to use at the next start or underflow. Writing 1 to `$0C01` starts a stopped timer. A read of either address returns the count in bits 0–6. The ROM keeps just bit 2 of `$1403` for request checks, so `$04` means pending and `$00` means clear. Writing any value to `$1403` acknowledges the request.
 
 ## Reading times and failures
 
@@ -14,7 +16,7 @@ The ROM uses instruction timing as its clock. A common shift across many tests w
 
 ## Counting down and repeating
 
-One timer unit takes 1024 fast cycles. Reload 1 gives one unit at 1 and another at 0, so the period is 2048 cycles. The first five tests follow both the count and the request across several such boundaries.
+Reload 1 gives one unit at 1 and another at 0, so the period is 2048 cycles. The first five tests follow both the count and the request across several such boundaries.
 
 ### 1. COUNTER
 
@@ -38,7 +40,9 @@ The maximum reload exercises every counter bit. If only later transitions drift,
 
 For reload `N`, the nominal period is `P = (N + 1) × 1024`. The program reads the request in separate runs at `P + 1` and `P + 4`. The interrupt is masked so no handler can acknowledge it.
 
-The timer's alignment at power-on can move the first set read between `P + 3` and `P + 4`. These checks deliberately leave room for both. They would also accept `P + 2`, so a pass alone cannot locate the exact transition or tell us when a handler would run. An early `$04` calls for checking the previous acknowledgment and the start time. A late `$00` suggests a delayed or missing request.
+The timer and CPU clocks can [line up in three ways at power-on](https://github.com/drhelius/turbo-tests/wiki/Timer-edges#three-power-on-alignments). The first read that sees the bit set can end at `P + 3` or `P + 4`. The ROM also accepts a transition at `P + 2`, so a pass alone cannot locate the exact transition or tell us when a handler would run.
+
+An early `$04` calls for checking the previous acknowledgment and the start time. A late `$00` suggests a delayed or missing request.
 
 | # | Reload and read times | Request bit |
 |---|---|---|
@@ -123,7 +127,9 @@ A second run changes 3 to 0. After clearing the earlier request at 4300, the ROM
 
 The ROM writes 20 to the reload register just before or after a period ends. It waits 40 cycles, then spends five cycles reading the counter. A read of `$14` means the new period already uses 20.
 
-In the high-speed timing model the [last write in time](https://github.com/drhelius/turbo-tests/wiki/Timer-edges#last-write-to-the-reload-register) ends at 1027 for reload 0 and 2051 for reload 1. Depending on the alignment at power-on, a counter read ending at that same cycle would see `$7F` or the value already reloaded. The write takes effect two master clocks before the end of its cycle. The ROM skips the exact deadline in both pairs, so a pass alone cannot establish it. An old value on the earlier side suggests the chip chose its reload too soon. A new value on the later side suggests it chose too late.
+At high speed the write takes effect two master clocks before the end of its CPU cycle. In the timing model the [last write in time](https://github.com/drhelius/turbo-tests/wiki/Timer-edges#last-write-to-the-reload-register) ends at 1027 for reload 0 and 2051 for reload 1. Depending on the alignment at power-on, a counter read ending at that same cycle would see `$7F` or the value already reloaded.
+
+The ROM skips the exact deadline in both pairs, so a pass alone cannot establish it. An old value on the earlier side suggests the chip chose its reload too soon. A new value on the later side suggests it chose too late.
 
 | # | Initial reload and write times | Counter 45 cycles later |
 |---|---|---|
@@ -154,7 +160,9 @@ Only bit 0 matters. Missing the start with `$FF` suggests a whole-byte compariso
 
 During the first unit at 1, the ROM changes the reload to 7 and writes 1 to control again. Seeing 7 now would reveal an unintended reload.
 
-Separate runs keep reload 1 and repeat the start at 1500. Both requests should stay on their original schedule. If the second start resets the divider, the first request moves to just after 3548. Check 3 then misses it at 2052 and check 4 still finds it at 4097 because the acknowledgment at 3000 came too early.
+In separate runs the ROM keeps reload 1 and repeats the start at cycle 1500. By then the counter has reached zero and is partway through its final unit. Both requests should stay on their original schedule.
+
+If the second start reloads 1 and restarts the entire countdown, the first request moves to just after `1500 + 2048 = 3548`. Check 3 then misses it at 2052 and check 4 still finds it at 4097 because the acknowledgment at 3000 came too early. Restarting only the current unit would instead put that first request just after 2524.
 
 | # | Operation and read times | Expected byte |
 |---|---|---|
@@ -162,11 +170,13 @@ Separate runs keep reload 1 and repeat the start at 1500. Both requests should s
 | 2–3 | Repeat start at 1500, read request at 2049 and 2052 | `$00`, `$04` |
 | 4–5 | Repeat start at 1500, clear at 3000 and read request at 4097 and 4100 | `$00`, `$04` |
 
+For tests 11–14 the important boundary is the [midpoint of a 1024-cycle unit](https://github.com/drhelius/turbo-tests/wiki/Timer#stopping-in-the-middle-of-a-unit). A high-speed stop ending 512 cycles into the unit preserves the count. One ending at 513 causes an extra step. If the count is zero, that step can raise an interrupt request.
+
 ### 11. RESTART
 
 **What survives a stop followed by a fresh start?**
 
-Starting at 5, the ROM stops at 2405, in the first half of the third unit. It writes reload 9 while stopped. The frozen counter should show 3 until a new start loads 9.
+Starting at 5, the ROM stops at cycle 2405. Two full units have elapsed, leaving `2405 − 2048 = 357` cycles in the third. That is still in the first half. It writes reload 9 while stopped. The frozen counter should show 3 until a new start loads 9.
 
 With reload 0 a 400-cycle delay and a five-cycle store put the stop at 405. After a 100-cycle delay the ROM starts again and measures from **that second start**. A request at 1025 would suggest that the timer kept part of the unfinished unit.
 
@@ -193,9 +203,9 @@ The stops at 511 and 1535 fall just before successive midpoints. A value one too
 
 **Does stopping late in a unit count the unfinished unit?**
 
-With the same reload of 5, the ROM now [stops just past the midpoint](https://github.com/drhelius/turbo-tests/wiki/Timer#stopping-in-the-middle-of-a-unit) or later in that half. It reads the counter 45 cycles after each stop. The count should have dropped once more, even though the next full unit has yet to elapse.
+With the same reload of 5, the ROM now stops in the second half of a unit. It reads the counter 45 cycles after each stop. The count should have dropped once more, even though the next full unit has yet to elapse.
 
-Compare the stop at 514 with the one at 511 in test 12. Cycle 513 is the earliest end of a stop write that causes the extra decrement. The counter is sampled 45 cycles after the stop. Tests 12–14 skip 512 and 513, so a one-cycle error can pass. Freezing the counter at both points would give 5 twice.
+Compare the stop at 514 with the one at 511 in test 12. Tests 12–14 skip 512 and 513, so a one-cycle error can pass. Freezing the counter at both points would give 5 twice.
 
 | # | Stop time | Frozen counter |
 |---|---|---|
@@ -285,7 +295,7 @@ With reload 0 the ROM skips 1026–1029, including 1028 where the console model 
 
 **Does a masked request reach the handler when enabled later?**
 
-At reload 0 the handler reached through vector `$FFFA` clears the request, counts its entry and returns. A 3500-cycle delay leaves time for three entries. A stuck request can trip the guard at 64 entries and show `SYNC`.
+The CPU gets the timer handler address from the vector at `$FFFA`. With reload 0 the handler clears each request, counts the entry and returns. A 3500-cycle delay leaves time for three entries. A stuck request can trip the guard at 64 entries and show `SYNC`.
 
 Next the ROM masks the timer at `$1402` for 1500 cycles and then unmasks it. One pending request should reach the handler. If only the last check fails, inspect whether the mask discarded that request.
 
@@ -301,7 +311,9 @@ Next the ROM masks the timer at `$1402` for 1500 cycles and then unmasks it. One
 
 Each run starts at high speed with reload 0. The ROM clears X and ends the stop at 700 fast cycles, switching to low speed before the stop in the second trial. Six `INX` instructions follow. The handler saves X, so its value counts completed increments.
 
-Two fast increments or one slow increment fit before entry. Zero would mean immediate entry. The saved byte starts at `$FF` so a missing entry leaves a distinct value. Stopping at 250 provides a control in the first half.
+A stop at 700 is past the midpoint of the unit spent at zero. Its request arrives too late for the CPU’s decision during the first fast `INX`, but in time for the second. At low speed the first `INX` lasts long enough to accept it.
+
+Expect X to be 2 at high speed or 1 at low speed. Zero would mean immediate entry. The saved byte starts at `$FF` so a missing entry leaves a distinct value. Stopping at 250 provides a control in the first half.
 
 | # | Stop and observation | Expected byte |
 |---|---|---|

@@ -2,6 +2,8 @@
 
 The SuperGrafx has two video display controllers (VDCs), A and B. Each has its own video memory (VRAM). The HuC6202 video priority controller (VPC) combines their pictures. It also decides which chip receives the CPU's [dedicated video instructions](https://github.com/drhelius/turbo-tests/wiki/SuperGrafx#routing-st0-st1-and-st2). Applying that choice to every video access can send a block of graphics to the wrong chip.
 
+A uses CPU ports `$0000–$0003` and B uses `$0010–$0013` in the hardware page. The CPU also has three instructions with no destination address. `ST0` selects a register, `ST1` writes its low byte and `ST2` writes its high byte. Bit 0 of `$000E` routes those three instructions to A when clear and B when set.
+
 For example, write 1 to `$000E` to select B. A subsequent `ST1` writes B's low data byte, but `STA $0002` still writes A's. The ROM makes the difference visible by putting a different word at the same address in each VRAM and checking **both** after a write. The register checks observe what the CPU can read back. Use `visual-sgx.sgx` to check which picture actually reaches the screen.
 
 Run in SuperGrafx mode. Startup displays `THIS ROM NEEDS A SUPERGRAFX` if writing RAM bank `$F9` also changes the test byte in `$F8`. Each result line shows `PASS` or the first failed check number, the value read and the expected value.
@@ -42,7 +44,7 @@ Each window has a 10-bit width. The low byte holds eight bits, leaving only bits
 
 **Does a partial write preserve the rest of the window width?**
 
-Starting with window 1 at `$212`, the ROM writes `$34` to the low byte, then `$01` to the high byte. The position should move through `$234` to `$134`. After each write it reads the byte it left alone. A zero there suggests that the write replaced the whole position. The last read also checks that window 2 kept its initial low byte.
+Starting with window 1 at `$212`, the ROM writes `$34` to the low byte, then `$01` to the high byte. The width should change through `$234` to `$134`. After each write it reads the byte it left alone. A zero there suggests that the write replaced the whole width. The last read also checks that window 2 kept its initial low byte.
 
 | # | Byte left untouched | Expected byte |
 |---|---|---|
@@ -142,7 +144,9 @@ The final tests separate three CPU behaviors that can affect video code even whe
 
 **Do accesses to the VPC and B cost the same extra cycle as accesses to A?**
 
-An absolute load or store normally takes five fast CPU cycles. A video register adds one. The ROM counts how many two-cycle `NOP` instructions fit before a timer interrupt, with and without the instruction under test. Repeating each run with a one-cycle shift lets the ROM distinguish five from six cycles.
+An absolute load or store normally takes five fast CPU cycles. A video register adds one. The ROM counts how many two-cycle `NOP` instructions fit before a timer interrupt, with and without the instruction under test.
+
+A single run resolves pairs of cycles because each `NOP` takes two. The ROM shifts the start by one cycle and repeats. For each extra cycle taken by the code, one of the two runs fits one fewer `NOP`. Adding the two differences separates five cycles from six.
 
 A result of 5 suggests a missing video cycle at that address. `NONE` means the timer failed to interrupt the counting sequence, so there is no usable duration.
 
@@ -156,7 +160,9 @@ A result of 5 suggests a missing video cycle at that address. `NONE` means the t
 
 **Does each of the four 8 KiB work RAM banks retain its own byte?**
 
-Memory page register 3 (MPR3) chooses which bank appears at `$6000–$7FFF`. The ROM maps `$FB` down to `$F8`, writing a different byte at `$7000` each time. It then reads the banks in ascending order. If the upper pair mirrors the lower pair, the last two writes overwrite the first two, giving `$5A` and `$5B` again in checks 3 and 4.
+Each [memory page register](https://github.com/drhelius/turbo-tests/wiki/Memory#eight-windows) selects one 8 KB bank for part of the CPU address space. MPR0 covers `$0000–$1FFF` and MPR3 chooses which bank appears at `$6000–$7FFF`.
+
+The ROM maps `$FB` down to `$F8`, writing a different byte at `$7000` each time. It then reads the banks in ascending order. If the upper pair mirrors the lower pair, the last two writes overwrite the first two, giving `$5A` and `$5B` again in checks 3 and 4.
 
 | # | Bank mapped for the read | Expected byte |
 |---|---|---|

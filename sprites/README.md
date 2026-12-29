@@ -1,10 +1,12 @@
 # sprites — Finding sprite pixels with the collision flag
 
-A sprite can look right and still cause a game to miss a hit. The PC Engine's video display controller (VDC) reports when an opaque pixel of sprite 0 meets an opaque pixel of another sprite. It also reports [overflow](https://github.com/drhelius/turbo-tests/wiki/Sprites#cells-that-fit-in-a-row) when more sprite data is needed than it can fetch for one row. This ROM uses those two flags to find out which pixels actually reached the collision detector.
+A sprite can look right and still cause a game to miss a hit. The PC Engine's video display controller (VDC) reports when an opaque pixel of sprite 0 meets an opaque pixel of another sprite.
+
+It also reports [overflow](https://github.com/drhelius/turbo-tests/wiki/Sprites#cells-that-fit-in-a-row) when more sprite data is needed than it can fetch for one row. The ROM uses collision to locate a known pixel. If that pixel disappears from a crowded row, overflow can tell us why.
 
 For example, put a single opaque pixel at (1, 2) inside sprite 0. Put the only opaque pixel of sprite 1 at that exact spot, then move it one pixel right. Both sprite rectangles overlap in either position.
 
-The [collision bit](https://github.com/drhelius/turbo-tests/wiki/Collision#pixels-that-collide) should change from 1 to 0. Once that works, the same method can locate a mark in a flipped sprite or tell whether the last half of a wide sprite made it onto a busy row.
+The collision bit should change from 1 to 0. Once that works, the same method can locate a mark in a flipped sprite or tell whether the last half of a wide sprite made it onto a busy row.
 
 **Read the test name first, then use `#` to find the first failed check within that test.** `GOT` is the observed value and `EXP` is the expected value. In a group of checks, read the results in the order of the listed positions or settings. The usual flag check loads the sprite table, reads status to clear old events, waits about one frame, then reads status again and keeps just these two bits.
 
@@ -53,7 +55,7 @@ A hit in the first check suggests that any pair can set the flag. If only the se
 
 **Which control bits must be on for a contact to reach status?**
 
-The two marks stay together at (64, 64). The ROM changes only the VDC control register (CR). With both layers showing, disabling the collision interrupt must also suppress the status bit. With detection enabled, hiding the sprites removes the contact.
+The two marks stay together at (64, 64). The ROM changes only the VDC control register (CR). Bit 0 enables the collision interrupt. Bits 6 and 7 show sprites and background respectively. With both layers showing, disabling the collision interrupt must also suppress the status bit. With detection enabled, hiding the sprites removes the contact.
 
 The last check hides the background alone. A missing hit there suggests that the implementation requires both layers for detection.
 
@@ -65,7 +67,7 @@ The last check hides the background alone. A missing hit there suggests that the
 
 ## Building a sprite from cells
 
-A cell is a 16 × 16 pattern stored in 64 words of video memory (VRAM). The ROM puts eight cells starting at word `$4000`, each with a single mark in a different place. In a full 32 × 64 sprite they form four rows of two cells, numbered 0 and 1 across the top through 6 and 7 across the bottom.
+A [cell](https://github.com/drhelius/turbo-tests/wiki/Sprite-data#pattern-cells) is a 16 × 16 pattern stored in 64 words of video memory (VRAM). The ROM puts eight cells starting at word `$4000`, each with a single mark in a different place. In a full 32 × 64 sprite they form four rows of two cells, numbered 0 and 1 across the top through 6 and 7 across the bottom.
 
 For these checks and test 21, sprite 0 begins at screen position (48, 48). The probe is the top left pixel of sprite 1. **Coordinates in the tables are relative to sprite 0.** Probing (1, 2) therefore puts the probe at screen position (49, 50).
 
@@ -203,15 +205,17 @@ If tests 8 and 9 pass separately, check whether calculating one reflected coordi
 
 ## Which sprite data reaches the detector
 
-The memory width register (MWR) selects how the VDC reads sprite patterns. That choice can affect both the bits available for each pixel and the number of cells the VDC can read before it needs video memory for the background.
+Bits 2 and 3 of the memory width register (MWR) select the [sprite access mode](https://github.com/drhelius/turbo-tests/wiki/Sprite-data#sprite-access-modes). That choice can affect both the bits available for each pixel and the number of cells the VDC can read before it needs video memory for the background.
 
 ### 11. PLANES
 
 **Can a pixel become transparent just by changing which planes are read?**
 
-A sprite pixel has four color bits stored in separate planes. A pixel with all fetched bits zero is transparent. At (64, 64), sprite 0 has only bit 0 set and sprite 1 only bit 2. Both count in normal mode. In sprite mode 1, the default pair of planes 0 and 1 leaves sprite 1 transparent.
+A sprite pixel has four color bits stored in separate planes. A pixel with all fetched bits zero is transparent. At (64, 64), sprite 0 has only bit 0 set and sprite 1 only bit 2. Both count in sprite access mode 0, which uses all four planes. In sprite mode 1, the default pair of planes 0 and 1 leaves sprite 1 transparent.
 
-Setting bit 0 of sprite 1's pattern word selects planes 2 and 3 for that sprite, restoring the hit. The last check clears that bit and changes to mode 3. A hit there shows that plane 2 contributes in this setting. The other bit setting in mode 3 is outside this check.
+Word 2 of each sprite entry holds the pattern number shifted left by one. In mode 1 the remaining low bit chooses the plane pair. Setting bit 0 of sprite 1’s pattern word selects planes 2 and 3 for that sprite, restoring the hit.
+
+The last check clears that bit and changes to mode 3. A hit there shows that plane 2 contributes in this setting. The other bit setting in mode 3 is outside this check.
 
 | # | Sprite setup or probe position | Expected flags |
 |---|---|---|
@@ -224,7 +228,7 @@ Setting bit 0 of sprite 1's pattern word selects planes 2 and 3 for that sprite,
 
 **Does the row limit count 16-pixel cells even when a sprite is off the left edge?**
 
-On row 64, sprite 0 and the last sprite have marks at x = 64. Every intervening sprite starts at x = −32, entirely off screen. They still use slots because they intersect the row. At 16 narrow sprites or eight wide ones the last mark fits. Adding one more should replace collision with overflow.
+On row 64, sprite 0 and the last sprite have marks at x = 64. Every intervening sprite starts at x = −32, entirely off screen. They still count toward the cell limit because they intersect the row. At 16 narrow sprites or eight wide ones the last mark fits. Adding one more should replace collision with overflow.
 
 A late hit suggests that the off-screen entries or the second cells of wide sprites cost too little. In the last check the overflow interrupt is disabled. The extra sprite still cannot collide and overflow must no longer appear in status.
 
@@ -238,7 +242,7 @@ A late hit suggests that the off-screen entries or the second cells of wide spri
 
 **What if the sixteenth cell is only half of a sprite?**
 
-Fifteen narrow sprites, including sprite 0, precede a wide one. Its left mark at x = 64 occupies slot 16 and collides. Its right mark at x = 80 needs slot 17 and causes overflow. Moving sprite 0 to x = 80 must therefore remove the collision while preserving overflow.
+Fifteen narrow sprites, including sprite 0, precede a wide one. Its left mark at x = 64 occupies cell 16 on the row and collides. Its right mark at x = 80 needs a seventeenth cell and causes overflow. Moving sprite 0 to x = 80 must therefore remove the collision while preserving overflow.
 
 If the first collision is missing, check for rejection of the whole wide sprite. If the second appears, check for acceptance of both halves. Removing one intervening sprite makes both halves fit and confirms that the right mark can collide.
 
@@ -252,7 +256,9 @@ If the first collision is missing, check for rejection of the whole wide sprite.
 
 **Can a wider display cause overflow before the sixteenth cell?**
 
-At the slowest dot clock a normal line provides 336 dot periods for these fetches. The background uses the visible width plus 16 dots. Extending the picture to 272 pixels leaves 336 − 272 − 16 = 48 periods for sprite patterns. With costs of 4, 8 and 16 periods per cell, modes 0, 2 and 3 fit 12, 6 and 3 cells.
+At four master clocks per dot, a line of 1365 clocks holds 341 dots. Only complete groups of eight count toward the fetch time, giving 42 × 8 = 336 dot periods. The background uses the visible width plus 16 dots.
+
+Extending the picture to 272 pixels leaves 336 − 272 − 16 = 48 periods for sprite patterns. With costs of 4, 8 and 16 periods per cell, modes 0, 2 and 3 fit 12, 6 and 3 cells.
 
 As in test 12, only the last sprite can hit sprite 0. If mode 0 still collides at 13 or 16 cells, check for a fixed cap that ignores time spent fetching the background.
 
@@ -299,7 +305,7 @@ The initial memory setting is MWR `$0010`, a 64 × 32 tile map with normal sprit
 
 **Does the CPU see overflow before the first pixel of the crowded row?**
 
-Seventeen narrow sprites intersect row 64. The VDC knows they exceed the limit while preparing the row. At 256 pixels the CPU takes the interrupt at cycle 558 from row 63, or 103 cycles from row 64. That is 30 cycles before the leftmost collision in test 17. Check 2 confirms the interrupt source in the handler.
+Seventeen narrow sprites intersect row 64. The [overflow request](https://github.com/drhelius/turbo-tests/wiki/Sprites#overflow-interrupt) comes while the VDC is preparing the row, before any sprite pixel appears. At 256 pixels the CPU takes the interrupt at cycle 558 from row 63, or 103 cycles from row 64. That is 30 cycles before the leftmost collision in test 17. Check 2 confirms the interrupt source in the handler.
 
 The ROM repeats the timing at 352 and 512 pixels. A result during visible drawing suggests that overflow waits for a pixel. An error confined to one width points to the horizontal timing for that setting.
 
@@ -331,7 +337,9 @@ The other widths start at x = 1. Their different dot clocks give separations of 
 
 **Does moving one pixel at a time preserve the fraction of a CPU cycle?**
 
-In the 256-pixel setup, the raster request is 135 clocks before sync. The first pixel leaves the VDC 264 clocks after sync. A contact at x therefore follows the request by `399 + 4 × x` master clocks. The CPU sees four cycles for every three pixels. Moving the contact from x = 63 to 78 on row 64 therefore adds 20 cycles in uneven steps. The first and last results are fixed. The placement of each two-cycle step depends on the alignment of the two clocks.
+In the 256-pixel setup, the raster request is 135 clocks before sync. The first pixel leaves the VDC 264 clocks after sync. A contact at x therefore follows the request by `399 + 4 × x` master clocks. The CPU sees four cycles for every three pixels.
+
+Moving the contact from x = 63 to 78 on row 64 therefore adds 20 cycles in uneven steps. The first and last results are fixed. The placement of each two-cycle step depends on the alignment of the two clocks.
 
 Read one column all the way down. At x = 64 a result of 674 selects A. With 673, the result at x = 65 selects B for 675 or C for 674. Later checks must follow that same sequence. Picking an allowed value independently for each pixel can hide a timing drift.
 
@@ -358,7 +366,9 @@ Read one column all the way down. At x = 64 a result of 674 selects A. With 673,
 
 **Can a second contact set the bit again after a status read?**
 
-On row 64 a wide sprite 0 touches sprite 1 at x = 59 and sprite 2 at x = 90. The ROM moves the first status read closer to the second contact, then reads again 110 cycles later. Each listed cycle is the end of the first read from the row 64 reference.
+On row 64 a wide sprite 0 touches sprite 1 at x = 59 and sprite 2 at x = 90. The ROM moves the first status read closer to the second contact, then reads again 110 cycles later.
+
+In the [timing model](https://github.com/drhelius/turbo-tests/wiki/Collision#reading-the-flag-during-a-row), a read samples status four master clocks before it ends. If collision is set then, the clear lasts through the end of the read. Each listed cycle is the end of the first read from the row 64 reference.
 
 At cycle 253 clearing an existing flag also loses the second contact. The ROM removes the first contact and repeats that read. Now there is no flag to clear and the second contact survives. If the second read gives the same answer in both experiments, check whether clearing depends on the value read.
 
@@ -376,7 +386,7 @@ At cycle 253 clearing an existing flag also loses the second contact. The ROM re
 
 The ROM changes one bit of CR at a time and reads status later. The table gives the end of the write in fast cycles from row 64. For two marks at x = 90, enabling collision at cycle 252 still works. One cycle later it misses.
 
-Counting master clocks from the leading edge of horizontal sync, the timing model puts the contact at 264 + 4 × 90 = 624. Cycle 252 ends at clocks 622–624 depending on CPU alignment. Even a write ending at 624 qualifies. Cycle 253 ends at 625–627 and misses.
+Counting master clocks from the leading edge of horizontal sync, the timing model puts the contact at 264 + 4 × 90 = 624. The row reference lies one to three clocks after the raster request at −135. Cycle 252 therefore ends at `−135 + (1 to 3) + 252 × 3`, or clocks 622–624. Even a write ending at 624 qualifies. Cycle 253 ends at 625–627 and misses.
 
 The sprite display bit must already be set when the VDC prepares the row. The overflow enable can change later, before the VDC reports the extra cell. In the 256-pixel model their deadlines are clocks 132 and 174. That puts the last timely writes at cycles 88 and 102, with 89 and 103 too late.
 
@@ -398,7 +408,9 @@ The final tests return to the frame-long flag check. One changes the starting pa
 
 **Which bits of the pattern word does the VDC replace when selecting a cell?**
 
-The ROM deliberately sets bits that a large sprite needs for its own column and row. For example, a 32 × 16 sprite uses bit 1 of the pattern word to choose left or right. Starting with that bit set must still give cell 0 on the left and cell 1 on the right. A miss can mean the renderer added the column to an unadjusted starting address.
+The ROM deliberately sets bits that a large sprite needs for its own column and row. The [alignment rules](https://github.com/drhelius/turbo-tests/wiki/Sprite-data#pattern-alignment) apply to the pattern number, which starts at bit 1 of the pattern word.
+
+For example, a 32 × 16 sprite uses bit 1 of the pattern word to choose left or right. Starting with that bit set must still give cell 0 on the left and cell 1 on the right. A miss can mean the renderer added the column to an unadjusted starting address.
 
 For 16 × 32 the row takes bit 2. At 32 × 64 the cell position supplies bits 1–3. The last check uses height code 3 in place of 2. Both select 64 lines, so the probe must still find the mark in the bottom band.
 
@@ -413,7 +425,9 @@ For 16 × 32 the row takes bit 2. At 32 × 64 the cell position supplies bits 1�
 
 **Does the last visible pixel of a partly hidden sprite still collide?**
 
-Two identical sprites move together across each edge of the 256 × 224 picture. For the left and top edges their only mark is in the bottom right corner of a 16 × 16 cell. An origin of −15 places that mark at coordinate 0. Moving to −16 puts it just outside. The right and bottom checks use the top left pixel instead.
+Two identical sprites move together across each edge of the 256 × 224 picture. The listed coordinates give their top left corners. Add 32 to x and 64 to y to get the stored values.
+
+For the left and top edges their only mark is in the bottom right corner of a 16 × 16 cell. An origin of −15 places that mark at coordinate 0. Moving to −16 puts it just outside. The right and bottom checks use the top left pixel instead.
 
 A miss at −15 suggests that the implementation discarded a sprite because its origin was outside the picture. A hit one step beyond any edge suggests that off-screen pixels still entered collision detection.
 

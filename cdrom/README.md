@@ -16,6 +16,8 @@ The drive tests follow a command from the first request for a byte to the releas
 
 Once commands work, **POSITION** establishes how to locate a passage of CD audio. The sound tests use those positions to check the samples. The last group runs only if the program detects an Arcade Card, an expansion with its own memory and address registers.
 
+The program stores one result per test in RAM. Automated readers can use the record numbers below. The test numbers in each guide start over at 1.
+
 | Group | RAM records | What the program observes |
 |---|---:|---|
 | 1. [Registers](registers.md) | 1–5 | Interrupt flags, enables and IRQ2 |
@@ -45,7 +47,7 @@ For example, **DATA / SECTOR TIME** with `#` 2, GOT 12 and EXP 13 means that onl
 Drive times use units of 1024 fast CPU cycles, about 0.143 ms. At 75 sectors per second, one sector takes about 93.2 units. ADPCM playback and transfer each measure how long it takes to play four bits at rate 0, about 0.5 ms. Their relative times use hundredths of that period.
 
 - **TIME** means a response did not arrive in time. RAM identifies the next comparison, which can be one past the last one.
-- **BLOCKED** means a prerequisite failed. For a drive error the high byte is the sense key and the low byte is the code. For example, `$052C` means key `$05` and code `$2C`. Local errors use the values below.
+- **BLOCKED** means a prerequisite failed. For a drive error the high byte gives the error category (sense key) and the low byte gives the specific code. For example, `$052C` means key `$05` and code `$2C`. Local errors use the values below.
 - **NONE** for the Arcade Card means its identification bytes did not match. The totals exclude its seven tests, leaving 55. In a decimal value column, NONE instead represents `$FFFF`.
 - **NO CHECKS** means the test returned without making a comparison.
 
@@ -62,7 +64,7 @@ Drive times use units of 1024 fast CPU cycles, about 0.143 ms. At 75 sectors per
 
 Look for `TURBOTST` at `$2200` and format version 1 at `$2208`. Wait for `$2209` to change from 1 (running) to 2 (finished). Then `$220A` holds the total run and `$220B` the number that did not pass. During the run `$220C` identifies the current test. `$220D` is 1 on a SuperGrafx.
 
-Test numbers restart in each guide. RAM numbers run from 1 through 62 even without the Arcade Card. Record `n` starts at `$2210 + 8 × (n − 1)`. Bytes 0–3 hold the state, comparison count, failure count and first failed comparison. Bytes 4–5 hold GOT and bytes 6–7 hold EXP, low byte first.
+RAM record numbers run from 1 through 62 even without the Arcade Card. Record `n` starts at `$2210 + 8 × (n − 1)`. Bytes 0–3 hold the state, comparison count, failure count and first failed comparison. Bytes 4–5 hold GOT and bytes 6–7 hold EXP, low byte first.
 
 | State | Meaning |
 |---:|---|

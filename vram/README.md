@@ -6,7 +6,7 @@ This matters even when every word ends up in the right place. Charging the whole
 
 ## Reading a wait total
 
-A fast CPU cycle lasts three master clocks. A dot is one pixel time, normally four master clocks in this 256-pixel picture. Cycle 0 is when the CPU takes the raster interrupt for the named row. Most trials begin their code at cycle 200 of row 100 with the background on and no sprites. Blank trials use row 232, after the last visible row.
+A fast CPU cycle lasts three master clocks. A dot is one pixel time, normally four master clocks in this 256-pixel picture. Cycle 0 is the first fast CPU boundary after the raster request for the named row. Most trials begin their code at cycle 200 of row 100 with the background on and no sprites. Blank trials use row 232, after the last visible row.
 
 To measure a wait the ROM normally schedules another raster interrupt two lines later, 910 cycles from the first. After the accesses, the CPU runs two-cycle no-operation instructions until interrupted. Each lost cycle leaves less room for those instructions.
 
@@ -22,7 +22,7 @@ For the usual 256-pixel display, the raster request is 135 master clocks before 
 
 ## Choosing the CPU DELAY column
 
-Some consoles take a little longer to let the CPU continue after a stall. Check 1 of WRITE selects a delay in master clocks and displays it as `CPU DELAY`. The ROM also stores it at `$220F`. The numbered columns in the tables below give **total wait in fast CPU cycles** for delays of 0 through 4 master clocks.
+Some consoles take a little longer to [release the CPU](https://github.com/drhelius/turbo-tests/wiki/Waits#calibrated-delays) after a stall. Check 1 of test 2, WRITE, selects a delay in master clocks and displays it as `CPU DELAY`. The ROM also stores it at `$220F`. The numbered columns in the tables below give **total wait in fast CPU cycles** for delays of 0 through 4 master clocks.
 
 Column 4 supplies an upper limit only. These are the ROM’s acceptance limits. WORK BETWEEN and WRITE, 512 PIX. use reduced allowances for short waits. Adding the full delay to every access will not reproduce those columns.
 
@@ -36,30 +36,11 @@ Column 4 supplies an upper limit only. These are the ROM’s acceptance limits. 
 
 Use the whole interval between the indicated columns, including both ends. For example, a PC Engine with a WRITE total of 23 accepts any READ total from 31 through 36. A result of 37 shows `EXP 36`. A SuperGrafx with the same WRITE total requires exactly 33.
 
-Other first totals fail. The ROM then uses column 0 on PC Engine or column 1 on SuperGrafx. Check WRITE before diagnosing later failures. The columns allow for variation between accesses and include calculated limits. They do not identify a console revision. Some figures in columns 2 and 3 are calculated, as is column 4. A PC Engine that first scores 20 and then gives slightly longer waits will fail the later checks because the ROM has no way to distinguish that variation from an emulation error.
+Other first totals fail. The ROM then uses column 0 on PC Engine or column 1 on SuperGrafx. Check WRITE before diagnosing later failures. The columns allow for variation between accesses and include calculated limits. They do not identify a console revision.
+
+Some figures in columns 2 and 3 are calculated, as is column 4. A PC Engine that first scores 20 and then gives slightly longer waits will fail the later checks because the ROM has no way to distinguish that variation from an emulation error.
 
 For reference timing, an emulator should show **CPU DELAY 0 on PC Engine and 1 on SuperGrafx**. Check this value even if all the tests pass.
-
-### Why the delay can vary
-
-These are examples from individual systems. The same CoreGrafx II gave different totals with different equipment attached.
-
-| System or setup | WRITE total | CPU DELAY |
-|---|---:|---:|
-| Two CoreGrafx units and a Duo | 20 | 0 |
-| A SuperGrafx, a white PC Engine and a Shuttle | 23 | 1 |
-| A CoreGrafx II with a different flash card | 25 | 2 |
-| The same CoreGrafx II and card with an expansion port adapter attached | 28 | 3 |
-
-The VDC holds the CPU’s RDY line low during a wait. On one CoreGrafx the voltage fell quickly and rose slowly through a resistor. Adding capacitance with oscilloscope probes slowed the rise. The CPU had to wait longer for the voltage to reach a high level. The busy flag counts in test 20 stayed the same.
-
-| Probes on RDY | Rise time constant | WRITE total | CPU DELAY |
-|---|---:|---:|---:|
-| None | Unmeasured | 20 | 0 |
-| One | 175 ns | 23 | 1 |
-| Two | 250 ns | 28 | 3 |
-
-Assuming a 4.7 kΩ resistor, the 75 ns increase corresponds to about 16 pF per probe. With one probe, READ gave 33 and then 34, and the first check of MODES 1 AND 2 gave 219 and then 226. The cause of the delay on the other systems is unknown.
 
 ## Submitting a word and waiting for it
 
@@ -82,7 +63,7 @@ With no request pending, each trial selects VWR and writes only the high byte. T
 
 **Does the next low byte have to wait for the previous word?**
 
-The CPU writes VWR high, then immediately writes VWR low to begin another word. That second access must wait for the first word to finish. Mode 0 offers the same two-dot spacing during [background fetches](https://github.com/drhelius/turbo-tests/wiki/Slots#background-interval) and vertical blank, so both sweeps use the same limits.
+The CPU writes VWR high, then immediately writes VWR low to begin another word. That second access must wait for the first word to finish. Mode 0 offers the same two-dot spacing during background fetches and vertical blank, so both sweeps use the same limits.
 
 Check 1 selects the delay as described above. Check 2 tests it independently during blanking. A difference within the allowed interval is acceptable.
 
@@ -200,7 +181,7 @@ Mode 3 gives the CPU no slots while the background is being fetched. A single st
 
 With the background active, the CPU tries a VWR write pair on row 100, then starts the same code 100 cycles later in a fresh trial. Both requests must wait for the same end of background fetching. The later one should wait about 100 cycles less. A similar error at both starts suggests the end of the fetches or the release time is displaced.
 
-At cycle 200 the setup and both writes would take 35 cycles without stalls. Cycle 235 falls at clock 571–573 from sync. The first free slot is at dot 308 and the CoreGrafx release time is clock 1267. The remaining 694–696 clocks take 232 whole fast cycles.
+At cycle 200 the setup and both writes would take 35 cycles without stalls. Cycle 235 falls at clock 571–573 from sync. The [first free slot](https://github.com/drhelius/turbo-tests/wiki/Waits#waiting-through-a-mode-3-row) is at dot 308. A mode 3 write takes seven more dots, reaching the pixel edge of dot 315 at clock 1264. The CoreGrafx releases the CPU three clocks later at 1267. The remaining 694–696 clocks take 232 whole fast cycles.
 
 | # | Start cycle | Standard wait | PC Engine with extra delay |
 |---|---|---|---|
@@ -248,7 +229,7 @@ Mode 3 makes the first free slot after background and sprite fetches easy to loc
 
 The ROM stacks 16 × 16 sprites at screen x = 32 (sprite table X = 64) across the test row. It times a write with eight entries and repeats with twelve. Each additional 16-pixel cell reserves four dots after the background. Eight cells take 128 clocks.
 
-The write now crosses sync, adding a 21-clock pause. That moves the release by 149 clocks, about 50 CPU cycles. Going from eight to twelve adds just 64 clocks, about 21 CPU cycles. A wrong difference points to the time charged per cell.
+The write now crosses sync. Five idle dots and the extra clock at sync add a [21-clock pause](https://github.com/drhelius/turbo-tests/wiki/Horizontal#active-dots). That moves the release by 149 clocks, about 50 CPU cycles. Going from eight to twelve adds just 64 clocks, about 21 CPU cycles. A wrong difference points to the time charged per cell.
 
 | # | Sprites on the row | Standard wait | PC Engine with extra delay |
 |---|---|---|---|
@@ -284,7 +265,9 @@ Reading status lets the CPU inspect a pending request without waiting for it. Th
 
 **Does changing MWR affect the current picture?**
 
-The CPU changes mode 0 to mode 3 on row 98. On row 100 it submits a VWR word and delays 100 cycles before reading status. It repeats the probe in the next picture. The first request should finish quickly. A busy result there would mean the mode changed during the picture. The second probe should still be busy. The two samples show which frame uses the change, leaving the exact deadline open.
+The CPU changes mode 0 to mode 3 on row 98. On row 100 it submits a VWR word and delays 100 cycles before reading status. It repeats the probe in the next picture. The first request should finish quickly.
+
+A busy result there would mean the mode changed during the picture. The second probe should still be busy. The two samples show which frame uses the change, leaving the exact deadline open.
 
 | # | Row 100 probe | Busy bit |
 |---|---|---|
@@ -328,9 +311,30 @@ After a write on row 100 and a 40-cycle delay, a clear bit shows that the VDC ch
 
 Each check tries eight consecutive starts in mode 0 on row 100. The CPU submits a write through VWR or a fetch through MARR, waits the indicated number of cycles and executes `LDA` on status. The result counts busy samples out of eight. For example, check 2 expects two starts still busy and six already clear.
 
-A read needs an extra dot, so the bit stays set longer. It clears before a waiting CPU can continue. If the wait totals pass but these counts fail, check the flag timing independently of CPU DELAY.
+A read needs an extra dot, so the bit stays set longer. In the [busy flag model](https://github.com/drhelius/turbo-tests/wiki/Waits#the-busy-flag), the bit clears at the end of the memory access, before a waiting CPU can continue. Status is sampled four master clocks before the end of the read. If the wait totals pass but these counts fail, check the flag timing independently of CPU DELAY.
 
 | # | Request | Cycles before the status instruction | Busy samples out of 8 |
 |---|---|---|---|
 | 1–3 | VWR high, write | 0, 2, 3 | 8, 2, 0 |
 | 4–6 | MARR high, fetch | 2, 3, 4 | 6, 3, 0 |
+
+## Why the delay can vary
+
+These are examples from individual systems. The same CoreGrafx II gave different totals with different equipment attached.
+
+| System or setup | WRITE total | CPU DELAY |
+|---|---:|---:|
+| Two CoreGrafx units and a Duo | 20 | 0 |
+| A SuperGrafx, a white PC Engine and a Shuttle | 23 | 1 |
+| A CoreGrafx II with a different flash card | 25 | 2 |
+| The same CoreGrafx II and card with an expansion port adapter attached | 28 | 3 |
+
+The VDC signals a wait by holding the CPU’s ready input (RDY) low. On one CoreGrafx the voltage fell quickly and rose slowly through a resistor. Adding capacitance with oscilloscope probes slowed the rise. The CPU had to wait longer for the voltage to reach a high level. The busy flag counts in test 20 stayed the same.
+
+| Probes on RDY | Rise time constant | WRITE total | CPU DELAY |
+|---|---:|---:|---:|
+| None | Unmeasured | 20 | 0 |
+| One | 175 ns | 23 | 1 |
+| Two | 250 ns | 28 | 3 |
+
+Assuming a 4.7 kΩ resistor, the 75 ns increase corresponds to about 16 pF per probe. With one probe, READ gave 33 and then 34, and the first check of MODES 1 AND 2 gave 219 and then 226. The cause of the delay on the other systems is unknown.

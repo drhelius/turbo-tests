@@ -10,7 +10,9 @@ For a card that passes identification, `#` identifies the first failed compariso
 
 ## Registers and the 32-bit shifter
 
-Each port has a block of 16 register addresses starting at `$1A00`, `$1A10`, `$1A20` or `$1A30`. Register numbers below are decimal offsets within a block. Registers 0 and 1 both access data. Registers 2–4 hold the base, 5–6 the offset, 7–8 the increment and 9 the control. A write to register 10 can trigger an addition. The card also has a separate set of registers for shifting and rotating bits.
+Each port has a block of 16 register addresses starting at `$1A00`, `$1A10`, `$1A20` or `$1A30`. Register numbers below are decimal offsets within a block. Registers 0 and 1 both access data. Registers 2–4 hold the base, 5–6 the offset, 7–8 the increment and 9 the control.
+
+Depending on the control, writing register 5, 6 or 10 can [add the offset to the base](https://github.com/drhelius/turbo-tests/wiki/Arcade-Card#adding-the-offset-to-the-base). The card also has a separate set of registers for shifting and rotating bits.
 
 ### 1. REGISTERS
 
@@ -86,7 +88,7 @@ Failures confined to the negative offsets in checks 3 and 8 and their return che
 
 The CPU reads port 0 through `$1A00`, `$1A01` and `$1A00`. It then checks three base bytes and two offset bytes. Control bit 0 enables the increment. With bit 4 set it goes to the base, otherwise to the offset. The offset can advance even when bit 1 excludes it from the RAM address.
 
-Bit 2 makes the increment signed when added to the base. Compare checks 16–20 with 21–25. The same `$FFFF` adds 65535 or subtracts 1 on each read. Checks 6–15 distinguish a base that can pass `$1FFFFF` from one that wraps correctly at `$FFFFFF`.
+Bit 2 makes the increment signed when added to the base. Compare checks 16–20 with 21–25. The same `$FFFF` adds 65535 or subtracts 1 on each read. Checks 6–10 catch a base cut short at the 21-bit RAM limit of `$1FFFFF`. Checks 11–15 verify that the base wraps after `$FFFFFF`, its 24-bit limit.
 
 | # | Control | Base | Offset | Increment | Base after | Offset after |
 |---|---|---|---|---|---|---|
@@ -114,7 +116,9 @@ The final three checks establish the order of the operations. With an increment 
 
 The program loads the base and offset with control clear, selects the control and makes one write. Bits 5–6 select the trigger. With `$20` it is register 5 (offset low byte), with `$40` register 6 (high byte) and with `$60` register 10. With both bits clear no write triggers the addition. Each row checks the three base bytes and then the two offset bytes.
 
-In the first row the new low byte makes the offset `$1256`. Adding that to `$001000` gives `$002256`. Using the old offset would give `$002234`. Checks 51–60 write the same byte back to show that the write itself triggers the add. If only these checks fail, look for an implementation that waits for the value to change. The last rows test signed offsets with bit 3 and wrapping of the 24-bit sum.
+In the first row the new low byte makes the offset `$1256`. Adding that to `$001000` gives `$002256`. Using the old offset would give `$002234`. Checks 51–60 write the same byte back to show that the write itself triggers the add.
+
+If only these checks fail, look for an implementation that waits for the value to change. The last rows test signed offsets with bit 3 and wrapping of the 24-bit sum.
 
 | # | Control | Base | Offset | Write to a register | Base after | Offset after |
 |---|---|---|---|---|---|---|
@@ -161,7 +165,9 @@ Next the program sets the four bases to `$012340–$012343` and reads at `$7234`
 
 Before each instruction the program restores `$10 $20 $30` at `$012340` and sets port 0 there with an increment of 1 in the base. A read returns `$10` and advances to `$012341`. If an `INC` write succeeds, it stores `$11` at that second address and advances again. Reading back the low base byte and all three data bytes distinguishes these effects.
 
-At high CPU speed the closely spaced data accesses in `INC`, `TSB` and a one-byte `TII` leave only the effects of the read. If the base ends in `$42` in check 1, 5 or 9, the port counted a second access. Check the next three bytes to see whether it also stored the write. With the slower CPU or two separate instructions, both accesses complete.
+At high CPU speed the closely spaced data accesses in `INC`, `TSB` and a one-byte `TII` leave only the effects of the read. If the base ends in `$42` in check 1, 5 or 9, the port counted a second access. Check the next three bytes to see whether it also stored the write.
+
+At low speed the two cycles last as long as eight fast cycles. At high speed, an `LDA` followed by an `STA` leaves five fast cycles between accesses. Both longer gaps let the [data write complete](https://github.com/drhelius/turbo-tests/wiki/Arcade-Card#same-port-example).
 
 The test only inspects the three bytes shown and the port position. It cannot exclude a write elsewhere. The last `TII` targets register 7 instead. That register takes the write, and the base advances using the old increment.
 

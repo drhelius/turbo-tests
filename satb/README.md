@@ -2,7 +2,7 @@
 
 Games describe sprites in video memory (VRAM). The HuC6270 video display controller (VDC) draws from its own [sprite attribute table](https://github.com/drhelius/turbo-tests/wiki/SATB#manual-and-automatic-transfers), a copy of 64 entries of four words each. Editing a sprite in VRAM can therefore leave it on screen for another frame, or indefinitely if the game never requests a new transfer.
 
-The CPU cannot read back the internal table directly. The ROM makes its contents visible through a collision. At VRAM word address `$4000`, sprites 0 and 1 each have one opaque pixel at screen position (64, 32). When the VDC draws that pair it sets status bit 0.
+The CPU cannot read back the internal table directly. The ROM makes its contents visible through a [collision](https://github.com/drhelius/turbo-tests/wiki/Collision#pixels-that-collide). At VRAM word address `$4000`, sprites 0 and 1 each have one opaque pixel at screen position (64, 32). When the VDC draws that pair it sets status bit 0.
 
 An empty list at `$4100` leaves the bit clear. For example, clearing sprite 0's Y coordinate in VRAM moves it above the picture. A collision after that edit means the old position was still in use. The ROM reads this flag even when the sprite colors blend into the background.
 
@@ -113,7 +113,7 @@ The table owns VRAM, but status bit 6 reports a pending CPU request. It should a
 
 ## How long the transfer takes
 
-For the rest of the guide, cycle 0 is when the CPU takes the raster interrupt for row 223, the last visible row. Each line lasts 455 fast CPU cycles. A cycle lasts three master clocks. The counts continue across lines. They include the wait for blanking and the delay before the CPU takes the [completion interrupt](https://github.com/drhelius/turbo-tests/wiki/SATB#completion).
+For the rest of the guide, cycle 0 is the first fast CPU boundary after the raster request for row 223, the last visible row. Each line lasts 455 fast CPU cycles. A cycle lasts three master clocks. The counts continue across lines. They include the wait for blanking and the delay before the CPU takes the completion interrupt.
 
 The timing code starts at cycle 200. It runs twice, shifting entry into a stream of two-cycle no-operation instructions by one cycle to resolve odd times. `NONE` means the stream ended without an interrupt. Resolve a raster synchronization error (`SYNC`) before interpreting cycle counts. Ranges include both ends.
 
@@ -127,21 +127,27 @@ A dot is one pixel time. The ROM changes the dot clock and adjusts the horizonta
 
 For the usual 256-pixel display, the raster request is 135 master clocks before the next horizontal sync. Cycle 0 begins one to three clocks after the request. To locate fast cycle `t` from that sync, use `3 × t + alignment − 135` and subtract 1365 for each further line.
 
-The alignment can change at power-on and move a result by one CPU cycle. For instance, cycle 545 is clock 136–138 of the first blank line. Cycle 547 is 142–144. The deadline at 140 falls between them.
+At 352 and 512 pixels replace 135 with 105 and 93 respectively. The alignment can change at power-on and move a result by one CPU cycle.
 
-The following model intervals start at the vertical blank interrupt request and end when the table completion request appears in `$1403`. They are in master clocks. The checks below count CPU cycles from the earlier raster reference.
+Bits 0–1 of the memory width register (MWR) select the VRAM access mode. The VDC transfers one word in four active dots in mode 0 and eight in mode 3. The schedule pauses around horizontal sync, so elapsed clocks also depend on how many line boundaries the transfer crosses.
 
-| Picture width | Mode 0 | Mode 3 |
-|---|---:|---:|
-| 256 pixels | 4161 | 8320 |
-| 352 pixels | 3116 | 6230 |
-| 512 pixels | 2054 | 4112 |
+The first time column gives the [vertical blank request](https://github.com/drhelius/turbo-tests/wiki/SATB#start-of-the-transfer) in master clocks from horizontal sync on the first blank line. The mode columns count master clocks from that request until the table completion request appears in `$1403`. The ROM reports CPU cycles from the earlier raster reference.
+
+| Picture width | Blank request from sync | Mode 0 interval | Mode 3 interval |
+|---|---:|---:|---:|
+| 256 pixels | 164 | 4161 | 8320 |
+| 352 pixels | 172 | 3116 | 6230 |
+| 512 pixels | 227 | 2054 | 4112 |
 
 ### 8. TIME 256
 
 **Do manual and automatic loads finish together?**
 
-At 256 pixels the ROM requests one manual load, then times a repeating load by enabling its interrupt before blanking. In VRAM access mode 0 the 256 words take four dots each. At four clocks per dot that accounts for 4,096 master clocks, plus pauses around horizontal sync and the time to signal completion.
+At 256 pixels the ROM requests one manual load, then times a repeating load by enabling its interrupt before blanking. In VRAM access mode 0 the 256 words take four dots each. At four clocks per dot that gives 4,096 master clocks. At this width each line supplies 336 active dots.
+
+The 1024 dots of data cross three line boundaries, each adding a 21-clock pause. The [completion rule](https://github.com/drhelius/turbo-tests/wiki/SATB#completion) adds four active dots in mode 0. That gives 63 clocks for the pauses and 16 for completion.
+
+The first word position is at clock 150, **14 clocks before** the vertical blank interrupt edge at 164. The interval in the table is therefore `4096 + 63 + 16 − 14 = 4161`. From the row 223 raster request, the total is `(135 + 1365 + 164 + 4161) / 3 = 1941⅔` fast cycles. The alignment determines which whole cycle the ROM reports.
 
 Both requests should use the same transfer interval. If both times are off by the same amount, check the start of blanking, word time and sync pauses. A difference limited to check 3 points to how the automatic load starts. Only the manual run has a separate status check.
 
@@ -155,7 +161,7 @@ Both requests should use the same transfer interval. If both times are off by th
 
 **Does a faster dot clock shorten the load?**
 
-The CPU requests a manual transfer in mode 0 at 352 pixels. Each word now takes 12 master clocks. A completion near cycle 1941 would suggest that the transfer still runs at the 256-pixel rate.
+The CPU requests a manual transfer in mode 0 at 352 pixels. Each word now takes 12 master clocks. From the raster request the result is `(105 + 1365 + 172 + 3116) / 3 = 1586` cycles. A completion near cycle 1941 would suggest that the transfer still runs at the 256-pixel rate.
 
 | # | Observation at 352 pixels | Expected |
 |---|---|---|
@@ -179,6 +185,8 @@ At 512 pixels the same manual load takes eight master clocks per word. The pause
 
 The CPU selects mode 3 in the memory width register (MWR), waits for it to take effect and requests a manual load at each width. Each word now takes eight dots. The transfer itself takes roughly twice as long, while the initial wait for blanking hardly changes. Results close to tests 8–10 suggest that the VDC ignored the mode.
 
+At 256 pixels the request falls exactly 3328 cycles after the raster request. The CPU can recognize it one clock later, which can move the result to 3329.
+
 | # | Picture width | Completion cycle, then VDC status |
 |---|---|---|
 | 1–2 | 256 pixels | 3328–3329, `$08` |
@@ -187,7 +195,9 @@ The CPU selects mode 3 in the memory width register (MWR), waits for it to take 
 
 ## Three decisions at the start of blanking
 
-The VDC can already have decided to transfer the table while the CPU still has time to change its source. These cases move one write across each deadline at 256 pixels in mode 0. The cycles below mark the end of the high-byte instruction. For example, cycle 545 is 90 cycles past the next line's raster reference.
+At 256 pixels in mode 0 the [manual request](https://github.com/drhelius/turbo-tests/wiki/SATB#write-deadlines) must arrive by clock 140 of the first blank line. A CPU write to the list in VRAM can still catch the last free slot through clock 145. A change to the source address in DVSSR can arrive as late as 170 in the model.
+
+The next cases move one write across each deadline. The cycle marks the end of the high-byte instruction. For example, cycle 545 is 90 cycles past the next line’s raster reference, at clock 136–138 from sync. Cycle 547 is at 142–144, past the request deadline but still in time to edit the list.
 
 ### 12. REQUEST LIMIT
 
@@ -206,7 +216,9 @@ The CPU writes DVSSR and waits 1,800 cycles before reading status. That is long 
 
 **When does an automatic load choose its source address?**
 
-With a load due anyway, the CPU changes DVSSR from the pair to the empty list. It checks collision in the first picture after the write. Even cycle 555 can still change this load, ten cycles beyond the successful manual request in test 12. The model places the limit at master clock 170 from sync. Cycle 555 ends at 166–168 and cycle 557 at 172–174. If the pair still collides at 555, the emulator may be choosing the address when it accepts the request.
+With a load due anyway, the CPU changes DVSSR from the pair to the empty list. It checks collision in the first picture after the write. Even cycle 555 can still change this load, ten cycles beyond the successful manual request in test 12.
+
+The model places the limit at master clock 170 from sync. Cycle 555 ends at 166–168 and cycle 557 at 172–174. If the pair still collides at 555, the emulator may be choosing the address when it accepts the request.
 
 | # | Switch to `$4100` | Collision bit |
 |---|---|---|
@@ -251,7 +263,7 @@ The CPU checks that low byte directly, then waits for exactly one more blank. Th
 
 The ROM queues a 16-word copy alongside an automatic load. It times each operation separately by enabling only its completion interrupt. The table must finish on the same schedule as in test 8.
 
-The copy can start after the four extra dots that follow the last table word. That interval is already included in the table completion time. Counting it twice would delay only the second interrupt. A late table interrupt too suggests the queued copy held up the table.
+The copy can start when the table finishes. The table time already includes the four dots after its last word. Counting those dots twice would delay only the second interrupt. The copy adds `(16 × 4 + 4) × 4 = 272` master clocks. If the table interrupt is late too, check whether the queued copy held up the table.
 
 | # | Interrupt enabled | Completion cycle, then VDC status |
 |---|---|---|
@@ -278,7 +290,9 @@ The CPU reads status after a delay of 1,800 cycles, then again after another 1,1
 
 After requesting a transfer, the CPU sets up DCR and then changes the relevant enable bit about 20 cycles before or after completion. The 32-word copy ends near cycle 726 and the table load near 1941–1942. The CPU reads status 100 cycles after the change.
 
-The enable in effect at completion determines the result. A late disable must leave an existing flag set. Only the table completion signal stays active for four dots. During that interval a status read can clear the flag and the VDC can set it again. The VRAM copy flag does not return this way. The late changes fall beyond those four dots, so they do not test that shorter interval. A failure only on late changes suggests the emulator keeps checking DCR too long.
+For these writes the enable in effect at completion determines the result. A late disable must leave an existing flag set.
+
+Only the [table completion signal](https://github.com/drhelius/turbo-tests/wiki/SATB#the-flag-can-return) stays active for four dots. During that interval a status read can clear the flag and the VDC can set it again. The VRAM copy flag does not return this way. The late changes fall beyond those four dots, so they do not test that shorter interval. A failure only on late changes suggests the emulator keeps checking DCR too long.
 
 | # | Change to DCR | Status after the early change, then the late change |
 |---|---|---|

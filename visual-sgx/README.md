@@ -10,15 +10,17 @@ Run in SuperGrafx mode with the hardware sprite limit enabled. If startup cannot
 
 The cyan numbers identify the eight checks. Coordinates start at (0, 0) in the upper left of this 256 × 224 reference. A line is a position in the reference. A row is a position within one controller's picture. They can differ near the bottom of the screen.
 
-The ROM changes the video settings once per line in a loop that takes 455 fast CPU cycles. If several bands fail together, check CPU instruction timing and A's raster interrupts first. In a debugger, `$2209` becomes 2 after six runs and the ROM continues drawing. A nonzero `$220E` means synchronization failed at least once. The run count alone cannot tell you whether the timing was good.
+A raster interrupt signals the approach of a chosen row. The ROM uses A’s raster interrupts to start a loop that changes the video settings once per line. Each line takes 455 fast CPU cycles of three master clocks each.
+
+If several bands fail together, check CPU instruction timing and A's raster interrupts first. In a debugger, `$2209` becomes 2 after six runs and the ROM continues drawing. A nonzero `$220E` means synchronization failed at least once. The run count alone cannot tell you whether the timing was good.
 
 If several bands are wrong, check `vpc.sgx` for register access, `dual.sgx` for the two controllers working together and `geometry.pce` for the timing of the display intervals.
 
 ## Choosing a source for part of a line
 
-Each VPC window extends from the left to a programmed edge. [Two windows](https://github.com/drhelius/turbo-tests/wiki/Windows#finding-the-edge) let the ROM select one source while the pixel is inside both, another between the edges and a third outside both.
+A window starts at horizontal sync, the signal that marks the start of a line. The VPC counts dots from there. For a width W, dot W is still inside and dot W + 1 is outside. [Two windows](https://github.com/drhelius/turbo-tests/wiki/Windows#finding-the-edge) let the ROM select one source while the pixel is inside both, another between the edges and a third outside both.
 
-The middle rule depends on **which** window still contains the pixel. The VPC takes a copy of the edges and rules around horizontal sync, the signal that marks each new line. Later writes should leave that line alone.
+The middle rule depends on **which** window still contains the pixel. The VPC takes a copy of the edges and rules at the start of each line. Later writes should leave that line alone.
 
 ### 1. CIRCLE
 
@@ -26,7 +28,7 @@ The middle rule depends on **which** window still contains the pixel. The VPC ta
 
 The ROM moves the edges on every line from 10 through 57 to cut a white circle from B, spanning x = 168–215 at its widest. A supplies the rest of the line. Window 2 is wider on lines 10–33, so its rule alone selects B between the edges. On lines 34–57 window 1 is wider and its rule must do the same.
 
-With this horizontal start, pixel 0 leaves the VDC at dot 65 from sync. The first pixel outside a window is x = W − 64, where W is the programmed width. An edge at 168 therefore needs W = 232.
+With this horizontal start, pixel 0 leaves the VDC at dot 65 from sync. Subtract those 65 dots from the first dot outside. Its screen coordinate is `x = W + 1 − 65 = W − 64`. An edge at 168 therefore needs W = 232.
 
 Just after sync the ROM changes the two edges to x = 32 and beyond the right side of the screen. A VPC that uses these new values immediately will expose large areas of B's red background.
 
@@ -43,7 +45,9 @@ Just after sync the ROM changes the two edges to x = 32 and beyond the right sid
 
 For lines 63–72 the window edges stay at x = 48 and 208. The ROM writes the first priority byte (`PR1`) twice around horizontal sync. The first write selects B’s white bar. The second hides both controllers inside the bar. A correct line is white from x = 48 through 207.
 
-In this setup the reference raster request comes 135 master clocks before sync. The first store ends 42 fast cycles after the CPU reference, which is one to three clocks after the request. That places the write `135 − 3 × 42 − (1 to 3)`, or 6–8 clocks, before sync. The second store takes six cycles, so it ends 18 clocks later, 10–12 clocks after sync.
+In this setup the reference raster request comes 135 master clocks before sync. The CPU reference is the first fast cycle boundary after A’s request, one to three clocks later.
+
+The first store ends 42 fast cycles after that boundary. That places the write `135 − 3 × 42 − (1 to 3)`, or 6–8 clocks, before sync. The second store takes six cycles, so it ends 18 clocks later, 10–12 clocks after sync.
 
 With both chips hidden the VPC sends palette index `$000`, which the ROM colors red. Sampling too late can take that rule, and sampling too early can retain the previous line's late rule. A is red there too. A red bar alone cannot distinguish these errors. Check the selected source as well as the timing of the two writes.
 
@@ -59,6 +63,8 @@ The grid has 40 rectangles spanning x = 48–207 on lines 79–110. The four row
 
 Selecting a transparent input by mistake can also show red because palette entry `$000` is red. Look for **four rows of ten white rectangles**. For a wrong rectangle, count columns from the left and read the expected winning controller below.
 
+A dash means transparent, BG means background and SP means sprite. In modes 0 and 3, A wins unless it is transparent. Mode 1 also lets a B sprite cover A's background in column 5. Mode 2 also lets B's background cover an A sprite in columns 7 and 10.
+
 | Column | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 |---|---|---|---|---|---|---|---|---|---|---|
 | VDC A | – | – | BG | BG | BG | SP | SP | SP | BG | SP over BG |
@@ -67,8 +73,6 @@ Selecting a transparent input by mistake can also show red because palette entry
 | Mode 1 | B | B | A | A | **B** | A | A | A | A | A |
 | Mode 2 | B | B | A | A | A | A | **B** | A | A | **B** |
 | Mode 3 | B | B | A | A | A | A | A | A | A | A |
-
-A dash means transparent, BG means background and SP means sprite. In modes 0 and 3, A wins unless it is transparent. Mode 1 also lets a B sprite cover A's background in column 5. Mode 2 also lets B's background cover an A sprite in columns 7 and 10.
 
 Column 9 gives B a sprite behind its own opaque background. Even in mode 1, the VPC receives a background pixel from B, so A wins. In column 10, A's sprite has already covered A's background. When B beats that sprite in mode 2, A's background cannot reappear. A failure confined to these columns points to the order in which the layers are combined.
 
@@ -109,9 +113,9 @@ The last three checks separate the VPC's position in a line from the row and col
 
 Both controllers switch to a 512-pixel display. On lines 156–165 the windows move apart to reveal an expanding white triangle from B. A is red inside the triangle and B is red outside. The reference represents every two fast dots as one pixel. For this horizontal start, pixel 0 is dot 137 from sync. The first pixel outside is x = W − 136 in the 512-pixel picture.
 
-The SuperGrafx can restart the dot counter when the CPU writes the VCE control register, even if the speed stays the same. The VPC keeps counting the dots it receives until horizontal sync. If the number 6 is stretched or the next band is damaged, check both counters.
+The video color encoder (VCE) provides the dot clock. On SuperGrafx the [dot counter can restart](https://github.com/drhelius/turbo-tests/wiki/Dot-clock#supergrafx) when the CPU writes its control register, even if the speed stays the same. The VPC keeps counting the dots it receives until horizontal sync. If the number 6 is stretched or the next band is damaged, check both counters.
 
-For example, the top line covers reference pixels 126–129. The two edges are at fast dots 252 and 260, so the programmed widths are 388 and 396. Each new line moves the edges outward by 16 fast dots per side.
+For example, the top line covers reference pixels 126–129. In the 512-pixel picture the edges are at x = 252 and x = 260. Add 137 to get dots 389 and 397 from sync. Each width is the last dot inside its window, so the ROM writes 388 and 396. Each new line moves the edges outward by 16 dots per side.
 
 | What you see | What to check |
 |---|---|
@@ -139,7 +143,7 @@ B reuses the same sprite table. Eight white sprites sit behind its background an
 
 On lines 196–215 the ROM shortens A's display to four eight-pixel characters. [Three 32-pixel displays](https://github.com/drhelius/turbo-tests/wiki/Cut-lines#short-lines) fit in one line, beginning at x = 0, 112 and 224. The controller repeats its four horizontal intervals before the next external sync.
 
-They total 3 + 3 + 4 + 4 characters, or 112 dots. A advances its background by one pixel row for each display. The number 8, circle and triangle occupy the same map columns on three successive rows, so each appears at a different horizontal position.
+The VDC counts three characters of sync delay (HSW), three before display (HDS), four of display (HDW) and four after it (HDE). That makes `(3 + 3 + 4 + 4) × 8 = 112` dots. A advances its background by one pixel row for each display. The number 8, circle and triangle occupy the same map columns on three successive rows, so each appears at a different horizontal position.
 
 Window 2 ends at x = 240, halfway through the third display. A draws red in its right half. The VPC must keep counting from horizontal sync and switch to B's dark blue at x = 240, even though A has already restarted twice.
 

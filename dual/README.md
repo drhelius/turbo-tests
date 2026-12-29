@@ -41,9 +41,11 @@ The ROM sets B's address step to 32 and writes four words starting at `$2000`. I
 
 ## Timing and acknowledging interrupts
 
-Unless a test changes them, both priority bytes hold `$11`, so only A reaches the screen. Tests 14, 15 and 18 change the priority and restore it afterward. The raster, blanking, memory wait and copy measurements on B therefore exercise a hidden controller. Tests 3 and 9 establish the results to compare with B visible in test 15.
+The video priority controller (VPC) chooses which pixels reach the screen. Each half of a priority byte is a [four-bit rule](https://github.com/drhelius/turbo-tests/wiki/Priority#priority-rules). Bit 0 enables A and bit 1 enables B. Fill both priority bytes with `$11` for A alone, `$22` for B alone or `$33` for both with A in front wherever A is opaque.
 
-Unless a test changes these settings, both controllers use a 256 × 224 picture with four master clocks per dot, HSR `$0202` and HDR `$031F`. Bits 0–1 of the memory width register (MWR) select VRAM access mode 0.
+The default is `$11`, so the first timing tests measure B even though the screen shows A. Tests 3 and 9 establish the results to compare with B visible in test 15. Tests 14, 15 and 18 change the priority and restore it afterward.
+
+The standard setup uses a 256 × 224 picture with four master clocks per dot on both controllers. The horizontal timing registers are HSR `$0202` and HDR `$031F`. Bits 0–1 of the memory width register (MWR) select VRAM access mode 0.
 
 A raster interrupt marks a programmed display row. Rows start at 0. Cycle 0 is the first fast CPU boundary at which the CPU can take A's raster request for the reference row, near the end of the preceding line. Each line lasts 455 cycles. The test code normally starts at cycle 200, but the reported interrupt times include those 200 cycles.
 
@@ -69,7 +71,9 @@ A similar offset in both intervals suggests a difference in phase or interrupt d
 
 **Does B signal the end of its picture at the right point in the line?**
 
-Both controllers display 224 rows. From A's row 220 the ROM enables only B's vertical blank interrupt. The first blank row is 224. The blank request falls 99–100 cycles after that row's raster reference, giving 4 × 455 + 99–100 cycles. Only B should set status bit 5.
+Both controllers display 224 rows. From A's row 220 the ROM enables only B's vertical blank interrupt. The first blank row is 224, four lines later. Its nominal raster reference is master clock 1230 of the preceding line, 135 clocks before sync. The ROM uses that position for the calculation without enabling another raster interrupt.
+
+The [vertical blank request](https://github.com/drhelius/turbo-tests/wiki/Raster#vertical-blank) comes 164 clocks after sync. The gap is `135 + 164 = 299` clocks, or 99⅔ fast cycles. Depending on alignment the ROM sees four lines of 455 cycles plus 99 or 100. Only B should set status bit 5.
 
 If the raster intervals pass but this time is wrong, check B's display height and the point where it raises the blank request. A flag in A also warrants checking which chip received the enable write.
 
@@ -137,9 +141,13 @@ Writing the high byte of the VRAM data register (`VWR`) requests a word write. W
 
 Each sequence programs A for an interrupt two rows ahead. The CPU can take that interrupt at cycle 910. A stall leaves less time for the counting loop.
 
-For the first write in test 9 the two runs together normally count `910 − 200 − 49 − 18 = 643` no-operation instructions. The setup takes 49 cycles and the handoff takes 18. A count of 640 means the CPU waited three cycles.
+Each `NOP` takes two cycles. Shifting the start of the counting loop by one cycle means one run catches the even boundaries and the other catches the odd ones. Each extra wait cycle removes one `NOP` from the combined count.
 
-In mode 0, slots are eight master clocks apart. Moving the start by one CPU cycle shifts it by three clocks, so eight starts visit all eight alignments. Mode 3 in blanking needs sixteen starts for its sixteen-clock spacing. This makes the total reproducible even when a single wait varies by a cycle.
+For the first write in test 9 the sequence starts at cycle 200 and takes 49 cycles without waits, including the two data writes. The handoff to the counting loop takes 18 more.
+
+The expected total across the two runs is `910 − 200 − 49 − 18 = 643` instructions. A count of 640 means the CPU waited three cycles for that start. Test 9 adds the waits from eight starts, each measured with its own pair of runs.
+
+A [slot](https://github.com/drhelius/turbo-tests/wiki/Slots#how-the-line-is-shared) is an opportunity for the VDC to accept a CPU request. Mode 0 offers one every eight master clocks in this setup. Moving the start by one CPU cycle shifts it by three clocks, so eight starts visit all eight alignments. Mode 3 in blanking needs sixteen starts for its sixteen-clock spacing. This makes the total reproducible even when a single wait varies by a cycle.
 
 Eight starts cover cycles 200–207, sixteen cover 200–215. One start means cycle 200 alone. The tests use row 100 during display or row 232 in vertical blank.
 
@@ -189,7 +197,7 @@ A separate run starts a write in B and delays 40 cycles before sampling bit 6, t
 
 **Can B use the otherwise occupied memory slots when only A is drawing?**
 
-Both chips use mode 3. The ROM disables both layers in B before the frame, letting B enter burst mode and use memory as it would during blank. A continues fetching its background. At cycle 200 of row 100 the ROM starts the sequence that writes a word to A and then B. After a 40-cycle delay it samples both busy flags.
+Both chips use mode 3. The ROM disables both layers in B before the frame, so B enters **burst mode** for that frame. B can now use memory as it would during blank. A continues fetching its background. At cycle 200 of row 100 the ROM starts the sequence that writes a word to A and then B. After a 40-cycle delay it samples both busy flags.
 
 A received its request first but should still be busy. If both flags are set, check B's entry into burst mode. If neither is set, check whether A really blocked the write during its background fetch.
 
@@ -199,15 +207,17 @@ A received its request first but should still be busy. If both flags are set, ch
 
 ## Running both controllers at once
 
-The next tests make both chips do useful work at the same time. The video priority controller (VPC) chooses which pixels reach the screen. Hiding a picture should leave its controller running.
+The next tests make both chips do useful work at the same time. Hiding a picture through the VPC should leave its controller running.
 
 ### 13. TWO COPIES
 
 **Does a copy in B delay a copy in A?**
 
-Starting at cycle 200 of A's row 223, the ROM requests a 128-word copy from `$2000` to `$2400` inside A's VRAM. It repeats with a second copy in B, requested slightly later. Both requests are in time for the same vertical blank, when each controller can start using its own memory. The completion interrupt should arrive at cycle 1245 from row 223 in every run.
+Starting at cycle 200 of A's row 223, the ROM requests a 128-word copy from `$2000` to `$2400` inside A's VRAM. It repeats with a second copy in B, requested slightly later. Both requests are in time for the same vertical blank, when each controller can start using its own memory.
 
-The copy waits for blanking near cycle 555. In mode 0 each word uses 16 master clocks. The 128 words take about 683 fast cycles, plus time near horizontal sync. This puts the completion near cycle 1245.
+From row 223 the wait for blanking is one line plus the 99–100 cycles from test 4, about 555 cycles. In mode 0 each word takes 16 master clocks. The data takes `128 × 16 = 2048` master clocks, about 683 fast CPU cycles, before accounting for completion and sync.
+
+In the [word timing model](https://github.com/drhelius/turbo-tests/wiki/VRAM-DMA#word-timing) the first word starts at clock 150 of the first blank line. Add 2048 clocks for the data, 16 to finish and 21 for the pause at sync. From the row 223 raster request, that gives `(135 + 1365 + 150 + 2048 + 16 + 21) ÷ 3 = 1245` fast cycles. The completion interrupt should arrive then in every run.
 
 The ROM changes which chip can signal completion. A delay only with two copies suggests shared bandwidth. When both can interrupt, the time is for the first request and the two statuses are sampled afterward. The separate runs isolate each chip's time. The ROM does not read back the copied data.
 
@@ -223,7 +233,7 @@ The ROM changes which chip can signal completion. A delay only with two copies s
 
 **Can two sprites from different chips trigger a collision?**
 
-The ROM writes `$33` to both priority bytes so both chips contribute to the picture. Each starts with solid [sprite 0](https://github.com/drhelius/turbo-tests/wiki/Collision#pixels-that-collide) at (100, 100). A collision requires an opaque pixel of sprite 0 and another sprite on the same controller.
+The ROM writes `$33` to both priority bytes so both chips contribute to the picture. Each starts with solid sprite 0 at (100, 100). A collision requires an opaque pixel of sprite 0 and another sprite on the same controller.
 
 The ROM adds sprite 1 at that position on B, then on A. After each change it lets the sprite tables load, clears old flags and samples bit 0 of each status after the sprites have been drawn.
 
@@ -290,7 +300,9 @@ If test 5 passes but IRQ1 drops early here, check whether the line depends only 
 
 **Does B detect the same first-pixel collision as A, even with both pictures hidden?**
 
-Each chip gets two sprites whose only opaque pixel overlaps at x = 0 on row 100. The ROM enables collision interrupts in one chip at a time. From A's row 99 raster reference, the row 100 raster reference comes 455 cycles later. Its first pixel follows 133 cycles after that. This places the collision at cycle 588.
+Each chip gets two sprites whose only opaque pixel overlaps at x = 0 on row 100. The ROM enables collision interrupts in one chip at a time. From A's row 99 raster reference, the row 100 raster reference comes 455 cycles later.
+
+From the request for row 100 there are 135 clocks to sync and 264 more to the first pixel. The gap is `(135 + 264) ÷ 3 = 133` fast cycles. This places the collision at cycle 588.
 
 A difference only in B suggests checking B's horizontal position and collision timing. If only the last run misses its interrupt, look for collision detection tied to visible output. That run checks time alone.
 

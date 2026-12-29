@@ -1,6 +1,8 @@
 # vdc.pce — Reading and writing video memory through the HuC6270
 
-The HuC6270 video display controller (VDC) draws the picture from its own video memory (VRAM). The CPU reaches that memory through [two byte ports](https://github.com/drhelius/turbo-tests/wiki/VDC-ports#cpu-ports). A program can write half a word, read a word that has already been fetched or issue a write while the VDC is busy drawing. Treating every port access as a direct memory access changes what the program sees.
+The HuC6270 video display controller (VDC) draws the picture from its own video memory (VRAM). The CPU reaches that memory through [two byte ports](https://github.com/drhelius/turbo-tests/wiki/VDC-ports#cpu-ports).
+
+The VDC saves a low byte until the CPU writes the high byte. On reads it fetches a whole word ahead of time. Either operation can leave a request waiting while the VDC draws the picture. Treating every port access as a direct memory access changes what the program sees.
 
 With the hardware page mapped at zero, writing `$0000` selects a register. The low and high byte ports are `$0002` and `$0003`. The program sets the write address in register 0 (MAWR), the read address in register 1 (MARR) and selects register 2 for data (VWR on writes and VRR on reads). Register 5 is the control register (CR). Addresses count 16-bit words. Reading `$0000` returns status.
 
@@ -10,7 +12,7 @@ Check these ports before interpreting failures in VRAM waits, DMA or sprites. Al
 
 ## Assembling and fetching words
 
-The first two tests establish the byte order and address increments. The next four separate the byte held for a future write from the word already waiting for a read.
+The first two tests establish the byte order and [address increments](https://github.com/drhelius/turbo-tests/wiki/VDC-ports#address-increment). The next four separate the byte held for a future write from the word already waiting for a read.
 
 ### 1. WRITE AND READ
 
@@ -45,7 +47,7 @@ It then writes `$6001` and `$6002` from the same starting address and reads the 
 
 **Which low byte does a high-byte write use?**
 
-Starting at `$2000`, the CPU sends low bytes `$11` and `$22`, high bytes `$77` and `$66`, then a final low byte `$33`. It reads back three words.
+After filling VRAM with the numbered pattern, the CPU starts at `$2000` and sends low bytes `$11` and `$22`, high bytes `$77` and `$66`, then a final low byte `$33`. It reads back three words.
 
 Each high byte writes a word using the last low byte. A second word of `$6600` suggests the VDC discarded `$22` after the first write. The final low byte has no partner, so the third word should retain its original value.
 
@@ -73,7 +75,7 @@ The first read still sees the old word. Reading its high byte fetches the next w
 
 **Which read advances the buffer?**
 
-At `$2007` the CPU reads the low port three times and the high port three times, then reads a complete word. It checks the third low byte and the first high byte separately.
+The words from `$2007` to `$200A` all have high byte `$50`. Their low bytes tell us which word is in the buffer. Starting at `$2007`, the CPU reads the low port three times and the high port three times, then reads a complete word. It checks the third low byte and the first high byte separately.
 
 Reading the low byte leaves the same word available. Each high read fetches another word, even if the CPU skipped its low byte. Three such reads move the buffer from `$2007` to `$200A`. A third low byte of `$09` suggests that each low read also advanced the address.
 
@@ -142,9 +144,11 @@ The first word is available under either selection. The second distinguishes the
 
 ## Events and outstanding accesses
 
-The VDC compares its row counter with a value chosen by the program. A match produces a raster event. Vertical blank begins just after the picture ends. The VDC can record either event while the CPU masks interrupts. The busy bit instead describes an access still in progress.
+The VDC compares its row counter with a value chosen by the program. A match produces a [raster event](https://github.com/drhelius/turbo-tests/wiki/Raster#choosing-a-row). Vertical blank begins just after the picture ends. The VDC can record either event while the CPU masks interrupts. The busy bit (bit 6) stays set while a CPU request is [waiting for VRAM](https://github.com/drhelius/turbo-tests/wiki/VDC-ports#pending-requests). Reading status clears the recorded events and leaves the pending request alone.
 
-Tests 11, 12, 14 and 15 use three raster interrupts four rows apart to place code within a 256 × 224 picture. One line takes 455 fast CPU cycles. Cycle 0 is when the CPU can first accept the named row's raster interrupt, near the end of the preceding line. `SYNC` means the timing code could not establish that reference. The other tests need no such alignment.
+Tests 11, 12, 14 and 15 use three raster interrupts four rows apart to place code within a 256 × 224 picture. One line takes 455 fast CPU cycles. Cycle 0 is the first CPU cycle boundary after the named row’s raster request, near the end of the preceding line.
+
+The counter keeps running through blanking, so row 240 is a valid timing reference even though the last visible row is 223. `SYNC` means the timing code could not establish that reference. The other tests need no such alignment.
 
 ### 10. STATUS CLEAR
 
@@ -191,7 +195,7 @@ The CPU can read status while the word waits. A zero immediately after the write
 
 **Can the next fetch change address without replacing the buffered word?**
 
-The program loads MARR with `$2010`, then changes only its low byte from `$10` to `$30`. The next fetch should start at `$2030` while the buffer still holds the word from `$2010`. It reads three words before loading a complete address of `$2040`.
+The program loads MARR with `$2010`. Fetching the word `$5010` advances MARR to `$2011`. The ROM writes `$30` to the low address byte only. This sets the next fetch address to `$2030` while the buffer still holds `$5010`. It reads three words before loading a complete address of `$2040`.
 
 Only a high-byte write to MARR starts a fetch. An immediate `$5030` means the low write fetched too soon. A second word of `$5011` means the new address did not guide the next fetch.
 
@@ -205,7 +209,7 @@ Only a high-byte write to MARR starts a fetch. An immediate `$5030` means the lo
 
 **Can raster and blank share one pending interrupt?**
 
-During row 223 the ROM selects row 224 for the raster comparison and enables both events. After 500 cycles it checks the video interrupt bit (IRQ1) in the CPU request register at `$1403`, reads VDC status twice, then checks IRQ1 again.
+Starting at cycle 200 of row 223, the ROM sets the raster compare register to 288 (row 224 plus 64) and enables both events. The match comes near the end of row 223 and vertical blank follows on the next line. After 500 cycles it checks the video interrupt bit (IRQ1) in the CPU request register at `$1403`, reads VDC status twice, then checks IRQ1 again.
 
 Raster (`$04`) and blank (`$20`) should accumulate until one status read acknowledges both. If a flag is missing, compare the repeat with only raster enabled to see whether blank displaced the earlier match.
 
