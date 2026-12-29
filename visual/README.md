@@ -4,43 +4,107 @@ The PC Engine and SuperGrafx should show the same still picture. Wait for the pi
 
 ![The ten visual checks](reference.png)
 
-**There should be no red.** A red number means the ROM could not synchronize that check. Look at [raster interrupts](../docs/huc6270.md#63-the-raster-interrupt) and CPU timing first. With a cyan number, look at the shape. Only checks 3 and 10 use the CPU to read the status and color the result.
+**There should be no red.** A red number means the ROM could not synchronize that check. Look at raster interrupts and CPU timing first. For RECTANGLE, inspect bit 1 (`$02`) of `$220E` even if digit 2 stays cyan.
 
-**1 – CIRCLE**. A red right half means the VDC may have taken the sprite table address too early. The [SAT transfer](../docs/huc6270.md#102-the-sat-transfer) starts with `$7E00` in DVSSR. The ROM changes it to `$7F00` before the VDC takes the address. Only the second table has the right half of the circle. If that half breaks into blocks, check the [horizontal flip of a 32 × 64 sprite](../docs/huc6270.md#44-sprites). For automatic transfers without a new request, see [satb, test 4](../satb/README.md).
+The sprite uses palette entry `$106`, but the error routine updates `$107`. If synchronization succeeded, inspect the shape. Only checks 3 and 10 use the CPU to read the status and color the result.
 
-**2 – RECTANGLE**. Both sides should be straight. A red band means the wrong page is visible. The low byte of [BXR](../docs/huc6270.md#72-the-horizontal-position) changes this row. The high byte changes the next one. On rows 24–39, X alternates between 8 and 256. If several shapes break at the same height, check this one first.
+The ROM uses VCE control `$04` for 263 lines, MWR `$0058` for a 64 × 64 map with sprite mode 2 and VRAM mode 0, and DCR `$10` for automatic sprite table transfers. See [Trace a missing effect](#trace-a-missing-effect) for row and cycle positions.
 
-**3 – HOLLOW SQUARE**. A solid square points to [sprite priority](../docs/huc6270.md#83-who-is-in-front). The white sprite comes first in the list. It hides a red sprite even where the background covers the white one. If the center is red, check the order of those two decisions. If the outline is missing, check both 32 × 32 sprites.
+## 1. CIRCLE
 
-A **red outline** can also mean the [collision flag](../docs/huc6270.md#85-collisions) was wrong. Sprite 0 touches two other sprites behind the background at x = 224 and 255. The two status reads should give collision bits `1, 1` on row 86, `1, 0` on row 87 and `0, 1` on row 88. On row 87 the first read clears a set flag and loses the second contact at the end of the read. On row 88 there is no first contact, so the read has no flag to clear. See [sprites, test 19](../sprites/README.md).
+The ROM keeps `$7E00` in DVSSR during the picture and writes `$7F00` just after row 223 ends, before the VDC takes the address for the automatic SAT transfer. The two tables differ in one sprite. Only `$7F00` holds the right half of the circle, a flipped 32 × 64 sprite at x = 52, y = 12.
 
-**4 – LONG BAR**. The CPU writes 36 bytes to unused palette entries with TIA. The [VCE holds white](../docs/huc6260.md#74-long-transfers) over the red pixels at x = 34–222. If the hold starts before the first white pixel at x = 32, most of the bar disappears. Red means the hold is missing, starts too late or ends too early. If it lasts too long, the bar extends past x = 223.
+A red right half means the VDC used the first table, so check for an address taken too early. If that half breaks into blocks, the horizontal flip must swap the two 16-pixel columns as well as the pixels inside them. For automatic transfers without a new request, see [satb, test 4](../satb/README.md#4-automatic).
 
-**5 – EIGHT SQUARES**. In sprite access mode 2, the VDC has 64 free dots and needs 8 per cell. Red squares mean it drew more than [eight cells](../docs/huc6270.md#82-too-many-sprites). If you see seven squares, keep the first cell of the last wide sprite. Only its second cell is over the limit.
+[Transferring the sprite table](https://github.com/drhelius/turbo-tests/wiki/SATB) · [Source](visual.asm)
 
-**6 – TRIANGLE**. The point should face up. The ROM starts each pair of rows four map lines above the last pair, from line 318 to 258. It writes the same BYR value twice. Each write makes a [reload request](../docs/huc6270.md#73-the-vertical-position).
+## 2. RECTANGLE
 
-* Red stripes through the top mean a request was lost. The second write came after the clear. Repeat the map row.
-* Red stripes through the bottom mean an extra request survived. The second write came before the clear. Advance one row.
-* If the sides wobble, check the low three bits of BXR.
+On rows 24–39 the ROM splits each BXR write around the moment when the VDC takes the value. The low byte arrives in time for the current row and the high byte only affects the next one, so X alternates between 8 and 256.
 
-**7 – SHARED WORD**. The whole bar should be white. The map entry at x = 64 points to a tile whose first word is the map entry itself. The CPU writes that word after the [map fetch and before the tile fetch](../docs/huc6270.md#75-changing-the-vram-while-it-is-drawn). Use the old address and the new pixels.
+Both sides of the rectangle at x = 124–139 should stay straight. A red band means the high byte changed the wrong row and exposed the other map page.
 
-* Red on the left means the new pixels appeared too soon. Red on the right means the old pixels lasted too long.
-* For a red strip at the join, trace both reads. On row 168 the VDC should read `$F0B1` and then `$214E` at VRAM word `$0B10`.
+A one-row delay of the low byte can shift alternate rows by +8 and −8 pixels, making a 16-pixel step. The circle and the hollow square share these rows, so check this case first if several shapes break at the same height.
 
-**8 – COLORS**. The squares should be blue, orange and yellow. All use [palette entry](../docs/huc6260.md#53-reading-and-writing-colors) `$031`. The low byte turns blue to red in the first gap, then red to orange before the middle square. The high byte turns orange to yellow.
+[Scroll writes and split screens](https://github.com/drhelius/turbo-tests/wiki/Scroll) · [Source](visual.asm)
 
-* Red in the middle means the orange write came late or was missed. Blue suggests the low byte waits for the high byte.
-* If the last square stays orange, check the high byte write. It must set bit 8 of entry `$031`. Neither low byte write should advance the address.
+## 3. HOLLOW SQUARE
 
-**9 – DMA BAR**. The CPU requests five words near the end of vertical blank. Only four can start before the [display cancels the transfer](../docs/huc6270.md#105-when-the-time-ends). Let those four finish. Red in any of the first four blocks (x = 32–63) means a word is missing. A red fifth block (x = 64–71) means one word too many arrived.
+Two 32 × 32 sprites overlap at x = 196, y = 16. The white one comes first in the table but sits behind the background, and the red one sits in front. The VDC must choose the white sprite first and then let the background cover its center.
 
-**10 – LAST PIXEL**. This bar should match 9. A red bar means the raster and collision flags did not arrive in order. The [next raster request](../docs/huc6270.md#54-the-events-of-a-line) comes while row 99 is still visible. The first status read should see only raster. The second should see only the collision at x = 255 of row 99.
+A red center means the red sprite came back after the background hid the white one. A solid white square means the white sprite ignored its priority bit.
+
+If the outline is missing, check both sprites.
+
+A **red outline** can also report a wrong collision flag. Sprite 0 touches two other sprites behind the background at x = 224 and 255. Two status reads per row should give `1, 1` on row 86, `1, 0` on row 87 and `0, 1` on row 88.
+
+On row 87 the first read clears a set flag and loses the second contact, which comes at the end of that read. On row 88 no flag is set, so the same read loses nothing. See [sprites, test 19](../sprites/README.md#19-two-contacts).
+
+[Pixel priority and collision](https://github.com/drhelius/turbo-tests/wiki/Collision) · [Source](visual.asm)
+
+## 4. LONG BAR
+
+On rows 60–75 a TIA writes 36 bytes to unused palette entries from `$080` while the bar is on the screen. The background is white only at x = 32–33 and 223, with red between them. The VCE must hold the last white pixel over x = 34–222.
+
+If the hold starts before x = 32 it repeats the dark background. If it starts on red at x = 34, the whole interior can stay red, just as it would with no hold. A red tail suggests an early release. White beyond x = 223 suggests a late release.
+
+[Palette accesses during display](https://github.com/drhelius/turbo-tests/wiki/Palette-timing) · [Source](visual.asm)
+
+## 5. EIGHT SQUARES
+
+Sprite access mode 2 needs 8 dots per cell, and this 256-pixel display leaves 64 free dots, enough for eight cells. Seven 16-pixel sprites and the first half of a 32-pixel sprite draw the white squares at x = 36–189.
+
+The second half of that sprite and one more sprite are red. Red at x = 194–207 or 214–227 means the VDC drew more than eight cells. Seven squares mean it dropped the whole wide sprite. Keep its first cell and reject only the second.
+
+[Sprite selection and overflow](https://github.com/drhelius/turbo-tests/wiki/Sprites) · [Source](visual.asm)
+
+## 6. TRIANGLE
+
+The point should face up. For each pair of rows from 124 to 155, the ROM writes the same BYR low byte twice before the first row. The pairs start on map lines 318 down to 258. Each write makes a reload request, and the second lands on either side of the moment when the VDC clears the first.
+
+On rows 124–139 it comes after the clear, so the second row must repeat the map line. Red stripes there mean the request was lost. On rows 140–155 it comes before the clear, so the second row must advance one line. Red stripes there mean an extra request survived. If the sides wobble, check the low three bits of BXR.
+
+[Scroll writes and split screens](https://github.com/drhelius/turbo-tests/wiki/Scroll) · [Source](visual.asm)
+
+## 7. SHARED WORD
+
+The whole bar at x = 32–95 should be white. On each of rows 168–183, the map entry at x = 64 points to a tile whose first word is that same entry. The CPU replaces the word after the map fetch and before the tile fetch, so the VDC must use the old tile address and the new pixels.
+
+On row 168 it should read `$F0B1` and then `$214E` at VRAM word `$0B10`. Red on the left means the new pixels appeared too soon. Red on the right means the old pixels lasted too long. For a red strip at the join, trace both reads.
+
+[Changing a tile during display](https://github.com/drhelius/turbo-tests/wiki/Live-VRAM) · [Source](visual.asm)
+
+## 8. COLORS
+
+The squares at x = 152, 184 and 216 should be blue, orange and yellow. All three use palette entry `$031`, which the CPU changes one byte at a time on every row from 168 to 183. In the first gap the low byte turns blue to red and then red to orange.
+
+In the second gap the high byte turns orange to yellow. Red in the middle means the orange write came late or was missed. Blue there suggests the low byte waits for the high byte.
+
+If the last square stays orange, the high byte did not set bit 8 of the same entry. Neither low byte write should advance the palette address.
+
+[HuC6260 palette ports and color output](https://github.com/drhelius/turbo-tests/wiki/Palette) · [Source](visual.asm)
+
+## 9. DMA BAR
+
+Near the end of vertical blank the CPU requests a five-word VRAM transfer to the map entries of this bar. Only four words can start before the display cancels the transfer, and those four must finish.
+
+The first four entries start red and receive white. The fifth starts white and would receive red. Red at x = 32–63 means a word is missing. Red at x = 64–71 means the VDC copied one word too many.
+
+[VRAM copies and word timing](https://github.com/drhelius/turbo-tests/wiki/VRAM-DMA) · [Source](visual.asm)
+
+## 10. LAST PIXEL
+
+The raster request for row 100 comes while the end of row 99 is still visible. Sprite 0 touches another sprite at x = 255 of row 99, the last pixel of the display. The first status read falls between the two events and should see only the raster flag.
+
+The second, 22 cycles later, should see only the collision. The ROM turns the bar red if either read differs. Check for a raster request that comes after the last pixel, a collision set too early for the whole row, or a status read that does not clear the raster flag.
+
+[Raster and vertical blank interrupts](https://github.com/drhelius/turbo-tests/wiki/Raster) · [Source](visual.asm)
 
 ## Trace a missing effect
 
-Each timed region uses three raster interrupts four rows apart. Check 5 needs no interrupt. Checks 7 and 8 share one sequence. Add 64 to each row for RCR. Count fast CPU cycles from the first CPU cycle boundary strictly after the target row's raster request, 1–3 master clocks later. Include the extra video cycle. Times are access ends except for TIA.
+Each timed region uses three raster interrupts four rows apart. Check 5 needs no interrupt. Checks 7 and 8 share one sequence. Add 64 to each row for RCR.
+
+Count fast CPU cycles from the first CPU cycle boundary strictly after the target row's raster request, 1–3 master clocks later. Include the extra video cycle. Times are access ends except for TIA.
 
 | Check | Mask | Interrupt rows | Timing |
 |---|---|---|---|

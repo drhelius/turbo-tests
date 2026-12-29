@@ -1,45 +1,35 @@
 # Turbo Tests
 
-Test ROMs and technical documents for the hardware of the PC Engine, the TurboGrafx-16, the SuperGrafx and the CD-ROM unit.
+Test ROMs and a test disc for the PC Engine, TurboGrafx-16, SuperGrafx and CD-ROM unit.
 
-The README of each folder has a table with all the checks: what they do and the correct value. Each one links to the document that explains that part of the hardware.
+[Hardware guide](docs/README.md)
 
-The three visual tests show a picture to compare with the one in their README.
-
-## Documents
-
-| Document | Contents |
-|---|---|
-| [The system](docs/README.md) | How the CPU and the video chips work together, the memory map, interrupts, the timer and timing tables |
-| [HuC6270](docs/huc6270.md) | The video display controller (VDC): background, sprites, VRAM and transfers |
-| [HuC6260](docs/huc6260.md) | The video color encoder (VCE): palette, dot clock and frame length |
-| [HuC6202](docs/huc6202.md) | The video priority controller (VPC) of the SuperGrafx: windows, priorities and two VDCs |
-| [CD-ROM](docs/cdrom.md) | The CD-ROM unit: the drive, the timing of the disc, ADPCM and the Arcade Card |
+Open a test folder to look up a screen label, the numbered comparisons and the code that runs them. The visual guides include reference pictures.
 
 ## Tests
 
-Start with tests 1–8 of [cpu](cpu). Check [timer](timer) before looking into failures in CPU tests 9–22, which use the timer. Then follow the order of the table. The later ROMs need more parts of the machine to work.
+Each program runs its tests automatically. Check [CPU results 1–8](cpu) first, then [timer](timer) before investigating CPU timing in 9–22. Continue down the table.
 
 | Folder | ROM | What it tests |
 |---|---|---|
-| [cpu](cpu) | `cpu.pce` | Instructions of the HuC6280, their length, and the cycle of each access |
-| [timer](timer) | `timer.pce` | The counter, the exact cycle of the request, starts and stops |
-| [bus](bus) | `bus.pce` | Mirrors of the registers, bits that do not exist, and the I/O buffer |
-| [interrupts](interrupts) | `interrupts.pce` | Order, masks, acknowledges, and the cycle in which the CPU decides |
-| [vdc](vdc) | `vdc.pce` | The ports of the VDC, the read buffer and the status |
-| [vce](vce) | `vce.pce` | The palette, lines, frames of 262, 263 and 264 lines, and changes of the dot clock |
-| [raster](raster) | `raster.pce` | The raster and vertical blank interrupts, and their deadlines |
-| [geometry](geometry) | `geometry.pce` | The registers of the display size, and lines and frames with strange sizes |
-| [vram](vram) | `vram.pce` | How long the CPU waits for the VRAM in each mode, and when the modes change |
-| [dma](dma) | `dma.pce` | VRAM to VRAM transfers: results, times, and changes while they run |
-| [satb](satb) | `satb.pce` | The transfer of the sprite table |
-| [sprites](sprites) | `sprites.pce` | Sprite sizes, edges of the picture, limits of a row, overflow and collisions |
-| [visual](visual) | `visual.pce` | Visual test: one picture that needs many of these details at the same time |
-| [visual-maps](visual-maps) | `visual-maps.pce` | Visual test: the same picture with all the map sizes and with the VRAM access mode 3 |
-| [vpc](vpc) | `vpc.sgx` | SuperGrafx: the registers of the VPC, and the way to both VDCs |
-| [dual](dual) | `dual.sgx` | SuperGrafx: two VDCs at the same time |
-| [visual-sgx](visual-sgx) | `visual-sgx.sgx` | SuperGrafx visual test: one picture made with both VDCs, windows and priorities |
-| [cdrom](cdrom) | `cdrom.cue` | CD-ROM: a disc with tests of the ADPCM, the drive, the CD audio, the subcode and the Arcade Card |
+| [cpu](cpu) | `cpu.pce` | HuC6280 instruction results, lengths and bus access cycles |
+| [timer](timer) | `timer.pce` | Counter, reload, start, stop and request timing |
+| [bus](bus) | `bus.pce` | Register mirrors, unused bits and the I/O buffer |
+| [interrupts](interrupts) | `interrupts.pce` | Priority, masks, acknowledgments and CPU decisions |
+| [vdc](vdc) | `vdc.pce` | VDC ports, read buffer and status flags |
+| [vce](vce) | `vce.pce` | Palette access, dot clock changes and 262–264 line frames |
+| [raster](raster) | `raster.pce` | Raster and vertical blank interrupt deadlines |
+| [geometry](geometry) | `geometry.pce` | Display register deadlines, short lines and frame boundaries |
+| [vram](vram) · VRAM WAITS | `vram.pce` | VRAM stalls, mode changes and busy timing |
+| [dma](dma) · VRAM DMA | `dma.pce` | VRAM copy results, timing and register changes during a transfer |
+| [satb](satb) | `satb.pce` | Sprite table transfers and completion flags |
+| [sprites](sprites) | `sprites.pce` | Sprite dimensions, clipping, limits, overflow and collision |
+| [visual](visual) | `visual.pce` | Ten visual checks of rendering and timing |
+| [visual-maps](visual-maps) | `visual-maps.pce` | Map wrapping, tile planes and mid-frame changes |
+| [vpc](vpc) | `vpc.sgx` | SuperGrafx VPC registers and port routing |
+| [dual](dual) · TWO VDCS | `dual.sgx` | Two SuperGrafx VDCs operating together |
+| [visual-sgx](visual-sgx) | `visual-sgx.sgx` | SuperGrafx windows, priority and combined display output |
+| [cdrom](cdrom) | `cdrom.cue` | Drive commands, data, CD audio, subcode, ADPCM and Arcade Card |
 
 The `.pce` ROMs also run on a SuperGrafx. Where the expected values differ, the tables give both. The `.sgx` ROMs require a SuperGrafx. The disc needs a CD-ROM unit with a System Card 3.0.
 
@@ -55,6 +45,8 @@ The zip of a release has a folder for each category:
 
 ## How to read the screen
 
+Find the on-screen name in the program’s guide. The number under `#` identifies the first failed check within that test. The final **N OF M** counts tests that passed, not individual comparisons. See the [disc guide](cdrom) for TIME, BLOCKED and expansion hardware.
+
 ```
 TURBO TESTS - RASTER
 
@@ -64,23 +56,37 @@ FIRST AND LAST   01   $00   $04
 FRAME LINES      SYNC
 ```
 
-- **PASS**: all the checks of the test are correct.
-- **A number**: the first check that is wrong. Look for it in the table of that test. The ROM continues with the rest of the checks. **GOT** is the value that the ROM found, and **EXP** the correct one. If the table has a range, EXP is the nearest value of it.
-- **SYNC**: the ROM could not start a measurement in the exact cycle, or an interrupt comes again and again after its acknowledge. Look at [cpu](cpu) and [raster](raster) first.
-- **NONE** as a value: the event did not come in the time that the test measures. Some checks expect this.
-- **NO CHECKS**: the test ended without any check. It counts as a failure.
+- **PASS.** All the checks of the test are correct.
+- **A number.** GOT is the observed value. EXP is the expected value or the nearest end of the accepted range. Later failures do not replace the first one.
+- **SYNC.** The ROM could not start a measurement in the exact cycle, or an interrupt comes again and again after its acknowledgment. Look at [cpu](cpu) and [raster](raster) first.
+- **NONE.** The observer did not locate the event in its timing window. The value in RAM is `$FFFF`. Some checks expect it.
+- **NO CHECKS.** The test ended without any check. It counts as a failure.
 
-The values with `$` are hexadecimal. The other ones are decimal, and they are counts or CPU cycles at high speed. A range like `99–100` includes both ends. It is there because the CPU and the dots can start in different positions in each power-on.
+A leading `$` marks hexadecimal. Other numbers are decimal. The test guide gives the units. A range like `99–100` includes both ends. The guide for each test explains its limits. A range can allow for CPU alignment, device timing or the resolution of a measurement.
+
+**THIS ROM NEEDS A SUPERGRAFX** means the program did not find separate RAM at banks `$F8` and `$F9`. No test results are available.
 
 If the screen says **THE ROM IS NOT COMPLETE**, the ROM failed its startup check. The flash card may have loaded only part of the file. Copy it again. If the message stays, check the ROM bank mapping.
 
 In the visual tests, compare each numbered part with the reference picture. Red is always an error. Also look for missing shapes, gaps and changes between frames. In [visual-maps](visual-maps) only the number changes.
 
+## Timing windows
+
+The [instruction length routine](shared/length.asm) compares the code under test with an empty run. It counts how many NOPs fit before the timer interrupt. A timer interrupt that arrives before the code ends can also give NONE.
+
+The [video timing routine](shared/run.asm) uses a raster interrupt as its reference. Cycle 0 begins at the first fast CPU boundary after the request, one to three master clocks later. A line takes 455 fast cycles. The routine repeats the measurement with a one-cycle shift to resolve odd and even times.
+
+After the timed sequence, the observer has 8176 NOPs, about 16,352 cycles, to catch the interrupt. A request already pending when observation starts gives the earliest reportable cycle. An event beyond the observation window gives NONE. Failure to establish the raster reference gives SYNC.
+
 ## Results in the RAM
 
-A program can read the results at CPU address `$2200`, offset `$0200` in bank `$F8`. Wait for both `TURBOTST` and state 2 before reading the table. Use a time limit because a ROM may fail to start or finish.
+The following format applies to cartridges with numbered checks. The [disc](cdrom#results-in-ram) uses the same layout with different state codes and fixed record positions.
 
-The visual tests have no signature or result table. Wait for `$2209` to change from 1 to 2, then compare the picture. They also set the console type at `$220D`. A nonzero value at `$220E` means synchronization failed. Zero alone does not mean the picture is correct.
+Read the result block at CPU address `$2200`, offset `$0200` in bank `$F8`. On a warm reset the previous result can still be present. Observe state 1 for the new run before accepting `TURBOTST` with state 2. Set a timeout in case startup fails.
+
+**Visual tests.** These have no signature or result table. Wait for `$2209` to change from 1 to 2, then compare the picture. They also set the console type at `$220D`.
+
+In `visual` and `visual-sgx`, a nonzero value at `$220E` means synchronization failed. `visual-maps` does not use this byte. Zero alone does not mean the picture is correct.
 
 | Address | Size | Contents |
 |---|---|---|
@@ -91,16 +97,27 @@ The visual tests have no signature or result table. Wait for `$2209` to change f
 | `$220B` | 1 | Number of tests that did not pass |
 | `$220C` | 1 | Test that is running, from 1. At the end, the last one |
 | `$220D` | 1 | 1 if the console is a SuperGrafx |
-| `$220F` | 1 | Only in `vram`: the [CPU delay](vram/README.md) of the console, in master clocks |
+| `$220F` | 1 | [VRAM WAITS](vram/README.md#how-write-sets-cpu-delay) only. Selected or fallback delay column |
 | `$2210` | 8 for each test | The results of the tests, in the order of the screen |
 
-Each result has: the state (0 not finished, 1 pass, 2 fail, 3 sync), the number of checks, the number of checks that failed, the first one that failed, from 1, the value found (2 bytes, low byte first) and the correct value (2 bytes). The two values are only valid in the state 2, if the number of checks is not 0.
+Each test occupies eight bytes. The two words are little-endian. For cartridges, interpret them only on a comparison failure with at least one check. The disc also stores a BLOCKED code in GOT.
+
+| Byte offset | Meaning |
+|---|---|
+| 0 | State. 0 unfinished, 1 pass, 2 fail, 3 synchronization failure |
+| 1 | Check count |
+| 2 | Failed check count |
+| 3 | First failed check, starting at 1 |
+| 4–5 | GOT |
+| 6–7 | EXP |
 
 ## Building
 
-The ROMs need [PCEAS](https://github.com/pce-devel/huc) from HuC, and the visual tests also need Python 3.6 or later. The disc needs Python and `isolink`, also from HuC. Type `make` in a folder to build its ROM, or `./build-all.sh` to build all of them. `./build-all.sh roms` also copies them to the folder `roms`, with the same categories as the zip of a release.
+Install [PCEAS](https://github.com/pce-devel/huc) from HuC. The visual tests and disc need Python 3.6 or later. The disc also needs `isolink` from HuC.
 
-The common code is in [shared](shared). A new test is a line in the list of the ROM and a routine with its checks, so it is easy to add your own ones.
+Run `make` in a program directory or `./build-all.sh` at the repository root. Use `./build-all.sh roms` to collect the output in the release directory layout under `roms`.
+
+The [shared routines](shared) handle setup, timing, comparisons and reporting.
 
 ## License
 
