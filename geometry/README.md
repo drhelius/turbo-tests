@@ -14,14 +14,11 @@ The program measures how many two-cycle no-operation instructions (`NOP`) fit be
 
 For a direct interrupt time, the earliest reportable cycle is the start of the final `NOP` sequence. A request already pending there gives that time, even if it arrived earlier. An event missed before the source was armed may have to wait for the next match or give `NONE`.
 
-In THREE ROWS the setup takes 680 cycles from cycle 200. The handoff to the observer takes 18 more. An earlier pending request and one at cycle 898 therefore give the same reading.
+In THREE ROWS the setup starts at cycle 200 and takes 680 cycles. The handoff to the observer takes 18 more. The first run can therefore report a time no earlier than `200 + 680 + 18 = 898`.
 
-```text
-Reference      Setup begins       Setup ends      Observation starts
-0              200                880             898
-+--------------+------------------+---------------+ NOP  NOP  NOP  …
-                    armed → pending               ↑ earliest result
-```
+![From the raster reference at 0, setup starts at 200 and ends at 880. The first NOP starts at cycle 898 after an 18-cycle handoff.](interrupt-window.svg)
+
+*The lower scale expands the handoff and shows the first NOPs if no interrupt intervenes. A request that arrives after the source is armed and stays pending until 898 gives the same result as one first seen at 898.*
 
 The screen reports the first failing check (`#`), the observed result (`GOT`) and the expected result (`EXP`). Ranges include both ends. `SYNC` means the initial alignment failed. `NONE` means the target did not interrupt the sequence before it ended. Some tests expect that outcome because a normal frame puts the target far beyond the time being measured.
 
@@ -35,14 +32,9 @@ The horizontal sync register (HSR `$0202`) sets the horizontal sync count (HSW 2
 
 HDW times the **internal display interval**. The first pixel leaves the VDC 31 dots after that interval starts. The request for the next row comes 17 dots after it ends, while the VDC is still sending the last pixels of this row.
 
-```text
-Dot          34          65                       290     307     321
-HDW          |-------------------------------------|
-VDC pixels               |-----------------------------------------|
-Next raster                                                ↑
-```
+![HDW spans dots 34–289. Pixel 0 leaves at dot 65 and pixel 255 at dot 320. The next raster request comes at dot 307.](raster-output.svg)
 
-Here the right endpoints are exclusive. Dot 320 carries pixel 255.
+*The right edges at 290 and 321 are exclusive. The VDC still has 14 pixels to send at dot 307, including pixel 255 at dot 320.*
 
 ### 1. DISPLAY WIDTH
 

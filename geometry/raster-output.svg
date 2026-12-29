@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="425" viewBox="0 0 920 425" font-family="Arial, Helvetica, sans-serif" role="img" aria-labelledby="title description">
+<title id="title">The raster request comes before the last pixel</title><desc id="description">The internal display covers dots 34 through 289. The VDC sends pixels from dot 65 through 320. The next raster request at dot 307 leaves fourteen pixels starting with pixel 242.</desc>
+<rect x="0" y="0" width="920" height="425" rx="0" fill="#f7f9fa" stroke="none" stroke-width="1"/>
+<rect x="0" y="0" width="920" height="5" rx="0" fill="#00695b" stroke="none" stroke-width="1"/>
+<text x="30" y="46" text-anchor="start" font-size="26" fill="#102c43" font-weight="700">The raster request comes before the last pixel</text>
+<text x="30" y="79" text-anchor="start" font-size="17" fill="#455e71" font-weight="400">256 pixels   ·   Four master clocks per dot from dot 2 onward   ·   Dot 0 begins just after sync</text>
+<polyline fill="none" stroke="#bfd0dc" stroke-width="1" stroke-dasharray="none" points="30,99 890,99"/>
+<polyline fill="none" stroke="#bfd0dc" stroke-width="1.5" stroke-dasharray="5 4" points="150.0,152 150.0,315"/>
+<text x="150.0" y="140" text-anchor="middle" font-size="17" fill="#102c43" font-weight="700">0</text>
+<polyline fill="none" stroke="#bfd0dc" stroke-width="1.5" stroke-dasharray="5 4" points="223.1,152 223.1,315"/>
+<text x="223.1" y="140" text-anchor="middle" font-size="17" fill="#102c43" font-weight="700">34</text>
+<polyline fill="none" stroke="#bfd0dc" stroke-width="1.5" stroke-dasharray="5 4" points="289.75,152 289.75,315"/>
+<text x="289.75" y="140" text-anchor="middle" font-size="17" fill="#102c43" font-weight="700">65</text>
+<polyline fill="none" stroke="#bfd0dc" stroke-width="1.5" stroke-dasharray="5 4" points="773.5,152 773.5,315"/>
+<text x="767.5" y="140" text-anchor="middle" font-size="17" fill="#102c43" font-weight="700">290</text>
+<polyline fill="none" stroke="#a33539" stroke-width="2" stroke-dasharray="none" points="810.05,152 810.05,315"/>
+<text x="810.05" y="140" text-anchor="middle" font-size="17" fill="#a33539" font-weight="700">307</text>
+<polyline fill="none" stroke="#bfd0dc" stroke-width="1.5" stroke-dasharray="5 4" points="840.15,152 840.15,315"/>
+<text x="848.15" y="140" text-anchor="middle" font-size="17" fill="#102c43" font-weight="700">321</text>
+<text x="30" y="140" text-anchor="start" font-size="17" fill="#455e71" font-weight="700">Dot</text>
+<text x="30" y="196" text-anchor="start" font-size="18" fill="#102c43" font-weight="700">HDW</text>
+<rect x="223.1" y="162" width="550.4" height="54" rx="3" fill="#e4f0fc" stroke="#165784" stroke-width="1.5"/>
+<text x="498.3" y="196" text-anchor="middle" font-size="19" fill="#165784" font-weight="700">Internal display   ·   256 dots</text>
+<text x="30" y="286" text-anchor="start" font-size="18" fill="#102c43" font-weight="700">VDC output</text>
+<rect x="289.75" y="252" width="550.4" height="54" rx="3" fill="#def4eb" stroke="#00695b" stroke-width="1.5"/>
+<text x="564.95" y="286" text-anchor="middle" font-size="19" fill="#00695b" font-weight="700">Pixels 0 through 255</text>
+<rect x="810.05" y="253" width="29.1" height="52" rx="0" fill="#ffde95" stroke="none" stroke-width="1"/>
+<polyline fill="none" stroke="#a33539" stroke-width="2.5" stroke-dasharray="none" points="810.05,153 810.05,341"/>
+<polyline fill="none" stroke="#165784" stroke-width="1.6" stroke-dasharray="none" points="223.1,230 289.75,230"/>
+<polyline fill="none" stroke="#165784" stroke-width="1.6" stroke-dasharray="none" points="223.1,224 223.1,236"/>
+<polyline fill="none" stroke="#165784" stroke-width="1.6" stroke-dasharray="none" points="289.75,224 289.75,236"/>
+<text x="301.75" y="236" text-anchor="start" font-size="16" fill="#165784" font-weight="700">31 dots to pixel 0</text>
+<polyline fill="none" stroke="#a33539" stroke-width="2" stroke-dasharray="none" points="810.05,341 789.05,341"/>
+<text x="781.05" y="347" text-anchor="end" font-size="18" fill="#a33539" font-weight="700">Next raster request   ·   dot 307</text>
+<polyline fill="none" stroke="#92550c" stroke-width="2" stroke-dasharray="none" points="825.1,306 825.1,390 804.1,390"/>
+<text x="796.1" y="396" text-anchor="end" font-size="18" fill="#92550c" font-weight="700">14 pixels remain   ·   dots 307 through 320</text>
+</svg>

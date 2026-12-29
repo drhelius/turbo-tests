@@ -71,18 +71,9 @@ For these checks and test 21, sprite 0 begins at screen position (48, 48). The p
 
 The numbers below follow the source cells. A [horizontal flip](https://github.com/drhelius/turbo-tests/wiki/Sprite-data#flips) reverses both the cell order and the pixel position within a cell. In the full sprite, the mark in cell 0 moves from (1, 2) to (30, 2).
 
-```text
-       Original 32 × 64                       Horizontal flip
-  +----------------+----------------+   +----------------+----------------+
-  | 0       (1, 2) | 1      (19, 4) |   | 1      (12, 4) | 0      (30, 2) |
-  +----------------+----------------+   +----------------+----------------+
-  | 2      (5, 22) | 3     (23, 24) |   | 3      (8, 24) | 2     (26, 22) |
-  +----------------+----------------+   +----------------+----------------+
-  | 4      (9, 42) | 5     (27, 44) |   | 5      (4, 44) | 4     (22, 42) |
-  +----------------+----------------+   +----------------+----------------+
-  | 6     (13, 62) | 7     (31, 49) |   | 7      (0, 49) | 6     (18, 62) |
-  +----------------+----------------+   +----------------+----------------+
-```
+![The eight source cells swap columns in pairs. Mark coordinates before and after the flip are listed in tests 7 and 8.](horizontal-flip.svg)
+
+*The grid shows the full sprite used in tests 7–10. A horizontal flip replaces x with 31 − x and keeps y unchanged. Each ring surrounds one marked pixel.*
 
 ### 4. 16X16
 

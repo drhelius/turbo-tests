@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="440" viewBox="0 0 920 440" font-family="Arial, Helvetica, sans-serif" role="img" aria-labelledby="title description">
+<title id="title">When the ROM can first report an interrupt</title><desc id="description">The raster reference is cycle 0. Setup runs from cycle 200 to 880. After an 18-cycle handoff, the first NOP begins at 898. Any matching request still pending then also reports 898.</desc>
+<rect x="0" y="0" width="920" height="440" rx="0" fill="#f7f9fa" stroke="none" stroke-width="1"/>
+<rect x="0" y="0" width="920" height="5" rx="0" fill="#00695b" stroke="none" stroke-width="1"/>
+<text x="30" y="46" text-anchor="start" font-size="26" fill="#102c43" font-weight="700">When the ROM can first report an interrupt</text>
+<text x="30" y="79" text-anchor="start" font-size="17" fill="#455e71" font-weight="400">THREE ROWS   ·   Fast CPU cycles from the row 100 raster reference</text>
+<polyline fill="none" stroke="#bfd0dc" stroke-width="1" stroke-dasharray="none" points="30,99 890,99"/>
+<text x="52.0" y="139" text-anchor="start" font-size="18" fill="#102c43" font-weight="700">0</text>
+<text x="216.0" y="139" text-anchor="middle" font-size="18" fill="#102c43" font-weight="700">200</text>
+<text x="773.6" y="139" text-anchor="end" font-size="18" fill="#102c43" font-weight="700">880</text>
+<polyline fill="none" stroke="#455e71" stroke-width="1" stroke-dasharray="none" points="773.6,145 773.6,201"/>
+<rect x="52.0" y="155" width="164.0" height="48" rx="0" fill="#e8eef2" stroke="none" stroke-width="1"/>
+<rect x="216.0" y="155" width="557.6" height="48" rx="0" fill="#e4f0fc" stroke="none" stroke-width="1"/>
+<rect x="773.6" y="155" width="14.76" height="48" rx="0" fill="#ecc078" stroke="none" stroke-width="1"/>
+<rect x="788.36" y="155" width="83.64" height="48" rx="0" fill="#def4eb" stroke="none" stroke-width="1"/>
+<polyline fill="none" stroke="#455e71" stroke-width="1.5" stroke-dasharray="none" points="52.0,149 52.0,209"/>
+<polyline fill="none" stroke="#455e71" stroke-width="1.5" stroke-dasharray="none" points="216.0,149 216.0,209"/>
+<polyline fill="none" stroke="#455e71" stroke-width="1.5" stroke-dasharray="none" points="773.6,149 773.6,209"/>
+<polyline fill="none" stroke="#455e71" stroke-width="1.5" stroke-dasharray="none" points="788.36,149 788.36,209"/>
+<text x="134.0" y="185" text-anchor="middle" font-size="17" fill="#455e71" font-weight="700">Before setup</text>
+<text x="494.8" y="185" text-anchor="middle" font-size="19" fill="#165784" font-weight="700">Setup   ·   680 cycles</text>
+<text x="830.18" y="185" text-anchor="middle" font-size="17" fill="#00695b" font-weight="700">NOPs</text>
+<text x="792.36" y="139" text-anchor="start" font-size="18" fill="#00695b" font-weight="700">898</text>
+<text x="52.0" y="233" text-anchor="start" font-size="16" fill="#455e71" font-weight="400">Reference</text>
+<text x="216.0" y="233" text-anchor="middle" font-size="16" fill="#165784" font-weight="400">Setup begins</text>
+<text x="764.6" y="233" text-anchor="end" font-size="16" fill="#165784" font-weight="400">Setup ends</text>
+<polyline fill="none" stroke="#92550c" stroke-width="1" stroke-dasharray="4 4" points="773.6,212 773.6,251"/>
+<polyline fill="none" stroke="#00695b" stroke-width="1" stroke-dasharray="4 4" points="788.36,212 788.36,251"/>
+<polyline fill="none" stroke="#bfd0dc" stroke-width="1.5" stroke-dasharray="none" points="773.6,251 245,277"/>
+<polyline fill="none" stroke="#bfd0dc" stroke-width="1.5" stroke-dasharray="none" points="788.36,251 569,277"/>
+<text x="51" y="301" text-anchor="start" font-size="17" fill="#455e71" font-weight="700">First run</text>
+<text x="51" y="324" text-anchor="start" font-size="16" fill="#455e71" font-weight="400">880 to 914</text>
+<rect x="245" y="278" width="324" height="52" rx="3" fill="#fff1d2" stroke="#92550c" stroke-width="1"/>
+<text x="407" y="310" text-anchor="middle" font-size="18" fill="#92550c" font-weight="700">Handoff   ·   18 cycles</text>
+<rect x="569" y="278" width="36" height="52" rx="0" fill="#def4eb" stroke="#00695b" stroke-width="1"/>
+<text x="587" y="309" text-anchor="middle" font-size="13" fill="#00695b" font-weight="700">NOP</text>
+<rect x="605" y="278" width="36" height="52" rx="0" fill="#c2e9dc" stroke="#00695b" stroke-width="1"/>
+<text x="623" y="309" text-anchor="middle" font-size="13" fill="#00695b" font-weight="700">NOP</text>
+<rect x="641" y="278" width="36" height="52" rx="0" fill="#def4eb" stroke="#00695b" stroke-width="1"/>
+<text x="659" y="309" text-anchor="middle" font-size="13" fill="#00695b" font-weight="700">NOP</text>
+<rect x="677" y="278" width="36" height="52" rx="0" fill="#c2e9dc" stroke="#00695b" stroke-width="1"/>
+<text x="695" y="309" text-anchor="middle" font-size="13" fill="#00695b" font-weight="700">NOP</text>
+<rect x="713" y="278" width="36" height="52" rx="0" fill="#def4eb" stroke="#00695b" stroke-width="1"/>
+<text x="731" y="309" text-anchor="middle" font-size="13" fill="#00695b" font-weight="700">NOP</text>
+<rect x="749" y="278" width="36" height="52" rx="0" fill="#c2e9dc" stroke="#00695b" stroke-width="1"/>
+<text x="767" y="309" text-anchor="middle" font-size="13" fill="#00695b" font-weight="700">NOP</text>
+<rect x="785" y="278" width="36" height="52" rx="0" fill="#def4eb" stroke="#00695b" stroke-width="1"/>
+<text x="803" y="309" text-anchor="middle" font-size="13" fill="#00695b" font-weight="700">NOP</text>
+<rect x="821" y="278" width="36" height="52" rx="0" fill="#c2e9dc" stroke="#00695b" stroke-width="1"/>
+<text x="839" y="309" text-anchor="middle" font-size="13" fill="#00695b" font-weight="700">NOP</text>
+<polyline fill="none" stroke="#455e71" stroke-width="1" stroke-dasharray="none" points="245,331 245,340"/>
+<text x="245" y="361" text-anchor="middle" font-size="17" fill="#102c43" font-weight="700">880</text>
+<polyline fill="none" stroke="#455e71" stroke-width="1" stroke-dasharray="none" points="569,331 569,340"/>
+<text x="569" y="361" text-anchor="middle" font-size="17" fill="#00695b" font-weight="700">898</text>
+<polyline fill="none" stroke="#455e71" stroke-width="1" stroke-dasharray="none" points="641,331 641,340"/>
+<text x="641" y="361" text-anchor="middle" font-size="17" fill="#102c43" font-weight="700">902</text>
+<polyline fill="none" stroke="#455e71" stroke-width="1" stroke-dasharray="none" points="713,331 713,340"/>
+<text x="713" y="361" text-anchor="middle" font-size="17" fill="#102c43" font-weight="700">906</text>
+<polyline fill="none" stroke="#455e71" stroke-width="1" stroke-dasharray="none" points="785,331 785,340"/>
+<text x="785" y="361" text-anchor="middle" font-size="17" fill="#102c43" font-weight="700">910</text>
+<polyline fill="none" stroke="#455e71" stroke-width="1" stroke-dasharray="none" points="857,331 857,340"/>
+<text x="857" y="361" text-anchor="middle" font-size="17" fill="#102c43" font-weight="700">914</text>
+<polyline fill="none" stroke="#00695b" stroke-width="2.4" stroke-dasharray="none" points="569,386 569,368"/>
+<polygon fill="#00695b" points="564,378 569,368 574,378"/>
+<text x="569" y="409" text-anchor="middle" font-size="19" fill="#00695b" font-weight="700">First possible reading   ·   cycle 898</text>
+</svg>
