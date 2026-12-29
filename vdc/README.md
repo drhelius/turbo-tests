@@ -1,214 +1,229 @@
-# vdc
+# vdc.pce — Reading and writing video memory through the HuC6270
 
-Tests 1–10 and 13 run without raster synchronization. Tests 11, 12, 14 and 15 place accesses inside or outside display. Check these ports before interpreting [VRAM stalls](../vram), [copies](../dma) or [sprite results](../sprites).
+The HuC6270 video display controller (VDC) draws the picture from its own video memory (VRAM). The CPU reaches that memory through two byte ports. A program can write half a word, read a word that has already been fetched or issue a write while the VDC is busy drawing. Treating every port access as a direct memory access changes what the program sees.
 
-Addresses count 16-bit words. MAWR selects the write address, MARR the read address and register 2 the shared data port (VWR on writes, VRR on reads).
+With the hardware page mapped at zero, writing `$0000` selects a register. The low and high byte ports are `$0002` and `$0003`. The program sets the write address in register 0 (MAWR), the read address in register 1 (MARR) and selects register 2 for data. Addresses count 16-bit words. Reading `$0000` returns status.
 
-## 1. WRITE AND READ
+Many tests fill 512 words from `$2000` with their offsets added to `$5000`. For example, `$5007` identifies word `$2007`. If the screen shows `GOT $5008` and `EXP $5007`, look for an extra step in the address. The `#` column identifies the first failing check within the named test.
 
-The program writes `$1234` and `$ABCD` in a row from `$2000` and reads them back through register 2. It then reads the second word again with its own MARR, and writes and reads `$AA55` at `$7EFF`.
+## Assembling and fetching words
 
-Swapped bytes point to the low and high data ports. If `$ABCD` is wrong in sequence but right with its own address, look at the read increment.
+The first two tests establish the byte order and address increments. The next four separate the byte held for a future write from the word already waiting for a read.
 
-| # | Check | Expected |
+### 1. WRITE AND READ
+
+**Can the CPU recover two words in the order it wrote them?**
+
+The program writes `$1234` and `$ABCD` starting at `$2000`, low byte first. It reads both in sequence, addresses the second directly, then tries a separate word near the top of VRAM.
+
+Swapped bytes point to the data ports. If the second word is correct only when addressed directly, check how the read address advances.
+
+| # | VRAM word read | Expected word |
 |---|---|---|
-| 1–2 | Two consecutive words | `$1234`, `$ABCD` |
-| 3 | The second word again, with its own address | `$ABCD` |
-| 4 | A word in `$7EFF` | `$AA55` |
+| 1–2 | `$2000` and the following word | `$1234`, `$ABCD` |
+| 3 | `$2001` after setting MARR again | `$ABCD` |
+| 4 | `$7EFF` after a separate write | `$AA55` |
 
-[HuC6270 ports and VRAM buffering](https://github.com/drhelius/turbo-tests/wiki/VDC-ports) · [`test_vram`](vdc.asm#L60)
+### 2. INCREMENT
 
-## 2. INCREMENT
+**Do reads and writes use the same programmed step?**
 
-Bits 3 and 4 of the high byte of CR select how far both VRAM addresses move after each word. Every word from `$2000` holds `$5000` plus its offset, so a wrong read shows where it came from.
+Bits 3 and 4 of the high byte of the control register (CR) select the step in words. For each setting, the program restores the numbered pattern and reads three words starting at `$2000`.
 
-For each increment, the test reads three words in a row, then writes `$6001` and `$6002` and reads the place where the second one belongs. If only the fourth check of a group fails, reads use the right increment and writes do not.
+It then writes `$6001` and `$6002` from the same starting address and reads the intended second location directly. A failure confined to the fourth check of a group points to the write step.
 
-| # | Check | Expected |
+| # | Step in words | Three sequential reads, then the second write |
 |---|---|---|
-| 1–4 | Increment 1 | `$5000`, `$5001`, `$5002`, `$6002` |
-| 5–8 | Increment 32 | `$5000`, `$5020`, `$5040`, `$6002` |
-| 9–12 | Increment 64 | `$5000`, `$5040`, `$5080`, `$6002` |
-| 13–16 | Increment 128 | `$5000`, `$5080`, `$5100`, `$6002` |
+| 1–4 | 1 | `$5000`, `$5001`, `$5002`, `$6002` |
+| 5–8 | 32 | `$5000`, `$5020`, `$5040`, `$6002` |
+| 9–12 | 64 | `$5000`, `$5040`, `$5080`, `$6002` |
+| 13–16 | 128 | `$5000`, `$5080`, `$5100`, `$6002` |
 
-[HuC6270 ports and VRAM buffering](https://github.com/drhelius/turbo-tests/wiki/VDC-ports) · [`test_increment`](vdc.asm#L99)
+### 3. LOW BYTE LATCH
 
-## 3. LOW BYTE LATCH
+**Which low byte does a high-byte write use?**
 
-The low byte waits in the VDC, and only a high byte writes a word. The program sends low `$11`, low `$22`, high `$77`, high `$66` and low `$33`.
+Starting at `$2000`, the CPU sends low bytes `$11` and `$22`, high bytes `$77` and `$66`, then a final low byte `$33`. It reads back three words.
 
-The second word must reuse `$22`, because a write does not clear the waiting byte. `$6600` there means that the latch was cleared, and a changed third word means that the last low byte reached VRAM without a high byte.
+Each high byte writes a word using the last low byte. A second word of `$6600` suggests the VDC discarded `$22` after the first write. The final low byte has no partner, so the third word should retain its original value.
 
-| # | Check | Expected |
+| # | Location | Expected word |
 |---|---|---|
-| 1 | First word: it has the last low byte | `$7722` |
-| 2 | Second word: it has the same low byte | `$6622` |
-| 3 | Third word: nothing has changed it | `$5002` |
+| 1 | `$2000`, last low byte paired with `$77` | `$7722` |
+| 2 | `$2001`, same low byte paired with `$66` | `$6622` |
+| 3 | `$2002`, no high byte written | `$5002` |
 
-[HuC6270 ports and VRAM buffering](https://github.com/drhelius/turbo-tests/wiki/VDC-ports) · [`test_latch`](vdc.asm#L108)
+### 4. READ AHEAD
 
-## 4. READ AHEAD
+**Can a later write change a word already waiting for the CPU?**
 
-Set MARR to A (`$2004`), then overwrite A with `$EEEE` and A + 1 with `$DDDD`. The first buffered read still returns `$5004`. Its high-byte access fetches the new word at A + 1. Reload MARR to see `$EEEE` at A.
+Setting MARR to `$2004` fetches `$5004` into a one-word read buffer. Before reading it, the program overwrites `$2004` with `$EEEE` and `$2005` with `$DDDD`.
 
-Seeing `$EEEE` on check 1 indicates that the first read used live VRAM or that a write replaced the prefetched word.
+The first read still sees the old word. Reading its high byte fetches the next word, which has already changed. Reloading MARR proves the first write reached memory. An immediate `$EEEE` suggests the port read live VRAM or the write replaced the buffer.
 
-| # | Check | Expected |
+| # | Read in order | Expected word |
 |---|---|---|
-| 1 | The word before the write | `$5004` |
-| 2–3 | The next ones: one is new, because it was read later | `$DDDD`, `$5006` |
-| 4 | The first word with a new MARR | `$EEEE` |
+| 1 | Buffered word from `$2004` | `$5004` |
+| 2–3 | New fetches from `$2005` and `$2006` | `$DDDD`, `$5006` |
+| 4 | Fetch from `$2004` after reloading MARR | `$EEEE` |
 
-[HuC6270 ports and VRAM buffering](https://github.com/drhelius/turbo-tests/wiki/VDC-ports) · [`test_ahead`](vdc.asm#L124)
+### 5. READ LOW BYTE
 
-## 5. READ LOW BYTE
+**Which read advances the buffer?**
 
-Only a read of the high byte moves to the next word. The program reads the low byte three times at `$2007`, then the high byte three times, and finally a complete word.
+At `$2007` the CPU reads the low port three times and the high port three times, then reads a complete word. It checks the third low byte and the first high byte separately.
 
-`$09` in the first check means that low byte reads also advance. If the first two checks pass and the last word is not `$500A`, count the steps made by the high byte reads.
+Reading the low byte leaves the same word available. Each high read fetches another word, even if the CPU skipped its low byte. Three such reads move the buffer from `$2007` to `$200A`.
 
-| # | Check | Expected |
+| # | Port access | Expected |
 |---|---|---|
-| 1 | The low byte, the third time | `$07` |
-| 2 | Its high byte | `$50` |
-| 3 | The word after two more reads of the high byte | `$500A` |
+| 1 | Third low byte | `$07` |
+| 2 | First high byte | `$50` |
+| 3 | Full word after two more high reads | `$500A` |
 
-[HuC6270 ports and VRAM buffering](https://github.com/drhelius/turbo-tests/wiki/VDC-ports) · [`test_low`](vdc.asm#L141)
+### 6. OTHER REGISTER
 
-## 6. OTHER REGISTER
+**Does selecting a different register change what the data ports return?**
 
-The data ports return the read buffer with any register selected, but the buffer advances only with register 2. The program reads `$5009` twice with BXR selected and once with CR selected, then twice with register 2.
+The ROM fetches `$5009` and reads both ports twice with the horizontal scroll register (BXR) selected, once with CR and twice with register 2.
 
-If check 2 reads `$500A`, a read with BXR selected advanced the buffer. If the first three pass but check 4 reads `$500A`, check the advance with CR selected. A different value in the first check suggests that the port depends on the selection.
+All three selections expose the buffered word. Only a high read with register 2 selected advances it. The first appearance of `$500A` tells you which preceding read advanced the buffer.
 
-| # | Check | Expected |
+| # | Register selected for each word | Expected word |
 |---|---|---|
-| 1–3 | Two reads with BXR selected, and one with CR | `$5009` each |
-| 4–5 | Two reads with the register 2 selected | `$5009`, `$500A` |
+| 1–3 | BXR, BXR, CR | `$5009` each |
+| 4–5 | Register 2 twice | `$5009`, `$500A` |
 
-[HuC6270 ports and VRAM buffering](https://github.com/drhelius/turbo-tests/wiki/VDC-ports) · [`test_other`](vdc.asm#L156)
+## Address and register selection
 
-## 7. TWO ADDRESSES
+The following tests mix reads and writes, change just one address byte and vary the unused bits of the register number. Each uses the numbered pattern to reveal where an access went.
 
-MAWR and MARR advance separately, so a program can mix reads and writes. This routine reads from `$2010` and writes `$4401` and `$4402` from `$2020` between those reads.
+### 7. TWO ADDRESSES
 
-A shared address makes the second or third read leave the `$5010` sequence. The last three checks confirm the two writes and the unchanged word after them.
+**Can a program read one sequence while writing another?**
 
-| # | Check | Expected |
+The ROM starts reading at `$2010` and sets MAWR to `$2020`. It alternates three reads with two writes, then selects the write destination for inspection.
+
+The reads should continue in order because the VDC keeps separate addresses. The final three words reveal whether the reads moved the write address or disturbed the next word.
+
+| # | Read sequence | Expected word |
 |---|---|---|
-| 1–3 | Reads with writes to another place between them | `$5010`, `$5011`, `$5012` |
-| 4–5 | The words of the writes | `$4401`, `$4402` |
-| 6 | The word after them | `$5022` |
+| 1–3 | From `$2010`, with writes between reads | `$5010`, `$5011`, `$5012` |
+| 4–5 | From `$2020`, the two written words | `$4401`, `$4402` |
+| 6 | `$2022`, just beyond the writes | `$5022` |
 
-[HuC6270 ports and VRAM buffering](https://github.com/drhelius/turbo-tests/wiki/VDC-ports) · [`test_addresses`](vdc.asm#L170)
+### 8. ONE BYTE
 
-## 8. ONE BYTE
+**Does a partial write preserve the other half of MAWR?**
 
-Each byte of MAWR keeps its value when the program writes only the other one. Starting from `$2110`, a new low byte must select `$2120`, and a new high byte must select `$2010`.
+Each trial starts with MAWR at `$2110`. The program changes only the low byte to `$20` in one trial and only the high byte to `$20` in the other. It writes a distinctive word and sets the full read address to check the destination.
 
-The test writes one word at each address and reads it back with a complete MARR. The original `$5120` or `$5010` means that the word went to another address, usually because the untouched half was cleared or the single byte was ignored.
+The unchanged half supplies the rest of the address. Finding the old `$5120` or `$5010` suggests the write went elsewhere.
 
-| # | Check | Expected |
+| # | Address after changing MAWR | Expected word |
 |---|---|---|
-| 1 | A new low byte | `$8899` |
-| 2 | A new high byte | `$8798` |
+| 1 | Low byte changed, `$2120` | `$8899` |
+| 2 | High byte changed, `$2010` | `$8798` |
 
-[HuC6270 ports and VRAM buffering](https://github.com/drhelius/turbo-tests/wiki/VDC-ports) · [`test_byte`](vdc.asm#L189)
+### 9. REGISTER INDEX
 
-## 9. REGISTER INDEX
+**Do the upper three bits affect register selection?**
 
-Bits 5 to 7 of the register number do not matter. The program sets MARR to `$2003`, selects BXR and writes `$E2` to the index, which must select register 2.
+After fetching from `$2003`, the program selects BXR, then writes `$E2` to the register selector. The low five bits select register 2.
 
-The first read returns `$5003` in either case, because the buffer is visible with any register. The second read is the useful one. `$5003` again means that the index write was ignored or selected a register other than 2.
+The first word is available under either selection. The second distinguishes them. Another `$5003` suggests that the selector ignored the write or decoded a different register.
 
-| # | Check | Expected |
+| # | Read after selecting `$E2` | Expected word |
 |---|---|---|
-| 1–2 | Select BXR, then write `$E2` to the index. Only the second read changes if the index write is ignored | `$5003`, `$5004` |
+| 1 | Already buffered | `$5003` |
+| 2 | Fetched by the first high read | `$5004` |
 
-[HuC6270 register reference](https://github.com/drhelius/turbo-tests/wiki/VDC-registers) · [`test_index`](vdc.asm#L210)
+## Events and outstanding accesses
 
-## 10. STATUS CLEAR
+The VDC compares its row counter with a value chosen by the program. A match produces a raster event. Vertical blank begins just after the picture ends. The VDC can record either event while the CPU masks interrupts. The busy bit instead describes an access still in progress.
 
-A read of the status clears its flags. With the vertical blank interrupt enabled in CR and masked in the CPU, the program waits a little more than one frame and reads the status twice.
+Tests 11, 12, 14 and 15 use three raster interrupts four rows apart to place code within a 256 × 224 picture. One line takes 455 fast CPU cycles. Cycle 0 is when the CPU can first accept the named row's raster interrupt, near the end of the preceding line. `SYNC` means the timing code could not establish that reference. The other tests need no such alignment.
 
-It then waits again and reads `$0001`, `$0002` and `$0003` before the status. `$20` in the second check means that the status read did not clear the flag. `$00` in the third means that one of the other reads did.
+### 10. STATUS CLEAR
 
-| # | Check | Expected |
+**Which port acknowledges a vertical blank?**
+
+With blank interrupts enabled in CR and masked at the CPU, the ROM clears status, waits 120,000 cycles, slightly more than a frame, and reads status twice.
+
+After a second wait it reads `$0001`, `$0002` and `$0003` before checking status. Only reading `$0000` should clear the pending flag. A zero in check 3 suggests one of those other reads acknowledged it.
+
+| # | Status read | Full byte |
 |---|---|---|
-| 1–2 | The status after a vertical blank, and again | `$20`, `$00` |
-| 3 | After reads of the other three addresses, which do not clear it | `$20` |
+| 1–2 | After the first wait and immediately again | `$20`, `$00` |
+| 3 | After the second wait and the three other port reads | `$20` |
 
-[HuC6270 ports and VRAM buffering](https://github.com/drhelius/turbo-tests/wiki/VDC-ports) · [`test_status`](vdc.asm#L226)
+### 11. BLANK ENABLE
 
-## 11. BLANK ENABLE
+**Can enabling an interrupt recover a blank that already started?**
 
-An event whose interrupt is disabled in CR does not set its flag, and the program cannot recover it later. The first check leaves vertical blank disabled for a complete frame.
+The ROM first waits a full frame with blank interrupts disabled in the VDC. It then tries two different enable times. Starting at cycle 200 of row 240 or 220, it clears status, enables blank interrupts and samples the blank bit about eight lines later.
 
-The other two clear the status, enable the interrupt in row 240 or row 220, and read it about eight lines later. `$20` in the second check means that enabling the interrupt inside the blank created an event. `$00` in the third means that a normal one was lost.
+Blank begins around row 224. Only the wait from row 220 crosses that event. A flag from row 240 suggests the implementation treats the entire blank interval as a new request.
 
-| # | Check | Expected |
+| # | Enable timing | Expected |
 |---|---|---|
-| 1 | The status after a vertical blank with the interrupt disabled | `$00` |
-| 2 | Interrupt enabled in row 240, after the start of the vertical blank | `$00` |
-| 3 | Interrupt enabled in row 220, before it | `$20` |
+| 1 | Disabled throughout, full status | `$00` |
+| 2 | Enabled in row 240, blank bit | `$00` |
+| 3 | Enabled in row 220, blank bit | `$20` |
 
-[Raster and vertical blank interrupts](https://github.com/drhelius/turbo-tests/wiki/Raster) · [`test_blank`](vdc.asm#L244)
+### 12. BUSY FLAG
 
-## 12. BUSY FLAG
+**Does reading status leave an unfinished access busy?**
 
-Bit 6 of the status is 1 while a CPU access to VRAM waits. In VRAM mode 3, a write in the middle of row 100 must wait until the end of the row. The program reads the bit before the write, just after it, after another 100-cycle delay and more than one line later.
+The program sets the memory width register (MWR) to `$0013`, selecting VRAM mode 3. Background fetches leave no time for CPU memory requests during the active part of the row. Starting at cycle 170 of row 100, the program waits 100 cycles, samples bit 6 and writes a word.
 
-`$00` in the second check means that the write finished during the display. If only the third is `$00`, the write ended too soon or the previous status read cleared the bit.
+The CPU can read status while the word waits. A zero immediately after the write suggests it finished too soon or the CPU stalled on the issuing instruction. A zero only on the next sample may indicate that reading status cleared busy.
 
-| # | Check | Expected |
+| # | Time of sample | Busy bit |
 |---|---|---|
-| 1 | Before the write | `$00` |
-| 2–3 | Just after the write and again after saving the result and waiting 100 cycles. The first read does not clear it | `$40` each |
-| 4 | In the next row | `$00` |
+| 1 | Before writing | `$00` |
+| 2–3 | Immediately after writing and again after a 100-cycle delay | `$40` each |
+| 4 | After another 455 cycles | `$00` |
 
-[CPU stalls and the busy flag](https://github.com/drhelius/turbo-tests/wiki/Waits) · [`test_busy`](vdc.asm#L269)
+### 13. MARR LOW
 
-## 13. MARR LOW
+**Can the next fetch change address without replacing the buffered word?**
 
-Only the write of the high byte of MARR reads a word. After loading the buffer from `$2010`, the program writes only the low byte `$30`.
+The program loads MARR with `$2010`, then writes only its low byte, `$30`. It reads three words before loading a complete address of `$2040`.
 
-The next read must return the buffered `$5010`, and the following ones continue from `$2030`. `$5030` in the first check means that the low byte started a fetch. `$5011` in the second means that it did not change the address.
+Only a high-byte write to MARR starts a fetch. An immediate `$5030` means the low write fetched too soon. A second word of `$5011` means the new address did not guide the next fetch.
 
-| # | Check | Expected |
+| # | Read in order | Expected word |
 |---|---|---|
-| 1 | MARR at offset `$10`, then only a new low byte `$30`. The first word is still the old one | `$5010` |
-| 2–3 | The next two words come from the new address | `$5030`, `$5031` |
-| 4 | A complete new address | `$5040` |
+| 1 | Word buffered before changing the low byte | `$5010` |
+| 2–3 | Fetches using the updated address | `$5030`, `$5031` |
+| 4 | Fetch after writing both bytes | `$5040` |
 
-[HuC6270 ports and VRAM buffering](https://github.com/drhelius/turbo-tests/wiki/VDC-ports) · [`test_marr`](vdc.asm#L306)
+### 14. TWO FLAGS
 
-## 14. TWO FLAGS
+**Can raster and blank share one pending interrupt?**
 
-The raster event of row 224 and the vertical blank both occur before the program reads the status. The read must return both flags and clear them together, along with the request in `$1403`.
+During row 223 the ROM selects row 224 for the raster comparison and enables both events. After 500 cycles it checks the video interrupt bit (IRQ1) in the CPU request register at `$1403`, reads VDC status twice, then checks IRQ1 again.
 
-If one flag is missing, test that event alone. If both work alone, the second event is replacing the first instead of joining it. The last check repeats the sequence with the vertical blank disabled and must show only the raster flag.
+Raster (`$04`) and blank (`$20`) should accumulate until one status read acknowledges both. If a flag is missing, compare the repeat with only raster enabled to see whether blank displaced the earlier match.
 
-| # | Check | Expected |
+| # | Observation | Expected |
 |---|---|---|
-| 1 | The request in `$1403` | `$02` |
-| 2 | The status. If bit 2 is missing, look at the raster interrupt of row 224, with [raster](../raster). If the bit 5 is missing, look at the vertical blank. If each one works alone, the status has to join them | `$24` |
-| 3–4 | The status and the request after that read | `$00` each |
-| 5 | The status, with the vertical blank interrupt disabled | `$04` |
+| 1 | IRQ1 before reading status | `$02` |
+| 2 | Full status with both events pending | `$24` |
+| 3–4 | Second status read, then IRQ1 | `$00` each |
+| 5 | Full status on the raster-only repeat | `$04` |
 
-[Raster and vertical blank interrupts](https://github.com/drhelius/turbo-tests/wiki/Raster) · [`test_flags`](vdc.asm#L320)
+### 15. PENDING ADDRESS
 
-## 15. PENDING ADDRESS
+**Can changing MAWR redirect a write that is still waiting?**
 
-A waiting write keeps the address that it had when the program issued it. In VRAM mode 3, the program writes `$1234` to `$2000` during row 100, then sets MAWR to `$2008` and writes `$5678`.
+In VRAM mode 3 the program starts at cycle 200 of row 100, writes `$1234` to `$2000` and checks busy. It then sets MAWR to `$2008` and writes `$5678`. The address update must wait for the first request to finish.
 
-The first check confirms that the first write was still waiting. If it passes and `$2000` still holds `$5000`, the word was lost or used the new MAWR. The neighboring words must stay unchanged.
+Check 1 establishes that the first write really was pending. If it passes but `$2000` still contains `$5000`, the request may have been lost or redirected. The adjacent words reveal unintended extra writes.
 
-| # | Check | Expected |
+| # | Observation | Expected |
 |---|---|---|
-| 1 | The busy flag just after the first write. It has to be on, or the other checks prove nothing | `$40` |
-| 2 | The first word, in its address | `$1234` |
-| 3 | The word after it has not changed | `$5001` |
-| 4 | The second word, in the new address | `$5678` |
-| 5 | The word after it | `$5009` |
-
-[CPU stalls and the busy flag](https://github.com/drhelius/turbo-tests/wiki/Waits) · [`test_pending`](vdc.asm#L359)
+| 1 | Busy after the first write | `$40` |
+| 2–3 | First destination `$2000` and its neighbor | `$1234`, `$5001` |
+| 4–5 | Second destination `$2008` and its neighbor | `$5678`, `$5009` |

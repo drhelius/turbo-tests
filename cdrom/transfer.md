@@ -1,75 +1,91 @@
-# ADPCM transfer
+# CD-ROM tests for transfers to ADPCM memory
 
-[Disc guide](README.md) · Group 4 · RAM records 25–28 (one-based)
+The CD unit can copy data from the drive straight into sound memory. The player decodes the data there using adaptive differential pulse-code modulation (ADPCM). When using direct memory access (DMA), the CPU only has to choose the destination and start the transfer.
 
-Each test stops if the transfer times out. A sector has eight 256-byte pages. The page number, sector number and CRC identify each page. All period-based times use hundredths of the rate-0 nibble period, even during rate-14 playback.
+The difficult part is deciding who takes the next byte. A gap between sectors can look like the end of a read even though the drive still owes the program data.
 
-An intact sector gives eight good pages. Tests 3 and 4 need the playback period (`$AD01` if unavailable). An unfinished ADPCM write blocks subsequent ADPCM cases with `$AD00`.
+Group 4 uses numbered sectors to find out which bytes reached sound memory and which stayed on the bus for the CPU. The CPU also writes a marker byte of its own. For example, after a single 2048-byte transfer to `$4000`, that marker should land at `$4800`. A correct sector followed by a missing marker is a reason to check where the transfer left the write pointer.
 
-## 1. ONE SECTOR
+RAM records 25–28 hold these results. Within each test, `#` identifies the first failed comparison. A missing data request can leave a test **BLOCKED** before the transfer starts. An unfinished ADPCM write blocks later ADPCM tests with `$AD00`. Only tests 3 and 4 need playback calibration. They report **BLOCKED** with `$AD01` if it fails.
 
-The test reads three sectors and writes `$01` to `$180B` three times. The first write takes sector 1 and turns off. The second comes between sectors, with no request on the bus, so it must turn off and leave sector 2 for the CPU.
+## Who takes the next sector?
 
-The third comes with a request and takes sector 3. The CPU also writes `$5A` between the two transfers. The memory must have sector 1, `$5A` and sector 3 in order.
+A READ command asks the drive for several sectors. The tests sample the high five bits of the bus register at `$1800`. During data delivery, `$88` means the drive is busy between requests and `$C8` means a byte is waiting. At `$D8` the drive offers the command status. A status byte of `$00` means success.
 
-If check 3 returns `$01`, the transfer stayed on and the test stops. If it passes but check 4 or 5 fails, look for bytes taken after `$180B` cleared. A short CPU read with no earlier failure gives BLOCKED.
+Sector numbers count from zero on the disc. Bits 0 and 1 of `$180B` select the transfer mode. To check the result, the program splits each sector into eight 256-byte pages. A page counts only if its page number, sector number and 16-bit checksum (CRC) all match. Even an intact page in the wrong position fails.
 
-| # | Check | Expected |
+### 1. ONE SECTOR
+
+**Does a single-sector transfer wait for the next sector if the CPU starts it too early?**
+
+The drive reads sectors 4102–4104. The CPU writes `$01` to `$180B` when the first byte is ready, waits for the transfer to turn itself off and writes `$5A` through the sound data port at `$180A`. It tries `$01` again in the gap. This time the transfer should turn off without taking a byte. A millisecond after the next request, sector 4103 should still be waiting for the CPU.
+
+The CPU reads that sector itself and starts the last transfer with a byte ready. Sound memory should now contain sector 4102, the marker and sector 4104. If check 3 passes but 4 or 5 fails, look for a transfer that took data after its mode bits cleared. The test stops if the mode stays active. An incomplete CPU read reports **BLOCKED** if no earlier comparison failed.
+
+| # | Observation | Expected |
 |---|---|---|
-| 1 | Bits 0 and 1 of `$180B` after the first sector | `$00` |
-| 2 | Signals between the sectors | `$88` |
-| 3 | Bits 0 and 1 of `$180B` 0.4 ms after the second `$01` | `$00` |
-| 4 | Signals 1 ms after the next request | `$C8` |
-| 5 | Good pages of the second sector, from the CPU | `$08` |
-| 6 | Bits 0 and 1 of `$180B` after the third sector | `$00` |
-| 7–8 | Status and low byte of the number of data bytes left for the CPU | `$00` each |
-| 9 | Good pages of the first sector in the ADPCM memory | `$08` |
-| 10 | The byte that the CPU wrote after it | `$5A` |
-| 11 | Good pages of the third sector | `$08` |
+| 1 | Mode after sector 4102 | `$00` |
+| 2 | Bus after the CPU writes the marker | `$88` |
+| 3 | Mode about 0.4 ms after starting in the gap | `$00` |
+| 4 | Bus about 1 ms after the request for sector 4103 | `$C8` |
+| 5 | Valid pages of sector 4103 read by the CPU | `$08` |
+| 6 | Mode after sector 4104 | `$00` |
+| 7 | Command status | `$00` |
+| 8 | Data bytes left for the CPU after the last transfer | 0 |
+| 9 | Valid pages of sector 4102 at `$4000` | `$08` |
+| 10 | Marker at `$4800` | `$5A` |
+| 11 | Valid pages of sector 4104 at `$4801` | `$08` |
 
-[Transferring sectors to ADPCM memory](https://github.com/drhelius/turbo-tests/wiki/ADPCM-DMA) · [`transfer_one`](group-transfer.asm#L67)
+### 2. ALL SECTORS
 
-## 2. ALL SECTORS
+**Does continuous mode stay enabled even when the drive has only status left to send?**
 
-The test writes `$02` to `$180B` once and reads three sectors. This mode must stay on in the gap between sectors and also when the drive reaches status. The first sample comes about 10 ms after the write, when the first sector is done and the bus has no request.
+The program requests sectors 4110–4112 and writes `$02` once when data is ready. About 10 ms later the first sector should be complete. The test samples the bus and mode there, then again at the status request. A zero mode in check 2 suggests the transfer stopped at the first gap.
 
-The program then turns the transfer off, writes `$5A` and checks the memory. If `$180B` is 0 in check 2, the mode stops after one sector like `$01`. A bad page or a misplaced `$5A` means that bytes were lost, repeated or added.
+The CPU disables DMA before accepting status. If the status request never appears, the test ends after check 4. Otherwise the CPU writes `$5A` and reads back the three sectors and the marker. A misplaced marker can reveal an extra or missing byte even if the mode stayed on throughout.
 
-| # | Check | Expected |
+| # | Observation | Expected |
 |---|---|---|
-| 1–2 | Between the first two sectors: signals and bits 0–1 of `$180B` | `$88`, `$02` |
-| 3–4 | When the drive gives the status: signals and bits 0–1 of `$180B` | `$D8`, `$02` |
-| 5 | Status | `$00` |
-| 6–8 | Good pages of the three sectors | `$08` each |
-| 9 | The byte that the CPU wrote after them | `$5A` |
+| 1–2 | Bus and mode between sectors 4110 and 4111 | `$88`, `$02` |
+| 3–4 | Bus and mode when the drive offers status | `$D8`, `$02` |
+| 5 | Command status | `$00` |
+| 6–8 | Valid pages in sectors 4110, 4111 and 4112, in order | `$08` each |
+| 9 | Marker at `$5800` | `$5A` |
 
-[Transferring sectors to ADPCM memory](https://github.com/drhelius/turbo-tests/wiki/ADPCM-DMA) · [`transfer_all`](group-transfer.asm#L146)
+## Timing the transfer with the length counter
 
-## 3. TWO SLOTS
+The CPU cannot read the running sound length directly. It can watch the half flag, bit 2 of `$1803`. Memory accesses set this flag below 32768 bytes and clear it at or above that threshold. By starting a known distance below the threshold, the program can time part of a transfer without including the wait for the drive.
 
-The test loads a length 512 or 1536 bytes below 32768 and transfers a sector. The first byte turns on the half flag, and the byte that finds 32768 turns it off. Each byte takes two memory slots, and a period at rate 0 has 288, so the flag stays on for about 3.56 and 10.67 periods.
+The timing unit is one hundredth of the measured time to play one four-bit sample (a nibble) at rate 0. One such period spans 288 memory access slots. The program uses this same unit even when playback runs faster.
 
-If both times change by the same factor, the transfer speed is wrong. A similar error in both points to the moment when the flag changes. Times that are too long can also mean that the drive offers its bytes too slowly.
+### 3. TWO SLOTS
 
-| # | Check | Expected |
+**How much time does each incoming byte take?**
+
+The program transfers sector 4118 twice with playback stopped. The first byte sets the half flag. The byte that finds the length at 32768 clears it. Starting 512 bytes below that level puts 512 byte intervals between those two events.
+
+At two slots per byte, 512 intervals take `512 × 2 / 288` periods, or about 356 hundredths. Tripling the distance should triple the time. If a single-sector transfer stays enabled for about 30 ms, the test stops waiting. A proportional timing error points to the transfer rate or the rate at which the drive supplies bytes. A similar fixed error in both readings suggests checking when the flag changes.
+
+| # | Starting length | Time from half flag set to half flag clear |
 |---|---|---|
-| 1 | With 512 bytes left to 32768 | 348–364 |
-| 2 | With 1536 bytes left | 1059–1075 |
+| 1 | `$7E00`, 512 bytes below the threshold | 348–364 |
+| 2 | `$7A00`, 1536 bytes below the threshold | 1059–1075 |
 
-[Transferring sectors to ADPCM memory](https://github.com/drhelius/turbo-tests/wiki/ADPCM-DMA) · [`transfer_slots`](group-transfer.asm#L208)
+### 4. AND PLAYBACK
 
-## 4. AND PLAYBACK
+**Do transfers and playback update the same length at the same time?**
 
-A sector goes to the ADPCM memory while the sound plays at rate 14. The length starts 1000 bytes below 32768. Each transferred byte adds two nibbles in two slots, and the playback removes one nibble every 36 slots. The half flag therefore goes off after about 1029 bytes, or 714 hundredths of a period.
+The program loads `$7C18`, 1000 bytes below the threshold, and starts playback at rate 14. The first playback nibble sets the half flag and starts the measurement. The CPU then starts DMA for sector 4126. Each transferred byte adds two nibbles in two slots, while playback consumes one nibble every 36 slots.
 
-A result near 694 means that the playback did not reduce the length. A longer time can indicate a slower transfer or playback consuming too many nibbles. The other checks confirm that the sound still plays and that the sector and the next `$5A` are intact.
+In 36 slots the counter gains 35 nibbles. Gaining 2000 nibbles therefore takes about 1029 transferred bytes, or 714 hundredths of a rate-0 period. A reading near 694 would fit a transfer with no playback subtraction. The program checks that playback is still active, then stops it and verifies the sector and marker. If DMA stays active, it skips the final three checks.
 
-| # | Check | Expected |
+| # | Observation | Expected |
 |---|---|---|
-| 1 | Bits 0 and 1 of `$180B` after the sector | `$00` |
-| 2 | Time with the half flag on, with 1000 bytes left | 705–723 |
-| 3 | Bit 3 of `$180C` after the transfer | `$08` |
-| 4 | Status | `$00` |
-| 5–6 | Good pages of the sector, and the byte after it | `$08`, `$5A` |
+| 1 | Mode after sector 4126 | `$00` |
+| 2 | Time from half flag set to half flag clear | 705–723 |
+| 3 | Playing bit, bit 3 of `$180C`, after the transfer | `$08` |
+| 4 | Command status | `$00` |
+| 5 | Valid pages of sector 4126 at `$4000` | `$08` |
+| 6 | Marker at `$4800` | `$5A` |
 
-[Transferring sectors to ADPCM memory](https://github.com/drhelius/turbo-tests/wiki/ADPCM-DMA) · [`transfer_playback`](group-transfer.asm#L253)
+[Back to the CD-ROM tests](README.md)

@@ -1,291 +1,311 @@
-# vram
+# VRAM WAITS — How long the CPU waits for video memory
 
-Unless specified, use a 256-pixel display without sprites. Row trials start at cycle 200 from the raster interrupt for row 100. Blank trials use row 232. The operation that submits a request can finish before the VDC does. The next dependent access exposes the stall.
+The HuC6280 CPU sends video memory (VRAM) requests to the HuC6270 video display controller (VDC). The VDC also needs that memory to fetch background tiles and sprites. It can accept a CPU request now and do the work later, when the display leaves a free access time, or *slot*.
 
-### Reading a total
+This matters even when every word ends up in the right place. Charging the whole wait to the instruction that submits a word would stop the CPU from doing useful work while the VDC is busy. The ROM times that instruction alone, adds a second access that depends on the first, then varies what happens between them.
 
-[The wait routine](../shared/waits.asm) subtracts each timed result from the corresponding no-wait interval and sums the differences in fast CPU cycles.
+## Reading a wait total
 
-Each start moves by one fast cycle. At four master clocks per dot in mode 0, eight starts spaced three master clocks apart cover all eight positions of the slot pattern.
+A fast CPU cycle lasts three master clocks. A dot is one pixel time, normally four master clocks in this 256-pixel picture. Cycle 0 is when the CPU takes the raster interrupt for the named row. Most trials begin their code at cycle 200 of row 100 with the background on and no sprites. Blank trials use row 232, after the last visible row.
 
-A total of 20 means 2.5 cycles per start on average. Shifting every slot by the same amount can leave that total unchanged. Compare BUSY TIME separately to distinguish the busy interval from the CPU release point.
+To measure a wait the ROM normally schedules another raster interrupt two lines later, 910 cycles from the first. After the accesses, the CPU runs two-cycle no-operation instructions until interrupted. Each lost cycle leaves less room for those instructions.
 
-### How WRITE sets CPU DELAY
+The ROM repeats the trial with a one-cycle shift before the instruction stream so it can resolve odd waits too. If a sequence leaves room for three fewer cycles than expected, that start contributes 3 to the total.
 
-The first WRITE total selects a delay column. Tables give totals in CPU cycles for delays of 0 / 1 / 2 / 3 / 4 master clocks. Column 4 supplies an upper bound only. Some limits are calculated. They do not establish which console revision has a given delay.
+Each new start moves the code one CPU cycle later. In mode 0 a slot comes every two dots, or eight master clocks. Stepping by three clocks visits positions 0, 3, 6, 1, 4, 7, 2 and 5 relative to the first start.
 
-| System | First WRITE total | Delay | Accepted totals in subsequent CHECK_DELAY rows |
-|---|---:|---:|---|
+Summing all eight waits makes the result independent of which position came first. A total of 20 means an average of 2.5 CPU cycles per start. It cannot tell you if every slot moved by the same amount.
+
+The screen shows the first failed check under `#`, the result under `GOT` and the nearest accepted value under `EXP`. `SYNC` means the ROM could not establish the timing reference. `NONE` means the timed instruction stream ended without the expected interrupt. Resolve either before comparing totals.
+
+For the usual 256-pixel display, the raster request is 135 master clocks before the next horizontal sync. Cycle 0 begins one to three clocks after the request. To locate fast cycle `t` from that sync, use `3 × t + alignment − 135` and subtract 1365 for each further line. The alignment can change at power-on and move a result by one CPU cycle.
+
+## Choosing the CPU DELAY column
+
+Some consoles take a little longer to let the CPU continue after a stall. Check 1 of WRITE selects a delay in master clocks and displays it as `CPU DELAY`. The ROM also stores it at `$220F`. The numbered columns in the tables below give **total wait in fast CPU cycles** for delays of 0 through 4 master clocks.
+
+Column 4 supplies an upper limit only. These are the ROM’s acceptance limits. WORK BETWEEN and WRITE, 512 PIX. use reduced allowances for short waits. Adding the full delay to every access will not reproduce those columns.
+
+| System | First WRITE total | CPU DELAY | Accepted totals in tables with delay columns |
+|---|---|---|---|
 | PC Engine | 20 | 0 | Column 0 only |
-| PC Engine | 21–23 | 1 | Column 0 through 2 |
-| PC Engine | 24–25 | 2 | Column 1 through 3 |
-| PC Engine | 26–31 | 3 | Column 2 through 4 |
+| PC Engine | 21–23 | 1 | Column 0 through column 2 |
+| PC Engine | 24–25 | 2 | Column 1 through column 3 |
+| PC Engine | 26–31 | 3 | Column 2 through column 4 |
 | SuperGrafx | 23 | 1 | Column 1 only |
 
-Other totals fail. The fallback is column 0 on PC Engine and column 1 on SuperGrafx. Single waits that use CHECK_WAIT allow one extra cycle at the upper end when the PC Engine selects a nonzero delay. The ROM stores the selected delay at `$220F`.
+Use the whole interval between the indicated columns, including both ends. For example, a PC Engine with a WRITE total of 23 accepts any READ total from 31 through 36. A result of 37 shows `EXP 36`. A SuperGrafx with the same WRITE total requires exactly 33.
 
-Short waits need special care. For a start with no initial stall, tests 4 and 5 allow less delay than the constant-offset calculation. Test 6 uses the full column delay. Adding the same fixed offset to every start can therefore miss a limit even after calibration.
+Other first totals fail. The ROM then uses column 0 on PC Engine or column 1 on SuperGrafx. Check WRITE before diagnosing later failures. The columns allow for variation between accesses and include calculated limits. They do not identify a console revision.
 
-For example, after a first WRITE total of 23 on PC Engine, READ accepts 31 through 36 inclusive. A total of 37 displays EXP 36. On SuperGrafx the same WRITE total leaves READ fixed at 33.
+## Submitting a word and waiting for it
 
-## 1. ONE WRITE
+The access mode in the memory width register (MWR) controls how the VDC shares VRAM. Mode 0 leaves regular gaps for the CPU. Mode 3 leaves none while the VDC fetches the background.
 
-Each trial completes one word in VWR while no VRAM request is pending. The test adds the CPU waits from four starts in row 100, each one CPU cycle later, first in mode 0 and then in mode 3.
+The CPU selects a VDC register with `ST0`, then writes its low or high byte with `ST1` or `ST2`. A high-byte write to the VRAM write register (VWR) submits a word. A high-byte write to the read address register (MARR) asks the VDC to fetch a word in advance.
 
-Both totals must be zero because the instruction that submits a request does not wait for it, even when mode 3 has no free slot. A nonzero total means the CPU stalls on submission instead of on the next VRAM access.
+### 1. ONE WRITE
 
-| # | Check | Expected |
+**Does submitting the first word stall the CPU?**
+
+With no request pending, each trial selects VWR and writes only the high byte. The CPU then runs instructions that need no VRAM. Even in mode 3, where the background blocks the request for much of the row, the CPU should keep going. A nonzero total puts a wait on the submission itself.
+
+| # | Four starts on row 100 | Total wait |
 |---|---|---|
-| 1 | Total of 4 starts in mode 0 | 0 |
-| 2 | Total of 4 starts in mode 3, in which the request itself needs a long time | 0 |
+| 1 | Mode 0 | 0 |
+| 2 | Mode 3 | 0 |
 
-[CPU stalls and the busy flag](https://github.com/drhelius/turbo-tests/wiki/Waits) · [`test_one`](vram.asm#L86)
+### 2. WRITE
 
-## 2. WRITE
+**Does the next low byte have to wait for the previous word?**
 
-`ST2` commits a VWR word. The following `ST1` writes the next low byte and waits for that word to finish. Sum eight starts in mode 0, first on row 100 and then in blanking. The CPU gets a slot every two dots in both regions.
+The CPU writes VWR high, then immediately writes VWR low to begin another word. That second access must wait for the first word to finish. Mode 0 offers the same two-dot spacing during background fetches and vertical blank, so both sweeps use the same limits.
 
-Check 1 selects the delay column on PC Engine. Check 2 uses the resulting limits. Two passing totals can differ within those limits.
+Check 1 selects the delay as described above. Check 2 tests it independently during blanking. A difference within the allowed interval is acceptable.
 
-| # | Check | Expected |
+| # | Eight starts in mode 0 | 0 | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|---|---|
+| 1 | Row 100, selects CPU DELAY | 20 | 23 | 25 | 28 | 31 |
+| 2 | Row 232, vertical blank | 20 | 23 | 25 | 28 | 31 |
+
+### 3. READ
+
+**How much longer does fetching a word take?**
+
+Writing MARR high starts a read. The CPU immediately writes MARR low and must wait for the fetch. With the same instruction lengths and slot spacing as WRITE, a read releases the CPU one dot later. If both totals look like writes, check that extra dot and how the VDC rounds the release to a CPU cycle.
+
+| # | Eight starts in mode 0 | 0 | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|---|---|
+| 1 | Row 100 | 31 | 33 | 36 | 39 | 41 |
+| 2 | Row 232, vertical blank | 31 | 33 | 36 | 39 | 41 |
+
+### 4. WORK BETWEEN
+
+**Can the CPU spend part of the wait doing other work?**
+
+On row 100 the CPU inserts one or two `NOP` instructions between the high and low VWR writes. Each takes two cycles. The VDC keeps working, so only the unspent part of each wait contributes to the sum. A start that already runs without a stall cannot contribute a negative wait.
+
+Two `NOP` instructions should hide every wait. Totals close to WRITE suggest the request advances only while the CPU is blocked.
+
+| # | Eight starts in mode 0 | 0 | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|---|---|
+| 1 | Two cycles of work | 5 | 7 | 8 | 10 | 12 |
+| 2 | Four cycles of work | 0 | 0 | 0 | 0 | 0 |
+
+## A faster dot clock
+
+For the next two cases the ROM switches to 512 pixels and sets the horizontal timing registers HSR and HDR to `$0B05` and `$033F`. A dot now takes two master clocks. Four starts cover a complete two-dot slot period.
+
+### 5. WRITE, 512 PIX.
+
+**Can a write finish before the next access needs it?**
+
+The CPU writes VWR high then low in mode 0 on row 100. At this dot rate most starts have no stall at all. Applying the full CPU delay to every start can make this small total too large, just as it can with the short waits in WORK BETWEEN.
+
+| # | Four starts at 512 pixels | 0 | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|---|---|
+| 1 | VWR write | 0 | 1 | 1 | 1 | 2 |
+
+### 6. READ, 512 PIX.
+
+**Does the extra time for a read shrink with the dot?**
+
+The CPU writes MARR high then low in mode 0 on row 100. The fetch still needs one extra dot, now just two master clocks. The table allows the full column delay here. An excessive read total alongside a correct write total suggests that the extra time still uses the slower dot clock.
+
+| # | Four starts at 512 pixels | 0 | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|---|---|
+| 1 | MARR fetch | 2 | 3 | 5 | 6 | 7 |
+
+## How background fetches change the available slots
+
+Back at 256 pixels, the CPU changes the VRAM access mode in MWR. Each write trial uses VWR high then low. Each read trial uses MARR high then low. Compare both the number of starts and the total when switching modes.
+
+### 7. MODES 1 AND 2
+
+**Do modes 1 and 2 leave the same gaps for the CPU?**
+
+On row 100 background fetches leave one CPU slot every eight dots in either mode. A sweep now takes 32 starts. Reads release the CPU two dots later than writes. With delay 0, a write total near 80 would be four repetitions of the mode 0 total, a sign that the slots still come every two dots.
+
+| # | 32 starts during background fetches | 0 | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|---|---|
+| 1 | Mode 1 write | 208 | 219 | 229 | 240 | 251 |
+| 2 | Mode 1 read | 293 | 304 | 315 | 325 | 336 |
+| 3 | Mode 2 write | 208 | 219 | 229 | 240 | 251 |
+| 4 | Mode 2 read | 293 | 304 | 315 | 325 | 336 |
+
+### 8. 1 AND 2, BLANK
+
+**Which part of that delay disappears in vertical blank?**
+
+The CPU repeats both pairs on row 232. Without background fetches the slots return to two-dot spacing, so write totals match mode 0. Reads still cost two extra dots in these modes. A read total matching test 3 would lose one of them.
+
+| # | Eight starts during vertical blank | 0 | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|---|---|
+| 1 | Mode 1 write | 20 | 23 | 25 | 28 | 31 |
+| 2 | Mode 1 read | 41 | 44 | 47 | 49 | 52 |
+| 3 | Mode 2 write | 20 | 23 | 25 | 28 | 31 |
+| 4 | Mode 2 read | 41 | 44 | 47 | 49 | 52 |
+
+### 9. MODE 3 BLANK
+
+**How fast can mode 3 serve the CPU with no display traffic?**
+
+On row 232, mode 3 offers a slot every four dots and takes longer to release the CPU after each slot. Sixteen starts cover the period. If both totals are too small, check the spacing and release time. If only the read fails, check its two extra dots.
+
+| # | 16 starts during vertical blank | 0 | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|---|---|
+| 1 | Mode 3 write | 147 | 152 | 157 | 163 | 168 |
+| 2 | Mode 3 read | 189 | 195 | 200 | 205 | 211 |
+
+### 10. MODE 3 BURST
+
+**Can a display row offer the same access as vertical blank?**
+
+The CPU disables both layers for more than a frame so the VDC enters burst mode, leaving display time available for VRAM access. It repeats the mode 3 write on row 100. A total well above MODE 3 BLANK suggests the VDC still reserves time for the background.
+
+| # | 16 starts on row 100 | 0 | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|---|---|
+| 1 | Mode 3 write in burst mode | 147 | 152 | 157 | 163 | 168 |
+
+## Which accesses stall during a long wait?
+
+Mode 3 gives the CPU no slots while the background is being fetched. A single start now exposes a long, easy-to-recognize stall. For individual waits in tests 11, 12 and 14–16 the rightmost column applies only to a PC Engine with a nonzero CPU DELAY. The SuperGrafx always uses the standard range.
+
+### 11. MODE 3 ROW
+
+**Do two requests made at different times finish together?**
+
+With the background active, the CPU tries a VWR write pair on row 100, then starts the same code 100 cycles later in a fresh trial. Both requests must wait for the same end of background fetching. The later one should wait about 100 cycles less. A similar error at both starts suggests the end of the fetches or the release time is displaced.
+
+At cycle 200 the setup and both writes would take 35 cycles without stalls. Cycle 235 falls at clock 571–573 from sync. The first free slot is at dot 308 and the CoreGrafx release time is clock 1267. The remaining 694–696 clocks take 232 whole fast cycles.
+
+| # | Start cycle | Standard wait | PC Engine with extra delay |
+|---|---|---|---|
+| 1 | 200 | 232–233 | 232–234 |
+| 2 | 300 | 132–133 | 132–134 |
+
+### 12. WHO WAITS
+
+**Does a pending word block every VDC port?**
+
+Each trial submits a VWR word in mode 3 on row 100, then tries a different access. Changing the write address (MAWR), changing the read address (MARR) or accessing VRAM data must wait. Selecting a register, reading status and writing the horizontal scroll register (BXR) can proceed immediately.
+
+Selecting a new register takes five cycles. That explains why the address writes have five fewer cycles left to wait than a second VWR high byte.
+
+| # | Access after the pending write | Standard wait | PC Engine with extra delay |
+|---|---|---|---|
+| 1–3 | MAWR low, MAWR high, MARR low | 227–228 each | 227–229 each |
+| 4 | VWR high | 232–233 | 232–234 |
+| 5–6 | Data port low, then high in separate trials | 231–232 each | 231–233 each |
+| 7 | Read VDC status | 0 | 0 |
+| 8 | Select BXR | 0 | 0 |
+| 9 | Select BXR and write both bytes | 0 | 0 |
+
+### 13. PORT READS
+
+**Does the selected register matter when reading the data port?**
+
+With register 2 selected, reading the high byte of the VRAM data port requests the next word. An immediate low-byte read has to wait. Both reads use `LDA`, so their instruction timing differs from the MARR writes in READ. Repeating the reads with BXR selected should cost no wait.
+
+Finally the CPU writes MARR in mode 3 and reads the low data byte while MARR is still selected. Even a long pending fetch must leave this read free. The ROM measures stalls only. It cannot tell which byte came back or whether the BXR trial started a fetch.
+
+| # | Access sequence on row 100 | 0 | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|---|---|
+| 1 | Register 2, eight mode 0 starts | 20 | 23 | 25 | 28 | 31 |
+| 2 | BXR, eight mode 0 starts | 0 | 0 | 0 | 0 | 0 |
+| 3 | MARR, one mode 3 start | 0 | 0 | 0 | 0 | 0 |
+
+## When hidden graphics still cost time
+
+Mode 3 makes the first free slot after background and sprite fetches easy to locate. Each case measures the wait on the low byte after a VWR high-byte write on row 100.
+
+### 14. SPRITE TIME
+
+**How much does adding four sprites delay the CPU?**
+
+The ROM stacks 16 × 16 sprites at screen x = 32 across the test row. It times a write with eight entries and repeats with twelve. Each additional 16-pixel cell reserves four dots after the background. Eight cells take 128 clocks.
+
+The write now crosses sync, adding a 21-clock pause. That moves the release by 149 clocks, about 50 CPU cycles. Going from eight to twelve adds just 64 clocks, about 21 CPU cycles. A wrong difference points to the time charged per cell.
+
+| # | Sprites on the row | Standard wait | PC Engine with extra delay |
+|---|---|---|---|
+| 1 | 8 | 281–282 | 281–283 |
+| 2 | 12 | 303–304 | 303–305 |
+
+### 15. HIDDEN SPRITES
+
+**Does hiding a sprite free its memory time?**
+
+The first trial keeps eight sprites on the row but disables sprite display in the control register (CR). The second enables it but places all eight entirely left of the picture. The background stays on. Both waits should match eight sprites in test 14. A result near 232 cycles suggests that visibility incorrectly determines the memory time.
+
+| # | Why the sprites are hidden | Standard wait | PC Engine with extra delay |
+|---|---|---|---|
+| 1 | Sprite display disabled | 281–282 | 281–283 |
+| 2 | Horizontal position outside the picture | 281–282 | 281–283 |
+
+### 16. HIDDEN LAYERS
+
+**Can a game enter burst mode halfway through a picture?**
+
+The picture begins with the background on. The CPU clears both layer bits in CR on row 98 and measures the write two rows later. The VDC has already reserved the background time for this frame. A short wait would mean the reservation changed immediately. This measurement says nothing about which pixels were shown.
+
+| # | Mode 3 write | Standard wait | PC Engine with extra delay |
+|---|---|---|---|
+| 1 | Row 100 after hiding both layers | 232–233 | 232–234 |
+
+## What the busy bit reveals
+
+Reading status lets the CPU inspect a pending request without waiting for it. The next cases use bit 6 (`$40` for busy, `$00` for clear) to tell a long mode 3 wait from a short one. The final case measures when that bit clears.
+
+### 17. MODE CHANGE
+
+**Does changing MWR affect the current picture?**
+
+The CPU changes mode 0 to mode 3 on row 98. On row 100 it submits a VWR word and delays 100 cycles before reading status. It repeats the probe in the next picture. The first request should finish quickly. A busy result there would mean the mode changed during the picture.
+
+| # | Row 100 probe | Busy bit |
 |---|---|---|
-| 1 | Total of 8 starts in a row | 20 / 23 / 25 / 28 / 31 |
-| 2 | Total of 8 starts in the blank. In this mode it is the same | 20 / 23 / 25 / 28 / 31 |
+| 1 | Same picture as the change | `$00` |
+| 2 | Next picture | `$40` |
 
-[CPU stalls and the busy flag](https://github.com/drhelius/turbo-tests/wiki/Waits) · [`test_write`](vram.asm#L144)
+### 18. MODE LIMIT
 
-## 3. READ
+**When does the next picture take its access mode?**
 
-Write MARR high with `ST2`, then change MARR low with `ST1`. The latter waits for the prefetch. Repeat the two eight-start sweeps from WRITE.
+The CPU changes MWR in either direction near the start of vertical blank. The low-byte write ends 95 or 103 cycles from the raster reference for row 224. These times bracket the deadline. They do not establish its exact cycle.
 
-A read releases the CPU one dot later than a write in the same slot. If WRITE passes but both READ totals miss by a similar amount, check that extra dot and the rounding to a CPU cycle.
+The probe writes a word on row 100 of the next picture and delays 40 cycles. Only mode 3 should still be busy. The earlier change should take effect in both directions and the later one should leave the old mode in use.
 
-| # | Check | Expected |
+| # | Change to MWR | Busy bit for writes at 95, then 103 |
 |---|---|---|
-| 1–2 | Total of 8 starts, in a row and in the blank | 31 / 33 / 36 / 39 / 41 each |
+| 1–2 | Mode 0 to mode 3 | `$40`, `$00` |
+| 3–4 | Mode 3 to mode 0 | `$00`, `$40` |
 
-[CPU stalls and the busy flag](https://github.com/drhelius/turbo-tests/wiki/Waits) · [`test_read`](vram.asm#L217)
+### 19. BURST LIMIT
 
-## 4. WORK BETWEEN
+**When does the VDC decide to reserve time for the display?**
 
-This test repeats row 100 access pair from WRITE with one or two `NOP` instructions between the accesses. The VDC keeps processing the request during those 2 or 4 cycles, so the remaining wait gets shorter.
+Row 236 is in vertical blank, 26 lines before row 0 of the next 262-line frame. In mode 3 the CPU changes the layer enables at cycle 84 or 92 from the raster reference for row 236. It always restores the background 2,000 cycles later. If the VDC waited until the picture began to decide, every trial would now behave alike.
 
-All eight starts in this sweep should run without a wait when four cycles separate the accesses. Totals close to WRITE suggest that the request advances only while the CPU is stalled. A very short wait may not include the complete CPU delay.
+After a write on row 100 and a 40-cycle delay, a clear bit shows that the VDC chose burst mode. The early changes should determine that choice. Enabling just sprites in time should reserve display time too.
 
-| # | Check | Expected |
+| # | Layer change in CR | Busy bit |
 |---|---|---|
-| 1 | Total of 8 starts with 2 cycles between them | 5 / 7 / 8 / 10 / 12 |
-| 2 | Total of 8 starts with 4 cycles between them | 0 |
+| 1 | Background on to both off at 84 | `$00` |
+| 2 | Background on to both off at 92 | `$40` |
+| 3 | Both off to background on at 84 | `$40` |
+| 4 | Both off to background on at 92 | `$00` |
+| 5 | Both off to sprites alone at 84 | `$40` |
 
-[CPU stalls and the busy flag](https://github.com/drhelius/turbo-tests/wiki/Waits) · [`test_gap`](vram.asm#L226)
+### 20. BUSY TIME
 
-## 5. WRITE, 512 PIX.
+**How often is a request still busy after a short delay?**
 
-Tests 5 and 6 use HSR `$0B05` and HDR `$033F`. This test repeats WRITE on row 100 in mode 0 at 512 pixels. A dot lasts two master clocks, so the two-dot slot period is four clocks and four starts cover all its positions.
+Each check tries eight consecutive starts in mode 0 on row 100. The CPU submits a write through VWR or a fetch through MARR, waits the indicated number of cycles and executes `LDA` on status. The result counts busy samples out of eight. For example, check 2 expects two starts still busy and six already clear.
 
-The request finishes before the second access needs to wait in most positions. A high total suggests that slot spacing or latency still uses the 256-pixel dot length.
+A read needs an extra dot, so the bit stays set longer. It clears before a waiting CPU can continue. If the wait totals pass but these counts fail, check the flag timing independently of CPU DELAY.
 
-| # | Check | Expected |
-|---|---|---|
-| 1 | Total of 4 starts | 0 / 1 / 1 / 1 / 2 |
-
-[CPU stalls and the busy flag](https://github.com/drhelius/turbo-tests/wiki/Waits) · [`test_write_512`](vram.asm#L250)
-
-## 6. READ, 512 PIX.
-
-This test runs the MARR access pair from READ in row 100 at 512 pixels in mode 0. Four starts cover the four-clock slot period.
-
-The extra dot of a read now lasts only two master clocks, so its cost is smaller than at 256 pixels but still visible. If WRITE, 512 PIX. passes and this total is wrong, check whether the read delay scales with the dot clock.
-
-| # | Check | Expected |
-|---|---|---|
-| 1 | Total of 4 starts | 2 / 3 / 5 / 6 / 7 |
-
-[CPU stalls and the busy flag](https://github.com/drhelius/turbo-tests/wiki/Waits) · [`test_read_512`](vram.asm#L257)
-
-## 7. MODES 1 AND 2
-
-In modes 1 and 2, the CPU gets one slot every eight dots while the VDC reads the background. The test measures the WRITE and READ access pairs in row 100 and adds 32 starts, one for each master clock of the slot period at 256 pixels.
-
-Both modes must give the same totals. With delay 0, a write total near 80 instead of 208 suggests that the CPU still gets a slot every two dots.
-
-| # | Check | Expected |
-|---|---|---|
-| 1 | Write in mode 1 | 208 / 219 / 229 / 240 / 251 |
-| 2 | Read in mode 1 | 293 / 304 / 315 / 325 / 336 |
-| 3 | Write in mode 2 | 208 / 219 / 229 / 240 / 251 |
-| 4 | Read in mode 2 | 293 / 304 / 315 / 325 / 336 |
-
-[VRAM slots and burst mode](https://github.com/drhelius/turbo-tests/wiki/Slots) · [`test_mode1`](vram.asm#L272)
-
-## 8. 1 AND 2, BLANK
-
-This test repeats the mode 1 and mode 2 access pairs on line 232, in vertical blank. With no background reads, slots return to one every two dots and eight starts cover the period. Write totals match mode 0.
-
-Read totals are higher because the CPU continues two dots after the write release point instead of one. High write totals suggest that the eight-dot slot spacing remains active during blank.
-
-| # | Check | Expected |
-|---|---|---|
-| 1–2 | Mode 1, total of 8 starts, write and read | 20 / 23 / 25 / 28 / 31, 41 / 44 / 47 / 49 / 52 |
-| 3–4 | Mode 2, the same | 20 / 23 / 25 / 28 / 31, 41 / 44 / 47 / 49 / 52 |
-
-[VRAM slots and burst mode](https://github.com/drhelius/turbo-tests/wiki/Slots) · [`test_mode1_blank`](vram.asm#L286)
-
-## 9. MODE 3 BLANK
-
-This test measures the WRITE and READ access pairs in mode 3 on line 232, in vertical blank. The CPU gets one slot every four dots when the VDC is not reading the background or sprites.
-
-Sixteen starts cover the 16-clock period at 256 pixels. If both totals are wrong, check slot spacing and the longer mode 3 release latency. If only the read is wrong, check its two extra dots.
-
-| # | Check | Expected |
-|---|---|---|
-| 1–2 | Total of 16 starts, write and read | 147 / 152 / 157 / 163 / 168, 189 / 195 / 200 / 205 / 211 |
-
-[VRAM slots and burst mode](https://github.com/drhelius/turbo-tests/wiki/Slots) · [`test_mode3_blank`](vram.asm#L300)
-
-## 10. MODE 3 BURST
-
-The test disables the background and sprites for more than a complete frame, then measures the mode 3 WRITE access pair in row 100 from 16 starts.
-
-In burst mode the VDC reserves no time for either layer, so the total must match MODE 3 BLANK. A much larger total means the display row still blocks CPU access as if the background were active.
-
-| # | Check | Expected |
-|---|---|---|
-| 1 | Total of 16 starts of a write in a row | 147 / 152 / 157 / 163 / 168 |
-
-[VRAM slots and burst mode](https://github.com/drhelius/turbo-tests/wiki/Slots) · [`test_mode3_burst`](vram.asm#L309)
-
-## 11. MODE 3 ROW
-
-A mode 3 write in row 100 waits until the VDC finishes reading the background. Starting 100 cycles later must shorten the wait by 100 cycles because both requests finish at the same point in the line.
-
-An equal error in both checks points to the end of the background reads or the release latency. The ranges cover both consoles and all power-on alignments. With an unusual `CPU DELAY`, the ROM accepts one extra cycle for each nonzero single wait here and in tests 12, 14, 15 and 16.
-
-| # | Check | Expected |
-|---|---|---|
-| 1 | Wait of a write | 232–233 |
-| 2 | The same 100 cycles later | 132–133 |
-
-[VRAM slots and burst mode](https://github.com/drhelius/turbo-tests/wiki/Slots) · [`test_mode3`](vram.asm#L321)
-
-## 12. WHO WAITS
-
-Each trial leaves a VWR write pending in row 100 in mode 3, then makes one kind of access. Writes to MAWR, MARR and VWR and reads of the data port must wait for the pending word.
-
-Their waits differ slightly because each access reaches the port at a different time, but all are released by the same request. A status read, a register selection and both bytes of BXR must not wait. A stall there means that a port unrelated to VRAM was blocked.
-
-| # | Check | Expected |
-|---|---|---|
-| 1–3 | MAWR low, MAWR high and MARR low | 227–228 each |
-| 4 | Data, high byte | 232–233 |
-| 5–6 | Reads of the data, low and high | 231–232 each |
-| 7–9 | A read of the status, a write of the register number, and both bytes of BXR. They do not use the VRAM | 0 each |
-
-[CPU stalls and the busy flag](https://github.com/drhelius/turbo-tests/wiki/Waits) · [`test_who`](vram.asm#L341)
-
-## 13. PORT READS
-
-With VWR selected, reading the high data byte requests the next word and the following low-byte read must wait for it. The first total adds eight mode 0 starts. The same reads with BXR selected must not stall. This check alone cannot show whether a request was made.
-
-The last check requests a read through MARR in mode 3, then reads the data port with MARR still selected. That access must not wait even though the request is pending. The test does not check the byte it returns.
-
-| # | Check | Expected |
-|---|---|---|
-| 1 | Read of the high byte and then of the low byte, total of 8 starts | 20 / 23 / 25 / 28 / 31 |
-| 2 | Same reads with BXR selected, eight starts | 0 |
-| 3 | A read of the data after MARR, while the register 1 is selected, in mode 3 | 0 |
-
-[CPU stalls and the busy flag](https://github.com/drhelius/turbo-tests/wiki/Waits) · [`test_ports`](vram.asm#L400)
-
-## 14. SPRITE TIME
-
-The test stacks 8 and then 12 sprites of 16 × 16 pixels at SAT X = 64 (screen x = 32) across row 100 and measures one mode 3 write. Sprite reads follow the background and take four dots for each 16-pixel cell, so they extend the wait beyond MODE 3 ROW.
-
-The four extra sprites must delay the CPU by about 21 more cycles. If MODE 3 ROW passes but the difference between these checks is wrong, look at the time reserved for each cell.
-
-| # | Check | Expected |
-|---|---|---|
-| 1 | 8 sprites in the row | 281–282 |
-| 2 | 12 sprites | 303–304 |
-
-[VRAM slots and burst mode](https://github.com/drhelius/turbo-tests/wiki/Slots) · [`test_sprites`](vram.asm#L431)
-
-## 15. HIDDEN SPRITES
-
-The test repeats the wait for eight sprites when none can be seen. The first check disables the sprite layer in CR while the background stays on. The second enables the layer but puts every sprite completely past the left edge.
-
-Both waits must match the first check of SPRITE TIME. A result near 232 cycles means the emulator removes sprite time based on visibility instead of on the entries selected for the row.
-
-| # | Check | Expected |
-|---|---|---|
-| 1 | 8 sprites, with the sprites disabled in CR | 281–282 |
-| 2 | 8 sprites entirely off the left edge with the sprite layer enabled | 281–282 |
-
-[VRAM slots and burst mode](https://github.com/drhelius/turbo-tests/wiki/Slots) · [`test_hidden`](vram.asm#L449)
-
-## 16. HIDDEN LAYERS
-
-The picture starts with the background enabled. In row 98 the CPU clears both layer bits in CR, and in row 100 it measures a mode 3 write. The wait must match the first check of MODE 3 ROW because the VDC has already reserved background time for the frame.
-
-A much shorter wait means CR frees that time immediately. This test measures VRAM access only and cannot tell whether the pixels disappeared.
-
-| # | Check | Expected |
-|---|---|---|
-| 1 | Wait of a write two rows later | 232–233 |
-
-[VRAM slots and burst mode](https://github.com/drhelius/turbo-tests/wiki/Slots) · [`test_layers`](vram.asm#L493)
-
-## 17. MODE CHANGE
-
-The CPU changes MWR from mode 0 to mode 3 in row 98. It then writes a word in row 100 of the same picture and reads status bit 6 after a delay of 100 cycles. The write must be finished because mode 0 is still active.
-
-Repeating the write in the next picture must leave the bit set because mode 3 now blocks it. If the first check returns `$40`, the emulator applies MWR during the picture. The test does not locate the exact time of the change.
-
-| # | Check | Expected |
-|---|---|---|
-| 1 | Bit 6 of the status, read after a delay of 100 cycles following a write in the same picture. The write has finished, as in mode 0 | `$00` |
-| 2 | The same in the next picture. The write waits, as in mode 3 | `$40` |
-
-[Display register deadlines](https://github.com/drhelius/turbo-tests/wiki/Latches) · [`test_change`](vram.asm#L506)
-
-## 18. MODE LIMIT
-
-Change VM at cycles 95 and 103 from the raster interrupt for row 224. In the 256-pixel model the last write in time ends at cycle 98 or 99. The two trials bracket the change without selecting one of those cycles.
-
-A write in row 100 of the next picture shows the active mode. Status bit 6 is still set after a delay of 40 cycles in mode 3 and clear in mode 0. A failure at only one cycle points to an early or late MWR latch.
-
-| # | Check | Expected |
-|---|---|---|
-| 1–2 | From the mode 0 to the mode 3, at 95 and 103 | `$40`, `$00` |
-| 3–4 | From the mode 3 to the mode 0, at 95 and 103 | `$00`, `$40` |
-
-[Display register deadlines](https://github.com/drhelius/turbo-tests/wiki/Latches) · [`test_mode_limit`](vram.asm#L561)
-
-## 19. BURST LIMIT
-
-The VDC samples the layer enables once per frame to select burst mode. Change CR at cycle 84 or 92 from the raster interrupt for row 236. At 256 pixels, the modeled deadline is master clock 132. Cycle 88 ends at 130–132 in the usual alignment range. A one-clock delay on writes can move the last usable cycle back to 87.
-
-It enables the background again long before the picture. A mode 3 write in row 100 then shows the choice. Status bit 6 stays set in a normal frame and is clear in burst mode. Enabling only sprites before the limit must also select a normal frame.
-
-| # | Check | Expected |
-|---|---|---|
-| 1 | Layers disabled at 84. The complete frame is in burst mode, although the background is enabled again before the picture | `$00` |
-| 2 | Layers disabled at 92, too late | `$40` |
-| 3 | Background enabled at 84, a normal frame | `$40` |
-| 4 | Background enabled at 92, too late. The frame is in burst mode | `$00` |
-| 5 | Only the sprites enabled at 84, and that is enough for a normal frame | `$40` |
-
-[VRAM slots and burst mode](https://github.com/drhelius/turbo-tests/wiki/Slots) · [`test_burst_limit`](vram.asm#L594)
-
-## 20. BUSY TIME
-
-Each check submits a mode 0 request in row 100 from eight consecutive CPU cycles, reads the VDC status after a fixed gap, and counts how often bit 6 is still set. Gaps of 0, 2 and 3 cycles follow a VWR write.
-
-Gaps of 2, 3 and 4 follow a read requested through MARR, which finishes one dot later. The counts do not depend on `CPU DELAY` because the flag clears before the CPU can continue. If the wait totals pass but these counts fail, check when the flag clears.
-
-| # | Check | Expected |
-|---|---|---|
-| 1–3 | A write, and 0, 2 or 3 cycles between it and the `LDA` of the status | 8, 2, 0 |
-| 4–6 | A read, with the high byte of MARR, and 2, 3 or 4 cycles. A read takes one dot more | 6, 3, 0 |
-
-[CPU stalls and the busy flag](https://github.com/drhelius/turbo-tests/wiki/Waits) · [`test_busy`](vram.asm#L634)
+| # | Request | Cycles before the status instruction | Busy samples out of 8 |
+|---|---|---|---|
+| 1–3 | VWR high, write | 0, 2, 3 | 8, 2, 0 |
+| 4–6 | MARR high, fetch | 2, 3, 4 | 6, 3, 0 |

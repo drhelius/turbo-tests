@@ -1,115 +1,131 @@
-# Commands
+# CD-ROM commands and drive state
 
-[Disc guide](README.md) · Group 5 · RAM records 29–34 (one-based)
+The CPU and drive exchange one byte at a time. The drive raises REQ (request) when a byte is ready, and the CPU answers with ACK (acknowledge). The phase bits at `$1800` tell the CPU whether it is sending a command or receiving data, status or a message. The drive holds BSY (busy) until it releases the bus.
 
-The transaction result describes the bus exchange. `$00` means it completed, even when the drive status reports an error. Check both fields before interpreting the reply bytes.
+A command can complete this exchange perfectly and still fail. When the program asks for track 12 on this 11-track disc, it expects a transaction result of `$00` for a complete exchange and a drive status of `$02` for a rejected request. The CPU can then ask the drive why it refused.
 
-## 1. PHASES
+Group 5 uses RAM records 29–34. Match the first failed `#` to the checks in that test. If a later check needs a successful command or a complete reply and cannot get one, it can report BLOCKED. A rejected command is a normal comparison when the rejection itself is under test.
 
-The program acknowledges every byte of TEST UNIT READY, `$DE`, `$DD` and a one-sector READ through `$1802`, and records each kind of phase that has a request. The kinds are `$08` data, `$18` status and `$38` message.
+## From bus signals to directory entries
 
-The first three commands compare the low byte of the reply count. READ checks both bytes. A run of data bytes counts as one phase, but every status or message request counts separately, so an extra status changes the phase count.
+First check the order of the bytes. Then compare their contents with the track layout and see how the drive handles a missing track.
 
-A drive that keeps BSY on after the message shows TIME at the first check of that command (1, 9, 18 or 27).
+### 1. PHASES
 
-| # | Command | Expected |
+**Does each command return the right number of bytes and release the bus?**
+
+The CPU acknowledges every byte through bit 7 of `$1802`. After the command, the program counts consecutive data requests (`$08`) as one phase. Each status (`$18`) and message (`$38`) request counts separately. TEST UNIT READY needs only status and a final message. Directory, position and sector reads add a data phase before them.
+
+Each row lists the checks in order. The last three are the status byte, message byte and remaining BSY and REQ bits. READ checks the high byte of its count first and later checks the full count, as the other commands do. A drive that never releases BSY after the message gives TIME at the first check of that command, number 1, 9, 18 or 27.
+
+| # | Command and fields in comparison order | Expected |
 |---|---|---|
-| 1–8 | TEST UNIT READY: result, phases, their kinds, bytes, status, message, and the bits of BSY and REQ after it | `$00 $02 $18 $38 $00 $00 $00 $00` |
-| 9–17 | `$DE` with `$00`: the same, with three phases and 4 bytes | `$00 $03 $08 $18 $38 $04 $00 $00 $00` |
-| 18–26 | `$DD`: 10 bytes | `$00 $03 $08 $18 $38 $0A $00 $00 $00` |
-| 27–36 | READ of one sector: high byte of the number of bytes, and the same, with its low byte | `$08`, `$00 $03 $08 $18 $38 $00 $00 $00 $00` |
+| 1–8 | TEST UNIT READY (`$00`) — result, phase count, two phases, byte count, status, message, bus | `$00 $02 $18 $38`, 0, `$00 $00 $00` |
+| 9–17 | Directory (`$DE` mode 0) — result, phase count, three phases, byte count, status, message, bus | `$00 $03 $08 $18 $38`, 4, `$00 $00 $00` |
+| 18–26 | Position (`$DD`) — same fields as the directory | `$00 $03 $08 $18 $38`, 10, `$00 $00 $00` |
+| 27–36 | READ (`$08`) at sector 4102 — high count byte, then the same fields | `$08`, `$00 $03 $08 $18 $38`, 2048, `$00 $00 $00` |
 
-[Command and data phases](https://github.com/drhelius/turbo-tests/wiki/CD-bus) · [`commands_phases`](group-commands.asm#L40)
+### 2. CONTENTS
 
-## 2. CONTENTS
+**Does the directory describe this disc all the way to its end?**
 
-The program sends `$DE` in its three modes and compares every reply byte with the layout of this disc. Mode `$00` gives the first and last track, `$01` the end of the disc, and `$02` the start and type of each of the 11 tracks.
+The program asks `$DE` for the first and last track, the lead-out (the first sector past the disc), and the start and type of every track. Each reply contributes five checks, first the byte count and then the four bytes in order. A bad exchange, an error status or a count above 255 makes the count check show `$FF`.
 
-Track numbers and times are BCD, the times include the 150-sector offset, and a start is index `01`, not the pregap. The first check of each answer is its byte count, 4, or `$FF` if the command did not end well.
+Track numbers and times use binary-coded decimal, so `$11` means track eleven. A start is index 01. Its three time bytes give minutes, seconds and frames at 75 frames per second, including a 150-frame offset. Track 1 starts at sector zero and therefore reads 0 minutes, 2 seconds and 0 frames. The last byte is `$00` for audio or `$04` for data. A consistent two-second error suggests an offset problem.
 
-| # | Check | Expected |
+| # | Request | Expected count and reply |
 |---|---|---|
-| 1–5 | First and last track | 4, `$01 $11 $00 $00` |
-| 6–10 | End of the disc | 4, `$15 $18 $58 $00` |
-| 11–65 | Start and type of the 11 tracks, 5 checks each one | 4, and the table below |
+| 1–5 | Mode 0, track range | 4, `$01 $11 $00 $00` |
+| 6–10 | Mode 1, lead-out | 4, `$15 $18 $58 $00` |
+| 11–15 | Mode 2, track 1 | 4, `$00 $02 $00 $00` |
+| 16–20 | Track 2 | 4, `$00 $49 $65 $04` |
+| 21–25 | Track 3 | 4, `$03 $20 $65 $00` |
+| 26–30 | Track 4 | 4, `$03 $32 $67 $00` |
+| 31–35 | Track 5 | 4, `$05 $32 $67 $00` |
+| 36–40 | Track 6 | 4, `$12 $12 $67 $00` |
+| 41–45 | Track 7 | 4, `$12 $54 $67 $00` |
+| 46–50 | Track 8 | 4, `$13 $36 $67 $00` |
+| 51–55 | Track 9 | 4, `$13 $52 $67 $00` |
+| 56–60 | Track 10 | 4, `$14 $04 $67 $00` |
+| 61–65 | Track 11 | 4, `$14 $22 $12 $04` |
 
-| Track | Bytes | Track | Bytes |
-|---|---|---|---|
-| 1 | `$00 $02 $00 $00` | 7 | `$12 $54 $67 $00` |
-| 2 | `$00 $49 $65 $04` | 8 | `$13 $36 $67 $00` |
-| 3 | `$03 $20 $65 $00` | 9 | `$13 $52 $67 $00` |
-| 4 | `$03 $32 $67 $00` | 10 | `$14 $04 $67 $00` |
-| 5 | `$05 $32 $67 $00` | 11 | `$14 $22 $12 $04` |
-| 6 | `$12 $12 $67 $00` | | |
+### 3. NO TRACK
 
-[Command and data phases](https://github.com/drhelius/turbo-tests/wiki/CD-bus) · [`commands_contents`](group-commands.asm#L135)
+**Does an invalid track request go straight to error status?**
 
-## 3. NO TRACK
+The program asks `$DE` mode 2 for five invalid track bytes. None should produce data, even `$00` or `$AA`. A drive that treats one as a special directory entry can return a plausible position and still fail the status and full 16-bit byte count checks.
 
-The program asks `$DE` mode `$02` for tracks `$00`, `$12`, `$1A`, `$99` and `$AA`, which do not exist on this 11-track disc. The drive must skip the data phase and give status `$02`.
+After each rejection, REQUEST SENSE (`$03`) fetches a ten-byte explanation. Counting from zero, byte 2 is the error category, or sense key, and byte 9 is the specific code. Here `$05` and `$21` identify an invalid address. A failed sense reply gives `$FF` for its length.
 
-REQUEST SENSE then returns ten bytes with key `$05` and code `$21`. A drive that answers `$00` or `$AA` with a disc position fails the status and byte count checks. Each track has 14 checks. The byte-count comparison uses only the low byte.
-
-Use check numbers 1–14, 15–28, 29–42, 43–56 and 57–70 respectively. Subtract the group offset (0, 14, 28, 42 or 56) to use the table.
-
-| # of each track | Check | Expected |
+| # | Track byte and comparison | Expected |
 |---|---|---|
-| 1–3 | Result, status, and number of bytes | `$00 $02 $00` |
-| 4 | Number of bytes of the explanation of the error, with `$03` | `$0A` |
-| 5–14 | These bytes | `$70 $00 $05 $00 $00 $00 $00 $02 $00 $21` |
+| 1–4 | `$00`, result, status, data count, sense length | `$00 $02`, 0, `$0A` |
+| 5–14 | Sense bytes | `$70 $00 $05 $00 $00 $00 $00 $02 $00 $21` |
+| 15–18 | `$12`, same four checks | `$00 $02`, 0, `$0A` |
+| 19–28 | Sense bytes | Same ten bytes as checks 5–14 |
+| 29–32 | `$1A`, same four checks | `$00 $02`, 0, `$0A` |
+| 33–42 | Sense bytes | Same ten bytes as checks 5–14 |
+| 43–46 | `$99`, same four checks | `$00 $02`, 0, `$0A` |
+| 47–56 | Sense bytes | Same ten bytes as checks 5–14 |
+| 57–60 | `$AA`, same four checks | `$00 $02`, 0, `$0A` |
+| 61–70 | Sense bytes | Same ten bytes as checks 5–14 |
 
-[Command and data phases](https://github.com/drhelius/turbo-tests/wiki/CD-bus) · [`commands_none`](group-commands.asm#L192)
+## What survives a change of command?
 
-## 4. WRONG ORDER
+The drive can wait near a chosen audio start, play toward an end sector, or pause during playback. These states affect which command it accepts next. The final test interrupts a seek to separate the movement of the pickup from the reply on the bus.
 
-The program sends `$DA` and `$D9` with mode 3 in states that accept or refuse them. An accepted command has two checks, result `$00` and status `$00`. A refused one has four, result `$00`, status `$02`, key `$05` and code `$2C`.
+### 4. WRONG ORDER
 
-The first `$DA` is refused in the pause of `$D8` and must leave that pause intact, because the next `$D9` has to work. A drive that always accepts `$DA` first fails at check 2.
+**Can the drive distinguish waiting to start from pausing a passage already playing?**
 
-| # | State and command | Possible |
+The program positions the pickup with `$D8` in pause mode. A pause command (`$DA`) should fail here and leave the drive ready for `$D9` mode 3, which sets the end sector and starts playback. While playing, the drive accepts both a new end and a pause. The program tries them again after the pause and after a short passage ends, then tries a pause after reading a sector.
+
+Every row starts with the transaction result and drive status. For a refusal the program also checks the sense key and code. `$05 $2C` identifies a command sent in the wrong sequence. Accepting every pause command fails check 2.
+
+| # | State and command | Expected result, status and any sense bytes checked |
 |---|---|---|
-| 1–4 | Pause of `$D8`: `$DA` | No |
-| 5–6 | Then `$D9` | Yes |
-| 7–8 | Playing: `$D9` | Yes |
-| 9–10 | Playing: `$DA` | Yes |
-| 11–14 | After `$DA`: `$DA` | No |
-| 15–18 | After `$DA`: `$D9` | No |
-| 19–22 | After the end of the audio: `$DA` | No |
-| 23–26 | After the end of the audio: `$D9` | No |
-| 27–30 | After a READ: `$DA` | No |
+| 1–4 | Waiting after `$D8`, send `$DA` | `$00 $02 $05 $2C` |
+| 5–6 | After that refusal, send `$D9` | `$00 $00` |
+| 7–8 | Playing, send `$D9` again | `$00 $00` |
+| 9–10 | Playing, send `$DA` | `$00 $00` |
+| 11–14 | Paused by `$DA`, send `$DA` again | `$00 $02 $05 $2C` |
+| 15–18 | Still paused, send `$D9` | `$00 $02 $05 $2C` |
+| 19–22 | After playback ends, send `$DA` | `$00 $02 $05 $2C` |
+| 23–26 | After playback ends, send `$D9` | `$00 $02 $05 $2C` |
+| 27–30 | After READ, send `$DA` | `$00 $02 $05 $2C` |
 
-[Playing, pausing and repeating CD audio](https://github.com/drhelius/turbo-tests/wiki/CD-audio) · [`commands_order`](group-commands.asm#L224)
+### 5. STATES
 
-## 5. STATES
+**When does the drive report that playback has paused?**
 
-The program reads the first byte of `$DD` after a READ, in the pause of `$D8`, during playback, twice after `$DA`, and after the audio ends. The two reads after `$DA` separate a delayed state change from an immediate one.
+The program reads the first byte of each ten-byte position reply (`$DD`) while moving through the states below. It queries immediately after `$DA` and again about 73 ms after the first reply finishes. The immediate reply still shows stopped. The later one identifies the pause.
 
-A `$DD` sent at once still gives `$03`, and one sent 73 ms after the first reply finishes gives `$01`. Changing to `$01` immediately fails check 4, and staying at `$03` fails check 5.
+A drive that reports `$01` as soon as it accepts `$DA` fails check 4. One that keeps reporting `$03` fails check 5. The two observations bound the change without prescribing the exact instant.
 
-| # | Moment | Expected |
+| # | When the program asks for position | Expected state |
 |---|---|---|
-| 1 | After a READ | `$03` |
-| 2 | In the pause of `$D8` | `$02` |
-| 3 | While the audio plays | `$00` |
-| 4 | Immediately after `$DA` | `$03` |
-| 5 | 73 ms later | `$01` |
-| 6 | After the end of the audio | `$03` |
+| 1 | After READ | `$03` stopped |
+| 2 | Waiting at the start selected by `$D8` | `$02` ready to play |
+| 3 | During playback | `$00` playing |
+| 4 | Immediately after `$DA` | `$03` stopped |
+| 5 | About 73 ms after the previous reply | `$01` paused by `$DA` |
+| 6 | After the passage ends | `$03` stopped |
 
-[Playing, pausing and repeating CD audio](https://github.com/drhelius/turbo-tests/wiki/CD-audio) · [`commands_states`](group-commands.asm#L273)
+### 6. NEW SELECTION
 
-## 6. NEW SELECTION
+**If the CPU takes the bus during a seek, does the pickup still reach its destination?**
 
-The program starts a `$D8` from LBA 24900 to 29900, then takes the bus with a new selection 18 ms later. The unknown command `$FF` must end with status `$02`, and `$DD` must work during the movement with state `$03`.
+The program starts at logical block address (LBA) 24900 and sends `$D8` to wait at 29900. About 18 ms after its last command byte, BSY should be high with no request. The CPU selects the drive again, sends the unknown command `$FF` and asks for position while the pickup is moving.
 
-The abandoned `$D8` sends no status, but its movement continues until the drive is in pause just before LBA 29900. A late status from it fails check 6, and a drive that cancels the movement fails check 7.
+The interrupted command loses its reply, but the seek continues. The program watches the free bus for about two seconds, then asks for position up to six times with about half a second between attempts. A late reply can fail check 6. Check 7 allows about 2.6 more seconds of waiting plus the queries themselves. Check 8 confirms that the pickup is waiting just short of the target.
 
-| # | Check | Expected |
+| # | Observation | Expected |
 |---|---|---|
-| 1 | BSY and REQ during the movement | `$80` |
-| 2–3 | A command `$FF` with a new selection: result and status | `$00`, `$02` |
-| 4–5 | `$DD` during the movement: status and state | `$00`, `$03` |
-| 6 | Signals of the bus in the next 2 seconds: no status comes from the old command | `$00` |
-| 7 | State after polling for up to about 2.6 more seconds plus the `$DD` commands | `$02` |
-| 8 | Sectors from the pickup to the place of the `$D8` | 1–20 |
+| 1 | BSY and REQ during the seek | `$80` |
+| 2–3 | New selection and `$FF`, result and status | `$00`, `$02` |
+| 4–5 | `$DD` during the seek, status and state | `$00`, `$03` |
+| 6 | Bus activity during the two-second watch | `$00` |
+| 7 | Last state reported by `$DD` | `$02` |
+| 8 | 29900 minus the reported LBA, in sectors | 1–20 |
 
-[Taking the bus from a command](https://github.com/drhelius/turbo-tests/wiki/CD-interruptions) · [`commands_new`](group-commands.asm#L307)
+[Back to the CD-ROM tests](README.md)

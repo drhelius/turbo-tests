@@ -1,120 +1,170 @@
-# visual
+# visual — Ten video timing checks in one picture
 
-The PC Engine and SuperGrafx should show the same still picture. Wait for the picture to settle and leave the sprite limit on. Count rows from 0 at the top of the 256 × 224 picture. The screen may stretch the picture or crop the edges.
+A still picture can hide a lot of activity. The long white bar, for example, has 189 red pixels in the middle of every row. The CPU writes to the palette just as the video color encoder (VCE) reaches the bar.
 
-![The ten visual checks](reference.png)
+While the port is busy the encoder repeats white over all 189 pixels. An emulator that ignores CPU palette accesses during display can show a red bar even with every tile in the right place.
 
-**There should be no red.** A red number means the ROM could not synchronize that check. Look at raster interrupts and CPU timing first. For RECTANGLE, inspect bit 1 (`$02`) of `$220E` even if digit 2 stays cyan.
+![Ten checks with cyan numbers, white shapes and three colored squares](reference.png)
 
-The sprite uses palette entry `$106`, but the error routine updates `$107`. If synchronization succeeded, inspect the shape. Only checks 3 and 10 use the CPU to read the status and color the result.
+Wait for the picture to settle. On both PC Engine and SuperGrafx, leave the hardware sprite limit enabled. Compare the 256 × 224 picture with the reference, counting from (0, 0) at the top left. A display may stretch the image or crop the outer edges.
 
-The ROM uses VCE control `$04` for 263 lines, MWR `$0058` for a 64 × 64 map with sprite mode 2 and VRAM mode 0, and DCR `$10` for automatic sprite table transfers. See [Trace a missing effect](#trace-a-missing-effect) for row and cycle positions.
+**There should be no red.** Read the number before interpreting the shape.
 
-## 1. CIRCLE
+- A red number reports that the program missed its timing reference. The ROM skips the timed work for that region. Check the raster interrupts and CPU instruction times first.
+- A cyan number identifies the shape to inspect. It does not certify the pixels. Checks 7 and 8 share a timing reference. Check 5 runs without one.
+- In checks 3 and 10 the ROM also reads the video display controller (VDC) status and uses the result to color part of the picture. The contacts that set the flags are hidden elsewhere on screen.
 
-The ROM keeps `$7E00` in DVSSR during the picture and writes `$7F00` just after row 223 ends, before the VDC takes the address for the automatic SAT transfer. The two tables differ in one sprite. Only `$7F00` holds the right half of the circle, a flipped 32 × 64 sprite at x = 52, y = 12.
+## Assembling the top row
 
-A red right half means the VDC used the first table, so check for an address taken too early. If that half breaks into blocks, the horizontal flip must swap the two 16-pixel columns as well as the pixels inside them. For automatic transfers without a new request, see [satb, test 4](../satb/README.md#4-automatic).
+The circle joins a sprite to the background. The rectangle comes from alternating parts of the background map. The hollow square combines two sprites with the same background. If all three break across the same rows, examine the scroll change in check 2 first.
 
-[Transferring the sprite table](https://github.com/drhelius/turbo-tests/wiki/SATB) · [Source](visual.asm)
+### 1. CIRCLE
 
-## 2. RECTANGLE
+**Can a source change at cycle 551 from row 223 still affect the automatic copy?**
 
-On rows 24–39 the ROM splits each BXR write around the moment when the VDC takes the value. The low byte arrives in time for the current row and the high byte only affects the next one, so X alternates between 8 and 256.
+The VDC automatically copies a table of sprite positions and attributes from video memory during vertical blank, the interval between pictures. During display the source register (DVSSR) points to word `$7E00`. Just after the last visible row the CPU changes it to `$7F00`. The automatic copy should still use that new address.
 
-Both sides of the rectangle at x = 124–139 should stay straight. A red band means the high byte changed the wrong row and exposed the other map page.
+The circle spans x = 32–71 and y = 12–51. Only the second table supplies the horizontally flipped 32 × 64 sprite at (52, 12). It covers the red right half of the circle with white.
 
-A one-row delay of the low byte can shift alternate rows by +8 and −8 pixels, making a 16-pixel step. The circle and the hollow square share these rows, so check this case first if several shapes break at the same height.
+If that half stays red, check the source address at the start of the copy and whether the sprite appeared. If the half breaks into blocks, check that the flip exchanges the two 16-pixel columns as well as reversing the pixels inside each.
 
-[Scroll writes and split screens](https://github.com/drhelius/turbo-tests/wiki/Scroll) · [Source](visual.asm)
+### 2. RECTANGLE
 
-## 3. HOLLOW SQUARE
+**Can one row use the new low byte of a scroll position with the previous high byte?**
 
-Two 32 × 32 sprites overlap at x = 196, y = 16. The white one comes first in the table but sits behind the background, and the red one sits in front. The VDC must choose the white sprite first and then let the background cover its center.
+On rows 24–39 the CPU writes the horizontal scroll register (BXR) in two steps. The VDC takes the value between writes. On even rows the new low byte `$08` joins the previous high byte `$00` to give 8. On odd rows `$00` joins `$01` to give 256. The ROM places the rectangle at different map positions so the displayed sides stay at x = 124 and 139.
 
-A red center means the red sprite came back after the background hid the white one. A solid white square means the white sprite ignored its priority bit.
+A red band suggests that the wrong high byte exposed the other half of the map. A low byte delayed one row can shift alternate rows by eight pixels in opposite directions, making a 16-pixel step.
 
-If the outline is missing, check both sprites.
+### 3. HOLLOW SQUARE
 
-A **red outline** can also report a wrong collision flag. Sprite 0 touches two other sprites behind the background at x = 224 and 255. Two status reads per row should give `1, 1` on row 86, `1, 0` on row 87 and `0, 1` on row 88.
+**Which sprite wins when the background covers the first one?**
 
-On row 87 the first read clears a set flag and loses the second contact, which comes at the end of that read. On row 88 no flag is set, so the same read loses nothing. See [sprites, test 19](../sprites/README.md#19-two-contacts).
+Two solid 32 × 32 sprites coincide at (196, 16). The white sprite comes first in the table and has low background priority. The red one comes later and has high priority. The VDC first chooses white, then covers its middle 16 × 16 pixels with the opaque background. The transparent border lets white through.
 
-[Pixel priority and collision](https://github.com/drhelius/turbo-tests/wiki/Collision) · [Source](visual.asm)
+A red center suggests that the renderer gave the second sprite another chance after hiding the first. A solid white square suggests that it ignored background priority. If the outline disappears, check the white sprite and the transparent background around the center. A missing second sprite can go unnoticed here.
 
-## 4. LONG BAR
+**A red outline can also report a collision error.** Behind the background, sprite 0 touches one sprite at x = 224 and another at x = 255. The ROM reads the collision bit twice per row, 110 fast CPU cycles apart. It colors the white sprite red if any of the six bits differ.
 
-On rows 60–75 a TIA writes 36 bytes to unused palette entries from `$080` while the bar is on the screen. The background is white only at x = 32–33 and 223, with red between them. The VCE must hold the last white pixel over x = 34–222.
-
-If the hold starts before x = 32 it repeats the dark background. If it starts on red at x = 34, the whole interior can stay red, just as it would with no hold. A red tail suggests an early release. White beyond x = 223 suggests a late release.
-
-[Palette accesses during display](https://github.com/drhelius/turbo-tests/wiki/Palette-timing) · [Source](visual.asm)
-
-## 5. EIGHT SQUARES
-
-Sprite access mode 2 needs 8 dots per cell, and this 256-pixel display leaves 64 free dots, enough for eight cells. Seven 16-pixel sprites and the first half of a 32-pixel sprite draw the white squares at x = 36–189.
-
-The second half of that sprite and one more sprite are red. Red at x = 194–207 or 214–227 means the VDC drew more than eight cells. Seven squares mean it dropped the whole wide sprite. Keep its first cell and reject only the second.
-
-[Sprite selection and overflow](https://github.com/drhelius/turbo-tests/wiki/Sprites) · [Source](visual.asm)
-
-## 6. TRIANGLE
-
-The point should face up. For each pair of rows from 124 to 155, the ROM writes the same BYR low byte twice before the first row. The pairs start on map lines 318 down to 258. Each write makes a reload request, and the second lands on either side of the moment when the VDC clears the first.
-
-On rows 124–139 it comes after the clear, so the second row must repeat the map line. Red stripes there mean the request was lost. On rows 140–155 it comes before the clear, so the second row must advance one line. Red stripes there mean an extra request survived. If the sides wobble, check the low three bits of BXR.
-
-[Scroll writes and split screens](https://github.com/drhelius/turbo-tests/wiki/Scroll) · [Source](visual.asm)
-
-## 7. SHARED WORD
-
-The whole bar at x = 32–95 should be white. On each of rows 168–183, the map entry at x = 64 points to a tile whose first word is that same entry. The CPU replaces the word after the map fetch and before the tile fetch, so the VDC must use the old tile address and the new pixels.
-
-On row 168 it should read `$F0B1` and then `$214E` at VRAM word `$0B10`. Red on the left means the new pixels appeared too soon. Red on the right means the old pixels lasted too long. For a red strip at the join, trace both reads.
-
-[Changing a tile during display](https://github.com/drhelius/turbo-tests/wiki/Live-VRAM) · [Source](visual.asm)
-
-## 8. COLORS
-
-The squares at x = 152, 184 and 216 should be blue, orange and yellow. All three use palette entry `$031`, which the CPU changes one byte at a time on every row from 168 to 183. In the first gap the low byte turns blue to red and then red to orange.
-
-In the second gap the high byte turns orange to yellow. Red in the middle means the orange write came late or was missed. Blue there suggests the low byte waits for the high byte.
-
-If the last square stays orange, the high byte did not set bit 8 of the same entry. Neither low byte write should advance the palette address.
-
-[HuC6260 palette ports and color output](https://github.com/drhelius/turbo-tests/wiki/Palette) · [Source](visual.asm)
-
-## 9. DMA BAR
-
-Near the end of vertical blank the CPU requests a five-word VRAM transfer to the map entries of this bar. Only four words can start before the display cancels the transfer, and those four must finish.
-
-The first four entries start red and receive white. The fifth starts white and would receive red. Red at x = 32–63 means a word is missing. Red at x = 64–71 means the VDC copied one word too many.
-
-[VRAM copies and word timing](https://github.com/drhelius/turbo-tests/wiki/VRAM-DMA) · [Source](visual.asm)
-
-## 10. LAST PIXEL
-
-The raster request for row 100 comes while the end of row 99 is still visible. Sprite 0 touches another sprite at x = 255 of row 99, the last pixel of the display. The first status read falls between the two events and should see only the raster flag.
-
-The second, 22 cycles later, should see only the collision. The ROM turns the bar red if either read differs. Check for a raster request that comes after the last pixel, a collision set too early for the whole row, or a status read that does not clear the raster flag.
-
-[Raster and vertical blank interrupts](https://github.com/drhelius/turbo-tests/wiki/Raster) · [Source](visual.asm)
-
-## Trace a missing effect
-
-Each timed region uses three raster interrupts four rows apart. Check 5 needs no interrupt. Checks 7 and 8 share one sequence. Add 64 to each row for RCR.
-
-Count fast CPU cycles from the first CPU cycle boundary strictly after the target row's raster request, 1–3 master clocks later. Include the extra video cycle. Times are access ends except for TIA.
-
-| Check | Mask | Interrupt rows | Timing |
+| Row | What happens during the first read | First bit | Second bit |
 |---|---|---|---|
-| 1 | `$10` | 213, 217, 221 | DVSSR high at 551 from row 223 |
-| 2 | `$02` | 12, 16, 20 | BXR low at 81, high at 96 on rows 24–39 |
-| 3 | `$20` | 77, 81, 85 | First reads at 471, 473 and 473 from rows 86, 87 and 88. Second reads 110 cycles later |
-| 4 | `$01` | 47, 51, 55 | TIA starts at 165 on rows 60–75 |
-| 6 | `$08` | 112, 116, 120 | Second BYR write on even rows, at 91 on rows 124–138 and 89 on rows 140–154 |
-| 7 and 8 | `$04` | 158, 162, 166 | VWR high at 189. Palette low at 363 and 373, high at 410 on rows 168–183 |
-| 9 | `$80` | 251, 255, 259 | LENR high at 432 from row 262 of the 263-line frame |
-| 10 | `$40` | 91, 95, 99 | Status at 6 and 28 from row 100 |
+| 86 | The read clears the first contact in time for the second to set the bit again. | 1 | 1 |
+| 87 | A read two cycles later clears the first contact and loses the second at the end of the read. | 1 | 0 |
+| 88 | There is no contact at x = 224. The same late read finds nothing to clear, so the second contact survives. | 0 | 1 |
 
-`$220E` combines the masks of the regions that missed synchronization in the last frame. Zero means all eight regions synchronized. After six pictures the ROM sets `$2209` to 2 and keeps running.
+## What fits in one row
+
+The next two checks use different limits. A busy palette port can make one pixel last for most of a row. A busy video memory interface can leave the VDC time to fetch only half of a sprite.
+
+### 4. LONG BAR
+
+**Does a palette transfer hold the current color for the full access?**
+
+On rows 60–75 the background is white at x = 32–33 and 223, and red from 34 through 222. The CPU uses the `TIA` block transfer instruction to write 36 bytes to alternating palette data ports, starting at unused entry `$080`. The bar uses none of those entries. Its interior becomes white because the encoder repeats the last white pixel throughout the transfer.
+
+A hold that begins before the first white pixel can repeat dark blue. A hold that first captures red can look like no hold at all. A red tail suggests that the encoder resumed too soon. White beyond x = 223 suggests it resumed too late.
+
+### 5. EIGHT SQUARES
+
+**Can the last available sprite fetch draw just the left half of a wide sprite?**
+
+The VDC fetches sprite patterns in 16-pixel units called cells. This display leaves 64 dot periods for sprite data. In sprite access mode 2 each cell costs eight periods, so seven narrow sprites leave room for one more cell. The next sprite is two cells wide.
+
+Count eight white squares between x = 36 and 189 on rows 101–114. Seven suggest the VDC rejected the entire wide sprite. Red at x = 194–207 exposes its second cell. Red at x = 214–227 exposes the following sprite. Either extra square is a reason to check the fetch limit.
+
+## Changing the background while it is being drawn
+
+The triangle changes the map line the VDC reads. The two panels beneath it change the contents of video memory and the palette while the VDC is already drawing the row.
+
+### 6. TRIANGLE
+
+**Can a second write of the same scroll value make the next row repeat a map line?**
+
+Writing the vertical scroll register (BYR) requests a reload of the background line counter, even if the value stays the same. The VDC displays the written value plus one. For each pair of rows the CPU writes the same low byte twice before the first row. The first pair starts at map line 318, the next at 314, and so on down to 258.
+
+The triangle spans x = 96–159. The CPU moves the second write two cycles earlier halfway down it. It also switches to the other half of the map for the second row in every pair. That half contains the next slice of the triangle only on the expected line.
+
+| Picture rows | Second write on the even row | Map lines for the first pair in this band | Why the second row looks right |
+|---|---|---|---|
+| 124–139 | Cycle 91, after the first request clears | 318, 318 | The new request survives and reloads the same line. |
+| 140–155 | Cycle 89, before the first request clears | 286, 287 | Both requests clear together and the counter advances. |
+
+The point should face up. Red stripes in the upper half suggest a lost reload. Stripes below suggest an extra reload. If the sides wobble, also check the low three bits of BXR, which move the starting pixel within a tile.
+
+### 7. SHARED WORD
+
+**Can the VDC read one word as a map entry and then read its replacement as pixel data?**
+
+On rows 168–183, the map entry at x = 64 selects a tile whose first word occupies that very same address. On row 168 the background starts at map pixel (64, 352). Screen x = 64 reaches tile column 16 of row 44. With 64 entries per row, the address is `44 × 64 + 16 = $0B10`.
+
+This word holds `$F0B1`. This selects palette `$F` and tile `$0B1`. Each tile takes 16 words, so tile `$0B1` starts at `$0B10`. The CPU replaces the word with `$214E` between the two reads. The VDC must keep the original tile selection and fetch the new pixels.
+
+The four tiles on the left use a palette that makes the old pixels white. The four on the right use one that makes the new pixels white. Expect a continuous white bar from x = 32 to 95.
+
+Red on the left suggests the new data arrived too early. Red on the right suggests the old data lasted too long. For a narrow red strip at x = 64, check both the map read and the pixel read.
+
+### 8. COLORS
+
+**Does each byte written to a palette entry take effect immediately?**
+
+All three 16-pixel squares use entry `$031`. On every row from 168 to 183 the CPU restores blue, writes the low byte twice in the first gap, then writes the high byte in the second gap. A low-byte write preserves both the high bit and the palette address. A high-byte write updates bit 8 and advances the address.
+
+| Position | Write to entry `$031` | Result |
+|---|---|---|
+| x = 152–167 | Start with `$0CF` | Blue |
+| First gap | Low byte `$38` | Temporary red, hidden in the gap |
+| x = 184–199 | Low byte `$F8` in the first gap | Orange, `$0F8` |
+| x = 216–231 | High byte `$01` in the second gap | Yellow, `$1F8` |
+
+Red in the middle suggests the second low write missed the entry or came late. Blue there can indicate that the encoder waits for the high byte. If the last square stays orange, check that the high write reached the same entry.
+
+## Two bars that report events elsewhere in the frame
+
+Both bottom bars should be white on rows 200–207. The left one shows which words a transfer copied before display began. The right one reports the order of two events near the end of row 99.
+
+### 9. DMA BAR
+
+**Can a video memory copy finish its current word and stop before the next?**
+
+Near the end of vertical blank the CPU requests a five-word copy using the VDC's direct memory access (DMA) engine. Each word selects one eight-pixel tile. At this start time only four words can begin before display cancels the rest. The fourth must finish and the fifth must keep its old value.
+
+| Columns | Before the copy | Source | Expected |
+|---|---|---|---|
+| 32–63, words 1–4 | Red | White | All four white |
+| 64–71, word 5 | White | Red | Still white |
+
+A red tile on the left suggests a missing word. A red tile at the right end suggests the copy ran one word too far. Check the start time as well as the stopping rule.
+
+### 10. LAST PIXEL
+
+**Can the next row's raster request arrive before the current row's last collision?**
+
+The raster request for row 100 arrives while row 99 is still visible. At x = 255 of row 99, sprite 0 touches another sprite behind the background. The first status read should see the raster request and clear it. The collision should then set its own flag before the second read, 22 cycles later.
+
+| Cycles from the row 100 request | Raster bit | Collision bit | Masked status |
+|---|---|---|---|
+| 6 | 1 | 0 | `$04` |
+| 28 | 0 | 1 | `$01` |
+
+Either mismatch turns the bar at x = 152–191 red. If both bits appear together, check when the VDC reports the collision relative to the raster request. If the raster bit appears twice, check how the first read clears status.
+
+## Finding a timed access
+
+The VCE control value `$04` selects a 263-line frame. The VDC memory width register (MWR) uses `$0058` for a 64 × 64 tile map, sprite access mode 2 and video memory access mode 0. Transfer control (DCR) uses `$10` for automatic sprite table copies.
+
+Before each timed region the CPU synchronizes to three raster interrupts four rows apart. Add 64 to a row number to get the raster compare register (RCR) value. Count fast CPU cycles from the first CPU boundary strictly after the indicated row's raster request, one to three master clocks later.
+
+One line takes 455 cycles, so cycle 473 of row 87 is already 18 cycles past the reference for row 88. Times include the extra video access cycle and mark the end of each access except the start of `TIA`.
+
+| Check | Error bit | Interrupt rows | Access and cycle |
+|---|---|---|---|
+| 1 | `$10` | 213, 217, 221 | Sprite table address (DVSSR) high byte at 551 from row 223 |
+| 2 | `$02` | 12, 16, 20 | BXR low at 81, high at 96 on rows 24–39 |
+| 3 | `$20` | 77, 81, 85 | First status reads at 471, 473 and 473 from rows 86, 87 and 88. Second reads 110 cycles later |
+| 4 | `$01` | 47, 51, 55 | `TIA` starts at 165 on rows 60–75 |
+| 6 | `$08` | 112, 116, 120 | Second BYR low write at 91 on even rows 124–138 and 89 on even rows 140–154 |
+| 7 and 8 | `$04` | 158, 162, 166 | Video memory data (VWR) high at 189. Palette low at 363 and 373, high at 410 on rows 168–183 |
+| 9 | `$80` | 251, 255, 259 | Copy length (LENR) high at 432 from row 262 |
+| 10 | `$40` | 91, 95, 99 | Status reads at 6 and 28 from row 100 |
+
+After six pictures `$2209` reaches 2 and the ROM continues running. Byte `$220E` combines the error bits of regions that missed synchronization in the last frame. Zero means all eight regions synchronized. The two status comparisons and the visible shapes still need inspection.

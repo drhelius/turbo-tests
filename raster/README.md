@@ -1,204 +1,230 @@
-# raster
+# raster.pce — When the video controller interrupts the CPU
 
-Cycle 0 is the fast CPU cycle in which the CPU takes the raster interrupt for the named row. The [timing routine](../shared/run.asm) aligns to that boundary, 1–3 master clocks after the VDC request.
+A game can change the scroll position halfway down the screen by asking for an interrupt just before a particular row. The HuC6270 video display controller (VDC) counts rows and compares that count with its raster compare register (RCR). The HuC6260 video color encoder (VCE) supplies the dot clock and the signals that keep lines and frames in sync.
 
-A line takes 455 cycles. Row 0 compares against RCR = 64. If ROW TO ROW fails, check the line period, interrupt entry and instruction lengths before tracing SYNC failures elsewhere.
+A raster match and the start of vertical blank are separate events. In the normal 256 × 224 picture, row 224 is the first row beyond the picture. Its raster interrupt comes **before** the vertical blank interrupt. An emulator that reports both at the end of one scanline can get the row count right and still leave a game too little time to change a register.
 
-The [shared video setup](../shared/video.asm#L12) uses MWR `$0010`, VSR `$1702`, VDR `$00DF`, VCR `$000C`, dot clock 0 and a 262-line frame. Unless a case changes them, HSR and HDR are `$0202` and `$031F`.
+## How the ROM measures a row
 
-## 1. ROW TO ROW
+The VDC compares row 0 against 64. To request row 101, the program writes 101 + 64 = 165 to RCR. If the raster interrupt is enabled in the control register (CR), a match sets bit `$04` in status and requests an interrupt on the CPU's IRQ1 input. Vertical blank uses status bit `$20`. Reading status returns the pending flags and clears them.
 
-The program starts at cycle 200 of row 100 and requests the raster interrupt of row 101, 102 or 110. The intervals must be 455, 910 and 4550 cycles, so an error that grows with the distance shows a wrong line length.
+The timing code asks for three raster interrupts four rows apart. For a measurement from row 100 it uses rows 92, 96 and 100. Each gap should take 1,820 fast CPU cycles. The CPU runs two-cycle no-operation instructions (`NOP`) between interrupts.
 
-The same error in all three points to the interrupt entry or the measurement. SYNC means the run failed to establish the four-line reference of 1820 cycles. Each check synchronizes separately.
+An interrupt may have to wait one cycle for a `NOP` to finish. The second handler takes an odd number of cycles, so the return address saved at the third interrupt tells the code which alignment it got. It compensates before starting the test.
 
-| # | Check | Expected |
+Cycle 0 is when the CPU can first accept the reference raster interrupt, near the end of the preceding scanline. A routine starting at cycle 200 that asks for the next row should report 455, even though only 255 cycles remain.
+
+To measure an interrupt, the ROM normally runs the trial twice, entering the final `NOP` sequence one cycle later on the second run. Together the two return addresses resolve single cycles. Other trials simply read status at chosen times.
+
+For a direct interrupt time, the earliest reportable cycle is the start of the final `NOP` sequence. A request already pending there gives that time, even if it arrived earlier. An event missed before the source was armed may have to wait for the next match or give `NONE`.
+
+The screen shows the first failing check (`#`), the observed value (`GOT`) and the expected value (`EXP`). Ranges include both ends. `SYNC` means the code could not establish its reference. Check interrupt entry, instruction timing and the four-row interval first. `NONE` means a timed trial ran out of instructions before it caught the requested interrupt.
+
+## Which rows can match?
+
+The first three tests establish the line period, the range of the counter and the time it takes to wrap. Test 2 reads the flag directly and can still give useful results if synchronization fails.
+
+### 1. ROW TO ROW
+
+**Does each extra row cost exactly 455 cycles?**
+
+At cycle 200 of row 100 the program selects row 101, 102 or 110 in separate trials. The VCE takes the same time to scan each line, so the intervals should grow in direct proportion to the row distance.
+
+An error that grows with distance points to the line period. A constant offset suggests checking how the CPU takes and times an interrupt.
+
+| # | Target from row 100 | Fast CPU cycles |
 |---|---|---|
-| 1 | Row 101 | 455 |
-| 2 | Row 102 | 910 |
-| 3 | Row 110 | 4550 |
+| 1 | Row 101, one line later | 455 |
+| 2 | Row 102, two lines later | 910 |
+| 3 | Row 110, ten lines later | 4550 |
 
-[Raster and vertical blank interrupts](https://github.com/drhelius/turbo-tests/wiki/Raster) · [`test_step`](raster.asm#L31)
+### 2. FIRST AND LAST
 
-## 2. FIRST AND LAST
+**Does the row counter keep counting beyond the visible picture?**
 
-Each check writes one RCR value, clears the status, and reads bit 2 after 240,000 cycles, slightly more than two frames. Row 0 has the value 64, and the count continues below a 224-row picture to 325 in a 262-line frame or 326 in a 263-line frame.
+For each RCR value the ROM enables raster interrupts, clears status and waits 240,000 cycles with CPU interrupts masked. That covers two frames. A set raster bit means the counter reached the value at least once.
 
-A miss at both 288 and 325 suggests that counting stops with the picture. If bit 8 is ignored, 288 aliases 32 and misses, but 325 aliases 69 and still matches. In a 262-line frame, 326 then aliases 70 and gives a false match. A flag at 63 or 0 means the counter has the wrong origin.
+Counting from 64 gives a last value of 325 in 262 lines. Setting VCE control bit 2 adds one line. If 288 misses but 326 matches in the shorter frame, see whether the comparison drops bit 8 and treats them as 32 and 70.
 
-| # | Check | Expected |
+| # | RCR values in order | Raster bit |
 |---|---|---|
-| 1 | 64, row 0 | `$04` |
-| 2–3 | 63 and 0 | `$00` each |
-| 4 | 288, the line after a picture of 224 rows | `$04` |
-| 5–6 | 325 and 326, with a frame of 262 lines | `$04`, `$00` |
-| 7–8 | 326 and 327, with a frame of 263 lines | `$04`, `$00` |
+| 1 | 64, the first display row | `$04` |
+| 2–3 | 63 and 0, below the first row | `$00` each |
+| 4 | 288, just past 224 display rows | `$04` |
+| 5–6 | 325 and 326 in 262 lines | `$04`, `$00` |
+| 7–8 | 326 and 327 in 263 lines | `$04`, `$00` |
 
-[Raster and vertical blank interrupts](https://github.com/drhelius/turbo-tests/wiki/Raster) · [`test_range`](raster.asm#L65)
+### 3. FRAME LINES
 
-## 3. FRAME LINES
+**Does the extra line delay the next picture by one full line?**
 
-The program measures from the raster interrupt of row 250 to row 10 of the next frame, so the interval crosses the restart of the row counter.
+From row 250 the program asks for row 10 of the next frame. There are 12 lines to row 0 in a 262-line frame, then another 10 to the target. It sets VCE control bit 2, lets the timing settle and repeats.
 
-It must be 22 lines or 10010 cycles with VCE control bit 2 clear, and 23 lines or 10465 cycles with it set. An error of 455 means one line too many or too few. The same result in both checks means bit 2 does not change the frame length.
+Identical results suggest the frame length never changed. An error of 455 cycles in both trials suggests an extra or missing count at the restart.
 
-| # | Check | Expected |
+| # | Frame length and distance | Fast CPU cycles |
 |---|---|---|
-| 1 | Frame of 262 lines, 22 lines | 10010 |
-| 2 | Frame of 263 lines, 23 lines | 10465 |
+| 1 | 262 lines, 22 to the target | 10010 |
+| 2 | 263 lines, 23 to the target | 10465 |
 
-[Frame length and display rows](https://github.com/drhelius/turbo-tests/wiki/Vertical) · [`test_frame`](raster.asm#L79)
+## What happens to a match?
 
-## 4. FLAG AND ENABLE
+The next two tests keep the CPU from taking interrupts so the program can inspect the full status byte. The third lets a handler request each successive row.
 
-With CPU interrupts disabled, the program reads the status twice after the event of row 101. The first read must give `$04` and the second `$00`.
+### 4. FLAG AND ENABLE
 
-It then lets row 102 start with the raster interrupt disabled in CR, enables it later in that row, and must read `$00`. `$04` in check 3 means the VDC kept the match while disabled or compared again after the enable.
+**Can a program recover a match that happened while disabled?**
 
-These checks compare the whole status byte. An unrelated flag can also cause a failure.
+The program enables the match for row 101 and reads status twice after it passes. Only the first read should find the event. It then selects row 102, turns off the raster interrupt in CR and waits until after the comparison before enabling it again.
 
-| # | Check | Expected |
+A final `$04` suggests the VDC kept a disabled match or compared again when the program enabled the interrupt.
+
+| # | Status read | Full byte |
 |---|---|---|
-| 1–2 | After the interrupt, and in a second read | `$04`, `$00` |
-| 3 | A row that passes while the interrupt is disabled in CR. The program enables it later in the same row, but it has been lost | `$00` |
+| 1–2 | After row 101 matches, then immediately again | `$04`, `$00` |
+| 3 | After enabling late in row 102 | `$00` |
 
-[Raster and vertical blank interrupts](https://github.com/drhelius/turbo-tests/wiki/Raster) · [`test_flag`](raster.asm#L96)
+### 5. NO REPEAT
 
-## 5. NO REPEAT
+**Can rewriting the target trigger a second match in the same row?**
 
-After the event of row 101, the program writes the same value to RCR during that row and waits three lines. It then selects row 90, which has already passed, and waits three more.
+The program acknowledges row 101, selects it again during that row and waits three lines. It reads status, selects row 90 and waits three more lines.
 
-Both later status reads must give `$00`. `$04` in check 2 means the write caused a second match in the same row. `$04` in check 3 means a passed row can still match in this frame.
+Both comparisons have already passed. A second flag for 101 suggests a comparison on the register write. A flag for 90 suggests that passing a target counts as matching it.
 
-These checks compare the whole status byte. An unrelated flag can also cause a failure.
-
-| # | Check | Expected |
+| # | Selected row | Full status byte |
 |---|---|---|
-| 1 | The interrupt of row 101 | `$04` |
-| 2 | RCR written again with row 101 during that row | `$00` |
-| 3 | RCR with a row that has already passed | `$00` |
+| 1 | 101 before its comparison | `$04` |
+| 2 | 101 again after the match | `$00` |
+| 3 | 90 after it has passed | `$00` |
 
-[Raster and vertical blank interrupts](https://github.com/drhelius/turbo-tests/wiki/Raster) · [`test_repeat`](raster.asm#L124)
+### 6. EVERY ROW
 
-## 6. EVERY ROW
+**Can the handler request 20 consecutive rows without missing or repeating one?**
 
-The handler reads VDC status on every entry. The first 19 entries set RCR for the next row. Entry 20 writes 0 to end the chain. The count must be `$14`, or 20 interrupts.
+The CPU runs one-byte `NOP` instructions while waiting for row 101. Each handler saves the VDC status and the return address from the stack. The first 19 handlers select the next row. Entry 20 sets RCR to zero and returns to a five-line wait. An extra interrupt raises the count to 21. A broken chain runs out of `NOP` instructions with a low count.
 
-A low count can indicate a lost request or a late RCR update. A high count suggests an extra entry. The count alone cannot show whether the interrupts were evenly spaced or had the right status.
+Only a count of 20 leads to checks 2–40. Each ordinary interrupt takes 79 cycles including entry, dispatch and return. That leaves 455 − 79 = 376 cycles for 188 two-cycle instructions. **The last 19 results count bytes between return addresses.** An unexpected gap can come from the handler timing as well as the raster interval.
 
-| # | Check | Expected |
+| # | Recorded quantity | Expected |
 |---|---|---|
-| 1 | Interrupts in 20 rows | `$14` |
+| 1 | Total handler entries | `$14` (20) |
+| 2–21 | Full status at each entry for rows 101–120 | `$04` each |
+| 22–40 | Address differences for rows 101–102 through 119–120 | 188 each |
 
-[Raster and vertical blank interrupts](https://github.com/drhelius/turbo-tests/wiki/Raster) · [`test_every`](raster.asm#L150)
+## Where vertical blank begins
 
-## 7. BLANK LINE
+The ROM now times two events in separate runs from the same reference row. A fixed horizontal shift can cancel when comparing two raster interrupts. The interval to vertical blank also depends on where the VDC starts and ends the display within a line.
 
-The program starts in row 220 of a 224-row picture and times the raster and vertical blank interrupts in separate runs. Row 224 must come after 1820 cycles, and the vertical blank 99 or 100 cycles later with a status of `$20`.
+### 7. BLANK LINE
 
-A 200-row picture timed from row 196 must give the same vertical blank interval. If only check 4 fails, the vertical blank does not follow the height set in VDR.
+**Does vertical blank follow the programmed picture height?**
 
-Check 3 compares the whole status byte. An unrelated flag can also cause a failure.
+From row 220 the program first requests row 224, then vertical blank. The raster interval is four lines. Blank follows another 99–100 cycles later, and the handler should see only the blank flag.
 
-| # | Check | Expected |
+For a 200-row picture the program reduces the display height register (VDR) from 223 to 199 and raises the end delay (VCR) from 12 to 48. That delay prevents another picture from starting before vertical sync. The ROM times blank from row 196. A failure only on check 4 suggests a blank event tied to a fixed row.
+
+| # | Observation | Expected |
 |---|---|---|
-| 1 | Raster interrupt of row 224 | 1820 |
-| 2 | Vertical blank interrupt, 99 or 100 cycles later | 1919–1920 |
-| 3 | The status in its handler | `$20` |
-| 4 | Vertical blank with a picture of 200 rows, from row 196 | 1919–1920 |
+| 1 | Row 220 to row 224 | 1820 cycles |
+| 2 | Row 220 to vertical blank | 1919–1920 cycles |
+| 3 | Full status in the blank handler | `$20` |
+| 4 | Row 196 to blank with 200 rows | 1919–1920 cycles |
 
-[Display timing tables](https://github.com/drhelius/turbo-tests/wiki/Timing-tables) · [`test_blank`](raster.asm#L198)
+### 8. BLANK, 352 PIX.
 
-## 8. BLANK, 352 PIX.
+**Does the gap to blank shrink at 352 pixels?**
 
-The VCE selects its 352-pixel clock, with HSR at `$0303` and HDR at `$062B`. Row 224 must still come 1820 cycles after row 220, because the line length does not change.
+The program selects VCE clock 1 and sets the VDC horizontal sync and display registers (HSR and HDR) to `$0303` and `$062B` for 352 pixels. From row 220 it times row 224 and blank again.
 
-Check 2 measures the interval from the reference raster event to vertical blank. At 352 pixels the last 92–93 cycles replace the 99–100 at 256 pixels. A fixed horizontal shift of the raster event cancels in check 1. If only check 2 fails, check both edges.
+The four lines still take 1,820 cycles. The new horizontal timing leaves 92–93 cycles between the two events. If only blank fails, compare the positions of both events within the line.
 
-| # | Check | Expected |
+| # | Target from row 220 | Fast CPU cycles |
 |---|---|---|
-| 1 | Raster interrupt of row 224 | 1820 |
-| 2 | Vertical blank interrupt, 92 or 93 cycles later | 1912–1913 |
+| 1 | Row 224 | 1820 |
+| 2 | Vertical blank | 1912–1913 |
 
-[Display timing tables](https://github.com/drhelius/turbo-tests/wiki/Timing-tables) · [`test_blank_352`](raster.asm#L213)
+### 9. BLANK, 512 PIX.
 
-## 9. BLANK, 512 PIX.
+**Does the gap grow at 512 pixels?**
 
-The VCE selects its 512-pixel clock, with HSR at `$0B02` and HDR at `$053F`. The raster interrupt of row 224 must stay 1820 cycles after row 220, and the vertical blank must follow 106 or 107 cycles later.
+With VCE clock 2 and HSR and HDR set to `$0B02` and `$053F`, the VDC displays 512 pixels. The ROM times the same two interrupts from row 220.
 
-A result of 1919–1920 matches the 256-pixel interval. Compare both the raster and blank edges at this width. The difference alone cannot identify which one moved.
+Blank now follows the raster interrupt by 106–107 cycles. A result of 1919–1920 would reproduce the 256-pixel spacing even though the horizontal timing changed.
 
-| # | Check | Expected |
+| # | Target from row 220 | Fast CPU cycles |
 |---|---|---|
-| 1 | Raster interrupt of row 224 | 1820 |
-| 2 | Vertical blank interrupt, 106 or 107 cycles later | 1926–1927 |
+| 1 | Row 224 | 1820 |
+| 2 | Vertical blank | 1926–1927 |
 
-[Display timing tables](https://github.com/drhelius/turbo-tests/wiki/Timing-tables) · [`test_blank_512`](raster.asm#L225)
+### 10. BURST MODE
 
-## 10. BURST MODE
+**Do both interrupts continue when neither layer is visible?**
 
-The program clears the background and sprite bits of CR and waits 120,000 cycles, so the VDC enters burst mode. Later writes enable only the raster or the vertical blank interrupt.
+The program turns off the background and sprites for 120,000 cycles so the VDC enters burst mode. It leaves them off while enabling each interrupt separately.
 
-The next row must still come after 455 cycles, and the vertical blank 1919 or 1920 cycles after row 220. If disabling the display stops line events, synchronization itself fails with SYNC. NONE means the run synchronized but the target interrupt never arrived.
+The counters still run with the normal 256-pixel timing. If the implementation stops generating raster requests when it skips drawing, even the initial alignment can fail with `SYNC`.
 
-| # | Check | Expected |
+| # | Interval with both layers off | Fast CPU cycles |
 |---|---|---|
-| 1 | From a row to the next one | 455 |
-| 2 | Vertical blank interrupt, from row 220 | 1919–1920 |
+| 1 | Row 100 to row 101 | 455 |
+| 2 | Row 220 to vertical blank | 1919–1920 |
 
-[VRAM slots and burst mode](https://github.com/drhelius/turbo-tests/wiki/Slots) · [`test_burst`](raster.asm#L238)
+## How late can a write change the result?
 
-## 11. RCR DEADLINE
+The last four tests move a single store across an event, then read the relevant status bit after a 40-cycle delay. Each cycle number marks the **end** of the store. Tests 11–13 count from row 100, with row 101 due at cycle 455.
 
-The program changes the low byte of RCR near the raster interrupt of row 101, which comes at cycle 455. Each position is the cycle in which `STA` ends. Changing the match from row 150 to 101 catches the request at cycle 455 if the write ends at 430 or 452. A write ending at 453 misses it.
+### 11. RCR DEADLINE
 
-The opposite change must prevent it at 430 and 452 but not at 453. If only the 453 checks fail, the emulator accepts the write too late. If only the 452 checks fail, it closes too early.
+**When does the VDC commit to the target row?**
 
-| # | Check | Expected |
+The program changes the low byte of RCR from row 150 to 101, then tries the reverse direction in separate runs. Finishing at 452 can still create or prevent the match. At 453 the old target wins.
+
+This separates the comparison from interrupt delivery. Accepting changes until the CPU takes the interrupt would reverse both results at 453.
+
+| # | Target change and store cycles | Raster bit in order |
 |---|---|---|
-| 1–3 | From another row to the next one, at cycles 430, 452 and 453. A late write misses the interrupt | `$04`, `$04`, `$00` |
-| 4–6 | From the next row to another one. A late write cannot stop the interrupt | `$00`, `$00`, `$04` |
+| 1–3 | 150 to 101 at 430, 452 and 453 | `$04`, `$04`, `$00` |
+| 4–6 | 101 to 150 at 430, 452 and 453 | `$00`, `$00`, `$04` |
 
-[Raster and vertical blank interrupts](https://github.com/drhelius/turbo-tests/wiki/Raster) · [`test_rcr`](raster.asm#L289)
+### 12. RCR HIGH BYTE
 
-## 12. RCR HIGH BYTE
+**Does changing only the upper byte have the same deadline?**
 
-The low byte of RCR already selects row 101, and only the high byte changes. The value 1 selects a row beyond the end of the frame, and 0 selects row 101.
+The low byte stays at 165. A high byte of zero selects row 101, while one puts the target beyond the frame. The ROM clears or sets this byte without rewriting the low byte.
 
-Clearing the byte with a write ending at 430 or 452 allows the match at 455. Ending at 453 is too late. Setting it at 452 prevents the match, but setting it at 453 cannot. Different limits from RCR DEADLINE suggest that the two bytes are applied at different times.
+Again, 452 is in time and 453 is late. If only this test fails, check whether a high-byte write changes the comparison immediately.
 
-| # | Check | Expected |
+| # | High byte change and store cycles | Raster bit in order |
 |---|---|---|
-| 1–3 | From another row to the next one, at cycles 430, 452 and 453 | `$04`, `$04`, `$00` |
-| 4–5 | From the next row to another one, in the cycles 452 and 453 | `$00`, `$04` |
+| 1–3 | 1 to 0 at 430, 452 and 453 | `$04`, `$04`, `$00` |
+| 4–5 | 0 to 1 at 452 and 453 | `$00`, `$04` |
 
-[Raster and vertical blank interrupts](https://github.com/drhelius/turbo-tests/wiki/Raster) · [`test_rcr_high`](raster.asm#L326)
+### 13. RASTER ENABLE
 
-## 13. RASTER ENABLE
+**Can the program still enable a match after it is too late to cancel it?**
 
-The program enables or disables the raster interrupt in CR around cycle 455, with a 256-pixel picture. A write that ends at 454 can still enable it, but one that ends at 455 is too late to disable it.
+The target stays at row 101. The ROM changes the raster enable bit in CR around cycle 455. The match can still raise a request briefly after the VDC has stopped accepting a cancellation.
 
-The enable has the later limit because the comparison stays active for one more dot. Check 8 joins a disable at 454 and an enable at 455 with OR. If only this check fails, both writes share the limit of 454.
+The exact boundary varies with clock alignment at power-on. Check 8 combines two separate readings with bitwise OR. At least one must show the match. A zero means disabling at 454 still worked and enabling at 455 already failed.
 
-| # | Check | Expected |
+| # | Change to the enable bit | Raster bit in order |
 |---|---|---|
-| 1–3 | The write enables the interrupt in the cycles 430, 453 and 458 | `$04`, `$04`, `$00` |
-| 4–5 | The write disables it in the cycles 452 and 456 | `$00`, `$04` |
-| 6 | The write enables it in the cycle 454, still in time in all the power-ons | `$04` |
-| 7 | The write disables it in the cycle 455, already too late | `$04` |
-| 8 | Two runs joined with OR: the write disables it in 454, and enables it in 455. In every power-on at least one of them gives the flag | `$04` |
+| 1–3 | Enable at 430, 453 and 458 | `$04`, `$04`, `$00` |
+| 4–5 | Disable at 452 and 456 | `$00`, `$04` |
+| 6 | Enable at 454 | `$04` |
+| 7 | Disable at 455 | `$04` |
+| 8 | Disable at 454 OR enable at 455 | `$04` |
 
-[Raster and vertical blank interrupts](https://github.com/drhelius/turbo-tests/wiki/Raster) · [`test_enable`](raster.asm#L367)
+### 14. BLANK ENABLE
 
-## 14. BLANK ENABLE
+**When does a change to the blank enable bit stop affecting this frame?**
 
-The program enables or disables the vertical blank interrupt near its event, 99 or 100 cycles after the raster interrupt of row 224. An enable that ends at 80 or 98 must set bit 5 of the status, and one at 100 must miss it.
+The program aligns to row 223 and adds 455 cycles, so the store times below count from row 224. Vertical blank follows that reference by 99–100 cycles.
 
-A disable at 98 must prevent the flag, and one at 100 must not. `$20` in check 3 means a late enable still creates the event of that frame.
+A store ending at 98 can still allow or prevent the flag. At 100 the event has already been decided. A flag in check 3 suggests the implementation can create a missed event by enabling it late.
 
-| # | Check | Expected |
+| # | Change to the blank enable bit | Blank bit in order |
 |---|---|---|
-| 1–3 | The write enables the interrupt in the cycles 80, 98 and 100 | `$20`, `$20`, `$00` |
-| 4–5 | The write disables it in the cycles 98 and 100 | `$00`, `$20` |
-
-[Raster and vertical blank interrupts](https://github.com/drhelius/turbo-tests/wiki/Raster) · [`test_blank_enable`](raster.asm#L410)
+| 1–3 | Enable at 80, 98 and 100 | `$20`, `$20`, `$00` |
+| 4–5 | Disable at 98 and 100 | `$00`, `$20` |

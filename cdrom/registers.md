@@ -1,78 +1,92 @@
-# Registers
+# CD-ROM registers and the shared IRQ2 interrupt
 
-[Disc guide](README.md) · Group 1 · RAM records 1–5 (one-based)
+The PC Engine sees several CD events through one interrupt line, IRQ2. The CD unit records each event in a separate flag at `$1803`. The program chooses which flags can raise IRQ2 by writing the corresponding bits of `$1802`. It can then read bit 0 of the CPU's interrupt request register at `$1403` without running an interrupt handler.
 
-Mask and status checks use the CD interface at `$1800`. Keep the subcode and ADPCM flags separate when tracing IRQ2.
+For example, a new byte of track information sets bit 4 of `$1803`. With the enable bit clear, the CPU sees the flag but no interrupt from that source. SUBCODE FLAG compares fresh arrivals with and without the enable. DRIVE REQUESTS checks what happens when the CPU enables a source with a drive byte already waiting.
 
-## 1. MASK BITS
+Group 1 uses RAM records 1–5. The `#` column is the first failed check in the named test. A failed drive command during setup can give BLOCKED before the test reaches the interrupt checks.
 
-The routine writes seven patterns to `$1802` and masks each readback with `$7C`, so only bits 2 to 6 count. The five single-bit values expose a missing or swapped bit.
+## Which addresses respond?
 
-`$7C` and `$00` then set and clear all five together. A wrong value means the register does not store those enable bits as written, which can also break the IRQ2 checks in this group.
+First establish that the CPU can read back the interrupt enables and that a nearby range of addresses does not expose the same registers a second time.
 
-| # | Check | Expected |
+### 1. MASK BITS
+
+**Can the CPU set and clear each interrupt enable independently?**
+
+The program writes one bit at a time to `$1802`, then sets all five together and clears them. Each read is masked with `$7C` to keep only bits 2–6. In order, these bits enable the half and end flags of the compressed sound unit (ADPCM), subcode, drive status and drive data. A single-bit failure can identify a missing or misplaced enable before any event occurs.
+
+| # | Value written to `$1802` | Expected readback after masking |
 |---|---|---|
-| 1–7 | Write `$04`, `$08`, `$10`, `$20`, `$40`, `$7C` and `$00` | The same value |
+| 1–5 | `$04`, `$08`, `$10`, `$20`, `$40` | Each value as written |
+| 6–7 | `$7C`, `$00` | `$7C`, `$00` |
 
-[Disc layout, registers and IRQ2](https://github.com/drhelius/turbo-tests/wiki/CD-interface) · [`registers_mask`](group-registers.asm#L19)
+### 2. NO COPIES
 
-## 2. NO COPIES
+**Does the CD interface distinguish addresses that differ only in bit 4?**
 
-The first two checks confirm that `$1800`, without its low 3 bits, and bits 2 to 6 of `$1802` are 0. The routine then reads 14 addresses in `$1810–$181F` and expects `$FF`.
+The program first checks that the bus is idle and the enables are clear. A decoder that ignores address bit 4 would then return those zeros again at `$1810` and `$1812`. The 14 addresses tested in the higher range should all return `$FF`.
 
-A decoder that ignores address bit 4 repeats `$1800–$180F` here and returns register data. The test skips `$1818` and `$181A`, because a read of `$1808` or `$180A` has side effects.
+The program skips `$1818` and `$181A` because reads of their possible counterparts, `$1808` and `$180A`, can advance a transfer or a memory pointer.
 
-| # | Check | Expected |
+| # | Register or address range | Expected |
 |---|---|---|
-| 1–2 | `$1800` without its low 3 bits, and the bits 2 to 6 of `$1802` | `$00` each |
-| 3–16 | `$1810–$1817`, `$1819`, `$181B–$181F` | `$FF` each |
+| 1 | Bus signals at `$1800`, bits 3–7 | `$00` |
+| 2 | Interrupt enables at `$1802`, bits 2–6 | `$00` |
+| 3–16 | `$1810–$1817`, `$1819`, `$181B–$181F` in order | `$FF` each |
 
-[Disc layout, registers and IRQ2](https://github.com/drhelius/turbo-tests/wiki/CD-interface) · [`registers_copies`](group-registers.asm#L43)
+## How requests reach the CPU
 
-## 3. SUBCODE FLAG
+The drive sends track and timing information as a stream of subcode bytes, even while paused on an audio track. The next two tests use that stream to raise one request at a time and then two together. A wait of about two seconds without a new byte gives TIME.
 
-The drive pauses on an audio track, where subcode bytes arrive about every 974 cycles. The test waits for bit 4 of `$1803`, reads `$1803` again, and then reads `$1807`. Only the `$1807` read must clear the flag.
+### 3. SUBCODE FLAG
 
-Sixteen pairs of `$1807` reads check that the byte stays until a new one arrives. In each pair, the first read is EXP and the second is GOT. The last checks require both the flag and bit 4 of `$1802` for IRQ2. If IRQ2 stays on after the `$1807` read, the request was latched separately from the flag.
+**Which read clears the request, and what happens to the byte?**
 
-| # | Check | Expected |
+The program asks the drive to pause at absolute time `00:06:00`, LBA 300 on track 1. A byte arrives about every 974 fast CPU cycles. Reading the flags twice must leave bit 4 set.
+
+Reading the byte at `$1807` clears that flag but leaves the byte available until the next arrival. For each of 16 fresh bytes the program reads twice in quick succession, using the first value as EXP and the second as GOT.
+
+For check 21 the CPU enables the source, discards the old byte and waits for a new one. Check 22 disables it while that new byte is pending. If check 22 passes but 23 fails, disabling the interrupt works but reading the byte has left a request pending.
+
+| # | Observation | Expected |
 |---|---|---|
-| 1–2 | Bit 4 of `$1803` when a byte comes, in two reads | `$10` each |
-| 3 | The same bit after a read of `$1807` | `$00` |
-| 4–19 | 16 times, two reads of `$1807` together. The first one is EXP and the second one is GOT | The first one |
-| 20 | IRQ2 in `$1403` with the flag on and `$1802` at 0 | `$00` |
-| 21 | With `$10` in `$1802` | `$01` |
-| 22 | With `$1802` at 0 again | `$00` |
-| 23 | With `$10` in `$1802`, after a read of `$1807` | `$00` |
+| 1–2 | Bit 4 of `$1803` on two consecutive reads after a byte arrives | `$10` each |
+| 3 | Same bit after reading `$1807` | `$00` |
+| 4–19 | Second read of `$1807` in each pair | Same byte as the first read |
+| 20 | IRQ2 with a byte waiting and `$1802` clear | `$00` |
+| 21 | IRQ2 after a fresh byte arrives with `$1802` set to `$10` | `$01` |
+| 22 | IRQ2 after clearing `$1802` again | `$00` |
+| 23 | IRQ2 after reading `$1807` with `$10` enabled | `$00` |
 
-[Disc layout, registers and IRQ2](https://github.com/drhelius/turbo-tests/wiki/CD-interface) · [`registers_flag`](group-registers.asm#L99)
+### 4. TWO REQUESTS
 
-## 4. TWO REQUESTS
+**Does IRQ2 stay high until the CPU clears both sources?**
 
-An ADPCM read at length 0 sets the end flag, and the test waits for a subcode byte with `$18` in `$1802`. It then removes the two causes in both orders. A read of `$1807` removes the subcode request, and a new length of 1 removes the end request.
+A read from ADPCM sound memory with zero length remaining sets the end flag. The program enables both end and subcode interrupts with `$18` and waits for a new byte. It reads `$1807` to clear subcode, then loads an ADPCM length of 1 to clear the end flag. It discards any new subcode byte before check 3.
 
-The program reads `$1807` again before check 3 to discard any new subcode byte. IRQ2 must stay on after the first removal and go off after the second. If it drops too early, one acknowledge clears both sources. If it stays on, a source was not released.
+The program raises both requests again and clears them in reverse order. A drop after the first action points to a shared flag or a missing interrupt source. A request left after both actions points to a flag that failed to clear.
 
-| # | Check | Expected |
+| # | Observation | Expected |
 |---|---|---|
-| 1 | Bits 3 and 4 of `$1803`, after a read with the length 0 | `$18` |
-| 2–3 | IRQ2 after a read of `$1807`, and then after a new length for the ADPCM | `$01`, `$00` |
-| 4–5 | IRQ2 after a new length, and then after a read of `$1807` | `$01`, `$00` |
+| 1 | End and subcode bits together in `$1803` | `$18` |
+| 2–3 | IRQ2 after reading the byte, then after loading the length and clearing any new byte | `$01`, `$00` |
+| 4–5 | IRQ2 after loading the length, then after reading the byte | `$01`, `$00` |
 
-[Disc layout, registers and IRQ2](https://github.com/drhelius/turbo-tests/wiki/CD-interface) · [`registers_two`](group-registers.asm#L151)
+### 5. DRIVE REQUESTS
 
-## 5. DRIVE REQUESTS
+**Can the CPU tell the last data byte from the status that follows it?**
 
-The test sends `$DE` with mode 0 and stops with the first data byte on the bus. Bit 6 of `$1803` must be on and bit 5 off. After four acknowledged bytes, the bus must reach status with a request, and the two bits must swap.
+The directory command `$DE` in mode 0 returns four data bytes followed by a status byte. The program holds the first byte on the bus, checks the flags and enables the status interrupt before enabling the data interrupt. It then acknowledges all four bytes and reverses the order of the enables for status.
 
-In each phase the test enables the wrong bit in `$1802` first and then the right one. IRQ2 with the wrong bit means that the enables are ignored or swapped. If check 4 fails first, check the response length and phase transition.
+Each phase should raise IRQ2 only with its own enable. If check 4 fails first, inspect the reply length and the change of phase. The expected bus value combines busy (`$80`), request (`$40`) and status (`$18`).
 
-| # | Check | Expected |
+| # | Observation | Expected |
 |---|---|---|
-| 1 | Bits 5 and 6 of `$1803` with a data byte on the bus | `$40` |
-| 2–3 | IRQ2 with `$20` and with `$40` in `$1802` | `$00`, `$01` |
-| 4 | Signals of `$1800` after the four bytes | `$D8` |
-| 5 | Bits 5 and 6 of `$1803` | `$20` |
-| 6–7 | IRQ2 with `$40` and with `$20` in `$1802` | `$00`, `$01` |
+| 1 | Bits 5–6 of `$1803` while data waits | `$40` |
+| 2–3 | IRQ2 with `$20` enabled, then `$40` | `$00`, `$01` |
+| 4 | Bits 3–7 of `$1800` after acknowledging four bytes | `$D8` |
+| 5 | Bits 5–6 of `$1803` while status waits | `$20` |
+| 6–7 | IRQ2 with `$40` enabled, then `$20` | `$00`, `$01` |
 
-[Command and data phases](https://github.com/drhelius/turbo-tests/wiki/CD-bus) · [`registers_drive`](group-registers.asm#L196)
+[Back to the CD-ROM tests](README.md)

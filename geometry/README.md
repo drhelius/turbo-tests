@@ -1,314 +1,337 @@
-# geometry
+# geometry.pce — How the video controller counts rows and sets picture size
 
-Horizontal fields count groups of eight dots. Vertical fields count lines. Each length is the field value plus one. Tests 7–16 change one field at a time around its sampling edge.
+A physical scanline and a display row usually coincide. They come from different chips. The HuC6260 video color encoder (VCE) supplies the dot clock and sends a horizontal sync signal once per scanline. The HuC6270 video display controller (VDC) counts dots to decide when to start and stop drawing. Its registers can describe a row much shorter or longer than the time available.
 
-One line takes 455 fast cycles. Status bits `$04` and `$20` mark raster and vertical blank. NONE means the [observation window](../README.md#timing-windows) ended before the interrupt arrived.
+An emulator that advances the VDC by one row per scanline can draw a normal picture yet miss an interrupt when a game changes the width. This ROM deliberately fits multiple short displays into one scanline or lets sync interrupt a long one. It checks which rows the VDC counted by asking for interrupts at particular row numbers.
 
-The [shared video setup](../shared/video.asm#L12) uses MWR `$0010`, VSR `$1702`, VDR `$00DF`, VCR `$000C`, dot clock 0 and a 262-line frame.
+## Reading the measurements
 
-Unless a case changes them, HSR and HDR are `$0202` and `$031F`. Count fast cycles from the first CPU boundary after the indicated raster request, one to three master clocks later.
+For a raster interrupt, the program writes the target row plus 64 to the raster compare register (RCR). The event for a row normally occurs near the end of the preceding scanline. Vertical blank marks the end of the picture. Either event can be timed directly or detected by reading VDC status. Reading clears the flags, including `$04` for raster and `$20` for blank.
 
-At 352 pixels the ROM uses DCC 1 with HSR/HDR `$0303/$062B`. At 512 pixels it uses `$0B02/$053F` with DCC 2 unless specified otherwise.
+Three raster interrupts four rows apart establish the time reference. Cycle 0 is when the CPU can first accept the last of those interrupts.
 
-## Display length and restart
+The program measures how many two-cycle no-operation instructions (`NOP`) fit before the target interrupt, then shifts the sequence by one cycle in a second run to resolve odd times. One scanline lasts 455 fast CPU cycles, or 1,365 master clocks. Store and load times below refer to the end of the instruction.
 
-Count the following positions from the raster interrupt for row 100. A register write ends at the cycle shown. A flag read is timed at the end of the load. HDR low sets HDW. HSR high sets HDS.
+For a direct interrupt time, the earliest reportable cycle is the start of the final `NOP` sequence. A request already pending there gives that time, even if it arrived earlier. An event missed before the source was armed may have to wait for the next match or give `NONE`.
 
-| Test | Temporary change | Return to normal |
-|---|---|---|
-| 1 | HDW write ends at 210 | Restore at 595 |
-| 2 | HDS write ends at 215 | Restore at 600 |
-| 3, flag checks | HDW write ends at 210. First status read ends at 756. Set RCR for row 103 by 780. | Restore HDW at 830 |
-| 3 and 4, timed runs | Write HDW at 234 | Restore HDW at 835 or 875, respectively |
-| 5 | Write HDW at 434 | Restore at 615 |
-| 6 | Write HDS at 642 after extending HDW | Restore HDS at 1053. The flag read ends at 1066. |
+In THREE ROWS the setup takes 680 cycles from cycle 200. The handoff to the observer takes 18 more. An earlier pending request and one at cycle 898 therefore give the same reading.
+
+```text
+Reference      Setup begins       Setup ends      Observation starts
+0              200                880             898
++--------------+------------------+---------------+ NOP  NOP  NOP  …
+                    armed → pending               ↑ earliest result
+```
+
+The screen reports the first failing check (`#`), the observed result (`GOT`) and the expected result (`EXP`). Ranges include both ends. `SYNC` means the initial alignment failed. `NONE` means the target did not interrupt the sequence before it ended. Some tests expect that outcome because a normal frame puts the target far beyond the time being measured.
+
+## Moving the end of a display
+
+The default picture has 256 × 224 pixels in a 262-line frame. Its vertical registers are VSR `$1702`, VDR `$00DF` and VCR `$000C`. Each horizontal field counts groups of eight dots, called characters.
+
+A field value of 2 means three characters. At this speed a dot takes four master clocks and a CPU cycle takes three, so changing a field by three characters moves an event by 24 × 4 ÷ 3 = 32 cycles.
+
+The horizontal sync register (HSR `$0202`) sets the sync width (HSW 2) and the start delay (HDS 2). The horizontal display register (HDR `$031F`) sets the width (HDW 31) and the end delay (HDE 3). Tests 1–12 measure interrupt times from row 100.
+
+HDW times the **internal display interval**. The first pixel leaves the VDC 31 dots after that interval starts. The request for the next row comes 17 dots after it ends, while the VDC is still sending the last pixels of this row.
+
+```text
+Dot          34          65                       290     307     321
+HDW          |-------------------------------------|
+VDC pixels               |-----------------------------------------|
+Next raster                                                ↑
+```
+
+Here the right endpoints are exclusive. Dot 320 carries pixel 255.
 
 ### 1. DISPLAY WIDTH
 
-The program changes HDW only for row 101, from 32 characters to 29 or 35, and restores it before the next row loads it. It measures the interrupt for row 102 from the one for row 100.
+**Does the raster request move with the end of HDW?**
 
-The raster event follows the end of the display, so three characters move it by 32 cycles at 256 pixels. If the result stays at 910, the event has a fixed place in the line or the new HDW was not loaded.
+The program times row 102 with the normal width, then shortens or lengthens row 101 by three characters. It writes HDW at cycle 210 and restores it at 595, after the VDC has read the temporary width.
 
-| # | Check | Expected |
+Two normal lines take 910 cycles. The next comparison moves with the end of the display, so the shorter and longer widths subtract and add 32 cycles. A constant 910 suggests a fixed interrupt position or a missed width change.
+
+| # | Width of row 101 | Cycles to row 102 |
 |---|---|---|
-| 1 | Normal width, 32 characters | 910 |
+| 1 | 32 characters | 910 |
 | 2 | 29 characters | 878 |
 | 3 | 35 characters | 942 |
 
-[Horizontal timing and sync](https://github.com/drhelius/turbo-tests/wiki/Horizontal) · [`test_width`](geometry.asm#L34)
-
 ### 2. DISPLAY START
 
-Changing HDS moves the start of row 101 without changing its width. The end moves by the same distance, and the raster interrupt for row 102 follows it.
+**Does moving the start have the same effect as moving the end?**
 
-HDS = 0 brings it 16 dots forward, about 21.3 cycles, and HDS = 5 delays it by 24 dots, or 32 cycles. If test 1 passes and both results stay at 910, the start of the display does not depend on HDS.
+The program changes HDS at cycle 215 and restores it at 600. Row 101 retains its width, so shifting the start also shifts the end and the interrupt for row 102.
 
-| # | Check | Expected |
+Reducing HDS by two moves the event forward by 16 dots, about 21⅓ cycles. Increasing it by three delays the event by 32 cycles. If the interrupt only moves when the width changes, check how the display start contributes to the comparison time.
+
+| # | Start of row 101 | Cycles to row 102 |
 |---|---|---|
-| 1 | HDS = 0, two characters earlier | 888–889 |
-| 2 | HDS = 5, three characters later | 942 |
+| 1 | HDS 0, two characters earlier | 888–889 |
+| 2 | HDS 5, three characters later | 942 |
 
-[Horizontal timing and sync](https://github.com/drhelius/turbo-tests/wiki/Horizontal) · [`test_start`](geometry.asm#L58)
+## When a scanline contains extra or unfinished displays
+
+With short settings the VDC can finish a row and start drawing again before the next horizontal sync. With long settings sync can interrupt a display. The next four tests distinguish a late raster event from an event lost entirely.
 
 ### 3. TWO ROWS
 
-With HDW = 11, one complete VDC line takes 176 dots, so two rows fit in one VCE line. The second display starts in dot 210, and its raster request comes in dot 323.
+**Can two displays in one scanline produce two raster matches?**
 
-The program reads the flag for row 102, asks for row 103 in the same line and then measures when rows 103 and 104 arrive. If row 103 comes near 1365, the VDC allowed only one row per line.
+Setting HDW to 11 gives 12 visible characters in a 176-dot VDC row. A second display can finish before sync. The program changes the width at 210, reads and clears the row 102 flag at 756, selects row 103 by 780 and restores the width at 830. It then reads status again.
 
-| # | Check | Expected |
+Separate timed runs change HDW at 234 and restore it at 835. The second display ends 16 dots beyond the normal endpoint, placing row 103 about 21 cycles after the usual time of row 102. A result near 1365 would suggest only one row counted.
+
+| # | Observation from row 100 | Expected |
 |---|---|---|
-| 1 | Read row 102 flag after the first short display | `$04` |
-| 2 | Clear it and ask for row 103 in the same line | `$04` |
-| 3 | Interrupt for row 103 measured from row 100 | 931–932 |
-| 4 | Restore the normal width. Row 104 arrives after three physical lines | 1365 |
-
-[Short lines and interrupted displays](https://github.com/drhelius/turbo-tests/wiki/Cut-lines) · [`test_two`](geometry.asm#L76)
+| 1 | Status after the first short display, targeting row 102 | `$04` |
+| 2 | Status after the second, targeting row 103 | `$04` |
+| 3 | Interrupt for row 103 | 931–932 cycles |
+| 4 | Interrupt for row 104 after normal width returns | 1365 cycles |
 
 ### 4. THREE ROWS
 
-HDW = 3 shortens a complete VDC line to 112 dots, so three displays start in dots 34, 146 and 258. The last one ends in dot 290, where a single normal display also ends.
+**Can the VDC count a third display before sync?**
 
-The interrupt for row 104 must therefore arrive at 910, the usual time of row 102. If test 3 passes and this one is a line late, look for a limit of two displays per line.
+The program writes HDW 3 at 234 and restores the normal width at 875. Each short row now takes 112 dots including blanking. The third display ends after two complete short rows and 32 more visible dots. That covers the same 256 dots as one ordinary display.
 
-| # | Check | Expected |
+Row 104 should therefore arrive at the usual time of row 102. If two rows work but the third is late, check whether the implementation limits the number of displays in a scanline.
+
+| # | Target after shortening the rows | Cycles from row 100 |
 |---|---|---|
-| 1 | Row 104 from row 100, after the three short displays | 910 |
-| 2 | Row 105 after a normal display | 1365 |
-
-[Short lines and interrupted displays](https://github.com/drhelius/turbo-tests/wiki/Cut-lines) · [`test_three`](geometry.asm#L112)
+| 1 | Row 104, after three short displays | 910 |
+| 2 | Row 105, after a normal display | 1365 |
 
 ### 5. CUT DISPLAY
 
-With HDW = 63 in row 101, the display is still active when horizontal sync arrives. The sync cuts it in dot 10 of the next line, and its raster request comes in dot 27.
+**Does horizontal sync interrupt an overlong display?**
 
-The interrupt for row 102 is late, but row 103 must return to its normal time. If both rows are late, the VDC finished the long display instead of cutting it. A normal 910 for row 102 means that the raster event ignored the cut.
+The ROM sets HDW to 63 at cycle 434 and restores it at 615. At the original dot speed, the requested 512 pixels cannot fit in one scanline. Sync ends the display early, leaving its raster event slightly inside the next line.
 
-| # | Check | Expected |
+Row 102 comes about 82 cycles late. Row 103 should recover its usual time. If both remain late, see whether the VDC finished counting the full width before restarting.
+
+| # | Target after the cut | Cycles from row 100 |
 |---|---|---|
-| 1 | Row 102 from row 100 | 991–992 |
-| 2 | The following row is back on the normal schedule | 1365 |
-
-[Short lines and interrupted displays](https://github.com/drhelius/turbo-tests/wiki/Cut-lines) · [`test_cut`](geometry.asm#L130)
+| 1 | Row 102 | 991–992 |
+| 2 | Row 103 | 1365 |
 
 ### 6. MISSING ROW
 
-After the same cut, the comparison for row 102 is due in dot 26. The program changes HDS so that the next display starts in dot 26 or in dot 18. In the first case the event survives.
+**Can the next display start soon enough to cancel a raster event?**
 
-In the second, the new display starts first, so the VDC loses the event and the row counter stays put. If row 103 does not move to 1820 with HDS = 0, the counter still advanced on the cut line.
+After extending the width as in test 5, the ROM changes HDS at cycle 642, restores it at 1053 and finishes reading status at 1066. It also times row 103 in separate trials. The results fit a raster comparison two characters after the cut.
 
-| # | Check | Expected |
+HDS 1 allows 16 dots before drawing resumes, just enough for the event. HDS 0 allows only eight. If the event is lost, the row count also misses a step. A clear flag without the extra line of delay would suggest that the counter advanced anyway.
+
+| # | Start delay and observation | Expected |
 |---|---|---|
-| 1 | HDS = 1, next display starts in dot 26. Read row 102 flag | `$04` |
-| 2 | Row 103 from row 100, one character early | 1354–1355 |
-| 3 | HDS = 0, next display starts in dot 18. Read row 102 flag at the same time | `$00` |
-| 4 | Row 103 now takes one extra physical line | 1820 |
+| 1 | HDS 1, status for row 102 | `$04` |
+| 2 | HDS 1, row 103 one character early | 1354–1355 cycles |
+| 3 | HDS 0, status for row 102 | `$00` |
+| 4 | HDS 0, row 103 one line late | 1820 cycles |
 
-[Short lines and interrupted displays](https://github.com/drhelius/turbo-tests/wiki/Cut-lines) · [`test_missing`](geometry.asm#L148)
+## When the VDC reads each horizontal field
 
-## Horizontal register deadlines
-
-Tests 7–12 briefly change one field and put it back. The two write cycles straddle the deadline at every CPU alignment. The result is the time of row 102 interrupt measured from row 100. The write cycles in the tables are relative to the indicated row.
+A temporary change only affects a row if it is present when the VDC reads that field. Each pair of trials moves the same write two cycles later. The first should affect the picture and the second should miss. The tables give write times relative to the named row, while every result measures row 100 to row 102.
 
 ### 7. HDS LIMIT
 
-The program raises HDS from 2 to 5 around the start of HDS in row 101, then restores it 75 cycles later. A write in time delays the display by three characters and row 102 interrupt by 32 cycles.
+**When does the VDC read the start delay?**
 
-If both writes give 942, HDS is loaded too late. If both give 910, HDS did not load during the temporary change.
+The program changes HDS from 2 to 5 near the start of the delay in row 101, then restores it 75 cycles later. Using the new value adds three characters, or 32 cycles.
 
-| # | Check | Expected |
+Two results of 942 suggest the VDC accepted even the later write. Two results of 910 suggest it missed both temporary values.
+
+| # | Store cycle from row 101 | Row 100 to 102 in cycles |
 |---|---|---|
-| 1 | Write ends at 57, in time | 942 |
-| 2 | Write ends at 59, late | 910 |
-
-[Display register deadlines](https://github.com/drhelius/turbo-tests/wiki/Latches) · [`test_hds`](geometry.asm#L184)
+| 1 | 57, new delay applies | 942 |
+| 2 | 59, original delay remains | 910 |
 
 ### 8. HDW LIMIT
 
-HDW changes from 31 to 34 around the start of the display in row 101. A write that ends at cycle 89 must add three characters, and one at 91 must leave the row unchanged.
+**Does the VDC take the width when HDW begins?**
 
-HDW has a later limit than HDS because the VDC loads it when its own part starts. If test 7 passes but both writes here give 910, check whether both fields are loaded together.
+The ROM changes HDW from 31 to 34 for 75 cycles in row 101. Using the temporary value adds the same 32 cycles as test 7.
 
-| # | Check | Expected |
+The normal three-character start delay puts the width decision 32 cycles after the HDS decision. If test 7 passes but neither write here works, check whether the implementation reads both fields together.
+
+| # | Store cycle from row 101 | Row 100 to 102 in cycles |
 |---|---|---|
-| 1 | Write ends at 89, in time | 942 |
-| 2 | Write ends at 91, late | 910 |
-
-[Display register deadlines](https://github.com/drhelius/turbo-tests/wiki/Latches) · [`test_hdw`](geometry.asm#L198)
+| 1 | 89, wider display | 942 |
+| 2 | 91, normal width | 910 |
 
 ### 9. HDE LIMIT
 
-The program sets HSW to 1 and briefly reduces HDE from 3 to 0 at the end of row 100. A write in time ends the VDC line early enough for a second display to start in dot 338, just before sync cuts it.
+**When does the delay after drawing become fixed?**
 
-That display brings row 102 interrupt forward to 536–537. If the early write gives 910, HDE did not load during the temporary change or the short second display did not count as a row.
+The program sets HSW to 1 and briefly reduces HDE from 3 to 0 near the end of row 100. It restores HDE 25 cycles later. The shorter delay leaves just enough time to start a second display before sync cuts it.
 
-| # | Check | Expected |
+That extra display brings row 102 forward by almost a line. If the early write gives 910, check both the HDE decision and whether the short display counted.
+
+| # | Store cycle from row 100 | Cycles to row 102 |
 |---|---|---|
-| 1 | Write ends at 430 of row 100, in time | 536–537 |
-| 2 | Write ends at 432, late | 910 |
-
-[Display register deadlines](https://github.com/drhelius/turbo-tests/wiki/Latches) · [`test_hde`](geometry.asm#L212)
+| 1 | 430, extra display begins | 536–537 |
+| 2 | 432, ordinary row count | 910 |
 
 ### 10. HSW LIMIT
 
-HDE stays at 0 while HSW changes briefly from 2 to 1. A write that ends at cycle 441 of row 100 produces the same short second display as test 9, but through a different register.
+**Does the VDC read sync width separately from the end delay?**
 
-HSW starts one character after HDE here, so its limit comes later. If test 9 passes and this one fails, look at the moment when HSW is loaded instead of the handling of the cut display.
+The ROM holds HDE at 0 and changes HSW from 2 to 1 for 25 cycles. The shorter width creates the same extra display as test 9.
 
-| # | Check | Expected |
+HDE 0 still lasts one character, about 11 cycles. That explains why the window moves from 430–432 to 441–443. If test 9 passes, check when HSW takes effect.
+
+| # | Store cycle from row 100 | Cycles to row 102 |
 |---|---|---|
-| 1 | Write ends at 441 of row 100, in time | 536–537 |
-| 2 | Write ends at 443, late | 910 |
-
-[Display register deadlines](https://github.com/drhelius/turbo-tests/wiki/Latches) · [`test_hsw`](geometry.asm#L227)
+| 1 | 441, shorter sync width | 536–537 |
+| 2 | 443, original sync width | 910 |
 
 ### 11. LATCHES 352
 
-At 352 pixels, each dot takes three master clocks and the HDS and HDW limits move. The program reduces one field by two characters around its start in row 101, which brings row 102 interrupt forward by 16 cycles.
+**Do the start and width decisions move with the 352-pixel clock?**
 
-If tests 7 and 8 pass but this one fails, the limits may use fixed CPU cycles instead of the start of each part in dots.
+The program selects VCE clock 1 with HSR `$0303` and HDR `$062B`. In row 101 it temporarily reduces HDS from 3 to 1 or HDW from 43 to 41.
 
-| # | Check | Expected |
+Here a dot lasts one CPU cycle. Removing two characters saves 16 cycles, while the normal four-character start delay separates the two decisions by 32 cycles. Fixed deadlines copied from the 256-pixel setup would miss these pairs.
+
+| # | Field and store cycles from row 101 | Row 100 to 102 in cycles |
 |---|---|---|
 | 1–2 | HDS at 52 and 54 | 894, 910 |
 | 3–4 | HDW at 84 and 86 | 894, 910 |
 
-[Display register deadlines](https://github.com/drhelius/turbo-tests/wiki/Latches) · [`test_352`](geometry.asm#L242)
-
 ### 12. LATCHES 512
 
-The same test at 512 pixels uses two master clocks per dot and reduces HDS or HDW by three characters in row 101. A write in time brings row 102 interrupt forward by 16 cycles.
+**Does a longer start delay move the width decision farther away?**
 
-Here HDS lasts 12 characters, so the two limits are 64 cycles apart instead of 32. If only the HDW pair fails, check that its limit follows the length of HDS.
+At VCE clock 2 the program uses HSR `$0B02` and HDR `$053F` for 512 pixels. It reduces HDS from 11 to 8 or HDW from 63 to 60 in row 101.
 
-| # | Check | Expected |
+Three removed characters save 16 CPU cycles at two master clocks per dot. The normal start delay now lasts 12 characters, or 64 cycles. A failure confined to the width pair suggests the decision did not follow that longer delay.
+
+| # | Field and store cycles from row 101 | Row 100 to 102 in cycles |
 |---|---|---|
 | 1–2 | HDS at 36 and 38 | 894, 910 |
 | 3–4 | HDW at 100 and 102 | 894, 910 |
 
-[Display register deadlines](https://github.com/drhelius/turbo-tests/wiki/Latches) · [`test_512`](geometry.asm#L272)
+## When the VDC reads each vertical field
 
-## Vertical register deadlines
+The vertical sequence has four parts, each lasting one more line than its programmed value. The vertical sync register (VSR) holds the sync width (VSW) and the delay before the picture (VDS). The display height register (VDR) sets the visible row count. The vertical end register (VCR) sets the delay after the picture.
 
-Tests 13–16 use 263 lines. Each vertical field loads at the start of HDW, one line before that part appears on screen. Writes at 544 and 546 are measured from the preceding row.
-
-For VSW and VDS, each trial adds three lines briefly and reads row 0 flag four times. Each read clears it. The four samples fall before the normal start, just after it, just before the delayed start and just after it. Each trial starts from a settled frame.
+Tests 13–16 use 263-line frames. They change one field at cycle 544 or 546 from a chosen reference row and restore it 45 cycles later. Subtracting one line puts those writes at 89 and 91 of the following row, the same pair used for HDW. The results suggest the VDC reads each vertical field at the start of HDW, one line before the change appears.
 
 ### 13. VSW LIMIT
 
-The program extends vertical sync from three to six lines around the limit for VSW, then restores the register. VSW loads at the start of HDW in row 235.
+**Can a brief change to the sync width postpone row 0?**
 
-Four status reads show whether row 0 comes at its normal time or three lines later. If both halves show the normal start, VSW did not load during the temporary change. If both show the delay, it loaded after the later write but before the restore.
+From row 234 the ROM changes VSW from 2 to 5, extending sync from three lines to six. It requests row 0 and reads status just before and after the normal start, then just before and after the delayed start. Each read clears the flag.
 
-| # | Check | Expected |
+An early write moves the flag to the fourth read. A late write leaves it at the second. Identical patterns would mean the trials failed to straddle the decision.
+
+| # | Store cycle from row 234 | Four status reads |
 |---|---|---|
-| 1–4 | VSW write at 544, row 0 moves three lines | `$00`, `$00`, `$00`, `$04` |
-| 5–8 | VSW write at 546, normal start | `$00`, `$04`, `$00`, `$00` |
-
-[Display register deadlines](https://github.com/drhelius/turbo-tests/wiki/Latches) · [`test_vsw`](geometry.asm#L320)
+| 1–4 | 544, row 0 delayed three lines | `$00`, `$00`, `$00`, `$04` |
+| 5–8 | 546, normal row 0 | `$00`, `$04`, `$00`, `$00` |
 
 ### 14. VDS LIMIT
 
-VDS changes from 23 to 26 around the end of vertical sync, which extends the wait before the display from 24 to 27 lines.
+**Does the VDC read the start delay separately from the vertical sync width?**
 
-The write is measured from row 237, three lines after the VSW case, because each vertical part loads its own length when it starts. If test 13 passes and the early write here has no effect, check whether VSW and VDS are loaded together.
+The program changes VDS from 23 to 26, extending the delay from 24 to 27 lines. It times the writes from row 237, three lines later than in test 13 because normal vertical sync lasts three lines.
 
-| # | Check | Expected |
+Four status reads surround the normal and delayed starts of row 0. If only the normal start appears, check whether the VDC read both halves of VSR at the earlier sync decision.
+
+| # | Store cycle from row 237 | Four status reads |
 |---|---|---|
-| 1–4 | VDS write at 544, row 0 moves three lines | `$00`, `$00`, `$00`, `$04` |
-| 5–8 | VDS write at 546, normal start | `$00`, `$04`, `$00`, `$00` |
-
-[Display register deadlines](https://github.com/drhelius/turbo-tests/wiki/Latches) · [`test_vds`](geometry.asm#L333)
+| 1–4 | 544, row 0 delayed three lines | `$00`, `$00`, `$00`, `$04` |
+| 5–8 | 546, normal row 0 | `$00`, `$04`, `$00`, `$00` |
 
 ### 15. VDR LIMIT
 
-The program sets VDR to 7 around its load in row 262, one line before row 0, then restores 223. A write in time gives a picture of eight rows, with vertical blank 4649–4650 cycles after the interrupt for row 261.
+**How late can software give the next picture a different height?**
 
-A late write leaves the normal height, and its blank falls outside the observation window. NONE in the first check means that VDR did not load during the temporary change or that the short picture produced no blank.
+From row 261 the program briefly replaces VDR 223 with 7. If the VDC reads that value in row 262, the next picture lasts eight rows. The ROM times vertical blank.
 
-| # | Check | Expected |
+Two lines to row 0 plus eight displayed lines give 4,550 cycles. Blank follows another 99–100 cycles later. With the normal height the event falls outside the measurement window, so `NONE` is expected only for the late write.
+
+| # | Store cycle from row 261 | Cycles to blank from row 261 |
 |---|---|---|
-| 1 | Write at 544. The next picture has eight rows | 4649–4650 |
-| 2 | Write at 546. The normal blank is outside the observation window | NONE |
-
-[Display register deadlines](https://github.com/drhelius/turbo-tests/wiki/Latches) · [`test_vdr`](geometry.asm#L368)
+| 1 | 544, eight display rows | 4649–4650 |
+| 2 | 546, 224 display rows | NONE |
 
 ### 16. VCR LIMIT
 
-With 168 display rows, the program shortens VCR from 80 to 4 around the end of the picture. A write in time leaves only five lines, so the VDC starts another vertical sequence before the VCE sends vertical sync.
+**Can the VDC start another picture before the next vertical sync from the VCE?**
 
-The extra row 0 comes 34 lines after row 166. NONE in the first check means that VCR did not load during the temporary change or that the VDC waited for the VCE instead of starting again.
+The ROM programs 168 display rows and briefly shortens VCR from 80 to 4. It times the next row 0 from row 166. A short end delay lets the VDC finish its own vertical sequence before the VCE starts a new frame.
 
-| # | Check | Expected |
+Two remaining display rows, five end lines, three sync lines and 24 lines before drawing total 34 lines. With the original delay the extra row 0 never appears in the observation window.
+
+| # | Store cycle from row 166 | Cycles to row 0 from row 166 |
 |---|---|---|
-| 1 | Write at 544 of row 166. The extra row 0 comes 34 lines later | 15470 |
-| 2 | Write at 546. No extra row 0 in the window | NONE |
+| 1 | 544, five end lines | 15470 |
+| 2 | 546, original end delay | NONE |
 
-[Display register deadlines](https://github.com/drhelius/turbo-tests/wiki/Latches) · [`test_vcr`](geometry.asm#L384)
+## How much of the picture fits?
 
-## Picture height
+These tests hold the height steady for each measurement. The first leaves room for the programmed rows. The second asks for more rows than the physical frame can hold.
 
 ### 17. HEIGHT
 
-VDR sets the number of display rows as its value plus one. The program selects 100 and 232 rows, waits for a new frame and measures vertical blank from a row near the end.
+**Does vertical blank follow the selected number of display rows?**
 
-VCR is 255, long enough for the VCE to interrupt it. An error of 455 cycles in both checks points to one row too many or too few. If only one height fails, check for a blank tied to a fixed line.
+The program sets VCR to 255 to prevent an early restart, selects VDR 99 or 231 and waits for the setting to settle. It measures blank from a row near the end of each picture.
 
-| # | Check | Expected |
+The intervals should be four or twelve lines plus 99–100 cycles. A consistent error of 455 cycles suggests the row count is off by one.
+
+| # | Programmed height and reference | Cycles to blank |
 |---|---|---|
-| 1 | 100 rows, blank interrupt from row 96 | 1919–1920 |
-| 2 | 232 rows, blank interrupt from row 220 | 5559–5560 |
-
-[Frame length and display rows](https://github.com/drhelius/turbo-tests/wiki/Vertical) · [`test_height`](geometry.asm#L400)
+| 1 | 100 rows, from row 96 | 1919–1920 |
+| 2 | 232 rows, from row 220 | 5559–5560 |
 
 ### 18. TOO HIGH
 
-Measure all four intervals from row 220.
+**What ends the picture when the programmed height cannot fit?**
 
-VDR can request more rows than fit, but vertical sync ends the display and vertical blank still occurs. With VCR = 0, a request for 240 rows gives 235 in a 262-line frame and 236 in a 263-line frame.
+The ROM sets VCR to zero, requests 240 rows and times blank from row 220 in both frame lengths. The normal sync and start delay use 27 lines, leaving room for 235 or 236 rows.
 
-Requests for 301 and 512 rows must stop at the same place as the second case. NONE there means that the blank waited for the complete VDR count or that its event was lost.
+With the longer frame the program also requests 301 and 512 rows. Vertical sync still ends the picture at the same point. `NONE` suggests the implementation waited for the full height or lost the blank event.
 
-| # | Check | Expected |
+| # | Requested rows and physical frame | Cycles to blank from row 220 |
 |---|---|---|
-| 1 | 240 rows requested in a 262-line frame. Only 235 fit | 6924–6925 |
-| 2 | 240 rows in 263 lines. Now 236 fit | 7379–7380 |
-| 3–4 | 301 and 512 rows in 263 lines. The same limit applies | 7379–7380 each |
+| 1 | 240 in 262 lines, 235 fit | 6924–6925 |
+| 2 | 240 in 263 lines, 236 fit | 7379–7380 |
+| 3–4 | 301 and 512 in 263 lines, 236 fit | 7379–7380 each |
 
-[Frame length and display rows](https://github.com/drhelius/turbo-tests/wiki/Vertical) · [`test_high`](geometry.asm#L417)
+## Interrupting rows at the picture boundaries
 
-## Cut lines at the edges of the picture
-
-The cut-line results below apply to CoreGrafx. The same boundary cases have not been established separately on every console. Count from the named reference interrupt even after the row counter stops. Read times give the end of `LDA`. The timing model samples the status four master clocks earlier.
-
-Tests 19 and 20 use HSW = 27 and HDW = 109, so the horizontal sync cuts the display in every line. With HDS = 0 these lines lose their raster events, and with HDS = 1 they keep them. The frame has 263 lines.
+The last two tests use a 263-line frame and make horizontal sync cut every affected display by setting HSW to 27, HDW to 109 and HDE to 1. As in test 6, HDS 1 preserves the raster event while HDS 0 can lose it. These boundary results come from CoreGrafx hardware. They have not been established separately for every model.
 
 ### 19. CUT LAST ROWS
 
-The program cuts every line from row 222 or row 216 until the vertical blank. With HDS = 0 those lines lose their raster events, but the vertical counter still advances and the blank starts in its normal line. Three status reads place it just before, just after and one line later.
+**Can vertical blank arrive on schedule while the raster count falls behind?**
 
-If only the HDS = 0 groups fail, check whether the vertical counter depends on raster events. The cycles are relative to the raster interrupt of row 224 in a normal picture, where the blank interrupt comes at 99–100.
+Starting in row 221 or 215, the ROM changes the horizontal settings for the remaining rows. It reads status before blank, just after blank and a line later. The cycles below count from where row 224 would have interrupted in a normal picture, even when that event is missing.
 
-| # | Check | Expected |
+The vertical sequence can still advance when drawing starts, even if a later raster comparison is lost. The shorter start delay moves blank earlier within its line. If only the HDS 0 trials fail, check whether vertical timing depends on the raster count.
+
+| # | First affected row and status read cycles | Full status in order |
 |---|---|---|
-| 1–3 | HDS = 1, cut from row 222. Read at 76, 100 and 565 | `$00`, `$20`, `$00` |
-| 4–6 | HDS = 0, cut from row 222. Read at 66, 90 and 555 | `$00`, `$20`, `$00` |
-| 7–9 | HDS = 0, cut from row 216. Read at 66, 90 and 555 | `$00`, `$20`, `$00` |
-
-[Short lines and interrupted displays](https://github.com/drhelius/turbo-tests/wiki/Cut-lines) · [`test_last`](geometry.asm#L469)
+| 1–3 | HDS 1 from row 222, at 76, 100 and 565 | `$00`, `$20`, `$00` |
+| 4–6 | HDS 0 from row 222, at 66, 90 and 555 | `$00`, `$20`, `$00` |
+| 7–9 | HDS 0 from row 216, at 66, 90 and 555 | `$00`, `$20`, `$00` |
 
 ### 20. CUT FIRST ROWS
 
-The program cuts 33 lines. The writes start in row 240 after the current display has loaded. The cuts span nominal rows 241–262 and 0–10 of the next frame.
+**Will the raster counter restart if it misses the event just before the picture?**
 
-The row counter needs the raster event in the last line of VDS to restart. When HDS returns to 2, the last pending comparison survives. That leaves 32 lost events across 33 cuts.
+From row 240 the ROM applies the long display for 33 lines, covering nominal rows 241–262 and 0–10. It restores the normal settings and requests row 20 or 250. With HDS 1 the counter restarts and reaches row 20 after 23 + 20 = 43 lines.
 
-HDS = 1 keeps that event, and row 20 arrives normally. HDS = 0 loses it, so the counter continues from the previous picture and reaches 250 instead. `19565` in the second check means that the counter restarted without its event.
+Normally the comparison on line 23, the last line of the vertical start delay, prepares a restart. The next comparison on line 24 sets the count to zero. Row 0 appears on line 25. With HDS 0 the first comparison is lost and the old count continues.
 
-| # | Check | Expected |
+Restoring HDS saves the final pending event, leaving 32 missed steps. Reaching 250 from 240 then takes 10 + 32 = 42 lines. A normal row 20 in check 2 would indicate an unconditional restart.
+
+| # | Start delay and target | Cycles from row 240 |
 |---|---|---|
-| 1 | HDS = 1, row 20. The counter restarts in its normal line | 19565 |
-| 2 | HDS = 0, row 20. The counter does not restart, and does not reach 20 during the test | NONE |
-| 3 | HDS = 0, row 250. The counter continues from the picture before, with 32 steps missing | 19110 |
-
-[Short lines and interrupted displays](https://github.com/drhelius/turbo-tests/wiki/Cut-lines) · [`test_first_rows`](geometry.asm#L494)
+| 1 | HDS 1, row 20 after the restart | 19565 |
+| 2 | HDS 0, row 20 outside the window | NONE |
+| 3 | HDS 0, row 250 on the continuing count | 19110 |

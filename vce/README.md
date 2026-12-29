@@ -1,222 +1,244 @@
-# vce
+# vce.pce — Palette access and video timing on the HuC6260
 
-Tests 1–6 and 15 compare the nine driven color bits without raster synchronization. Tests 7–14 and 16 use VDC interrupts to observe VCE timing. For a SYNC failure, start with [raster](../raster).
+The HuC6270 video display controller (VDC) supplies a color number for each picture dot. The HuC6260 video color encoder (VCE) looks up that number in a 512-entry palette and produces the video output. It also supplies the clock that advances the VDC from dot to dot and the sync signals that set the length of lines and frames.
 
-The [shared video setup](../shared/video.asm#L12) uses MWR `$0010`, VSR `$1702`, VDR `$00DF`, VCR `$000C`, dot clock 0 and a 262-line frame.
+Getting the colors right is only part of emulating this chip. A game can replace just one byte of a color, change the speed of the dots partway through a line or change the length of a frame already in progress. The ROM reads the palette back to check the data path and uses VDC interrupts to measure the timing effects.
 
-Unless a case changes them, HSR and HDR are `$0202` and `$031F`. Count fast cycles from the first CPU boundary after the indicated raster request, one to three master clocks later.
+On a failure, `#` identifies the first failed check in the named test. Compare `GOT` with `EXP` using that row of the table. Values beginning with `$` are hexadecimal. Timings are in fast CPU cycles, with three master clocks per cycle. Ranges include both ends.
 
-At 352 pixels the ROM uses DCC 1 with HSR/HDR `$0303/$062B`. At 512 pixels it uses `$0B02/$053F` with DCC 2 unless specified otherwise.
+## How the palette ports work
 
-## 1. COLORS
+The CPU selects an entry through `$0402` and `$0403` and accesses its color through `$0404` and `$0405`, low byte first in a normal transfer. Both address and color have nine bits. The ROM ignores the seven unused bits of the high color byte because their readback can vary by machine.
 
-The program writes four colors in a row from entry `$1C0`, selects that entry again and reads them back. A color has 9 bits, and the tests of this ROM ignore the other 7.
+The first six tests and test 15 need no raster timing. They compare stored values. They cannot tell you when a new color becomes visible on the screen.
 
-A result such as `$0011` instead of `$0111` means that bit 8 was lost. Correct colors in the wrong order point to the address or its increment instead of the stored data.
+### 1. COLORS
 
-| # | Check | Expected |
+**Do all nine bits survive a write and read?**
+
+The ROM writes four colors starting at entry `$1C0`, selects that entry again and reads four pairs of bytes. The high bit alternates so a missing ninth bit is easy to spot.
+
+For example, `$0011` in place of `$0111` loses just that bit. Correct colors in a different order suggest an address problem.
+
+| # | Palette entries in order | Expected colors |
 |---|---|---|
-| 1–4 | `$111`, `$022`, `$133` and `$044` | `$0111`, `$0022`, `$0133`, `$0044` |
+| 1–4 | `$1C0` through `$1C3` | `$0111`, `$0022`, `$0133`, `$0044` |
 
-[HuC6260 palette ports and color output](https://github.com/drhelius/turbo-tests/wiki/Palette) · [`test_colors`](vce.asm#L63)
+### 2. NEXT COLOR
 
-## 2. NEXT COLOR
+**Which byte moves the palette address?**
 
-An access to the high byte moves to the next color, and an access to the low byte does not. The program repeats low byte reads, then uses high byte reads to skip entries.
+Using the four colors above, the CPU reads the low byte three times, reads the high byte once and samples the next low byte. Two more high reads skip to the fourth color. A low read should never advance the address.
 
-It also writes low bytes `$55` and `$66`, followed by high bytes `$00` and `$01`. `$33` in the first check means that low reads advance. `$0166` in the fourth means that the first high byte write did not advance.
+The ROM restores the pattern and writes low bytes `$55` and `$66`, then high bytes `$00` and `$01`. The first pair of low writes hits the same entry. Each high write advances, so the final high bit belongs to the second color.
 
-| # | Check | Expected |
+| # | Access or readback | Expected |
 |---|---|---|
-| 1 | The low byte, the third time | `$11` |
-| 2 | The low byte after one read of the high byte | `$22` |
-| 3 | The color after two more reads of the high byte | `$0044` |
-| 4–6 | Write low bytes `$55`, `$66`, then high bytes `$00`, `$01`. Read three colors | `$0066`, `$0122`, `$0133` |
+| 1 | Third low read | `$11` |
+| 2 | Low read after one high read | `$22` |
+| 3 | Full color after two more high reads | `$0044` |
+| 4–6 | First three colors after the four writes | `$0066`, `$0122`, `$0133` |
 
-[HuC6260 palette ports and color output](https://github.com/drhelius/turbo-tests/wiki/Palette) · [`test_next`](vce.asm#L72)
+### 3. LAST COLOR
 
-## 3. LAST COLOR
+**Does the address wrap from the last entry to zero?**
 
-The palette address wraps from `$1FF` to `$000`. The program writes three colors from `$1FF`, then reads them in the same sequence.
+Starting at `$1FF`, the ROM writes three colors and reads them back from the same starting point. The nine-bit address should wrap after the first high byte.
 
-It also selects `$000` directly, because writes and reads could agree while both use a wrong address beyond the palette. If only the last two checks fail, the sequence did not wrap to the real entries `$000` and `$001`.
+Reads and writes could both continue into the same incorrect storage. The ROM therefore selects zero directly and checks that the last two colors really landed at `$000` and `$001`.
 
-| # | Check | Expected |
+| # | Starting address | Expected colors |
 |---|---|---|
-| 1–3 | Read three colors starting at `$1FF` | `$0077`, `$012A`, `$0088` |
-| 4–5 | Select `$000` explicitly and read the two colors that wrapped | `$012A`, `$0088` |
+| 1–3 | `$1FF`, crossing the end | `$0077`, `$012A`, `$0088` |
+| 4–5 | `$000`, explicitly selected | `$012A`, `$0088` |
 
-[HuC6260 palette ports and color output](https://github.com/drhelius/turbo-tests/wiki/Palette) · [`test_wrap`](vce.asm#L99)
+### 4. ADDRESS BYTES
 
-## 4. ADDRESS BYTES
+**Does each half of the address take effect as soon as it is written?**
 
-A program can write only one byte of the palette address, even between the two bytes of a color. The first three checks change the low byte and stay in the bank at `$100`.
+Starting in the upper half of the palette, the CPU selects entries by changing just the low address byte. It even switches from `$1C1` to `$1C3` after reading only the low byte of a color.
 
-The last one starts in the low bank and writes `$FF` to the high byte, where only bit 0 counts. `$0055` in that check means that the VCE read entry `$0C0` instead of `$1C0`.
+It then puts `$0055` at `$0C0`, restores the low address byte to `$C0` and writes `$FF` to the high address port. Only bit 0 selects the upper half. Reading `$0055` would mean the lower entry was still selected.
 
-| # | Check | Expected |
+| # | Selected entry and access | Expected |
 |---|---|---|
-| 1 | Only the low byte, to the entry `$1C2` | `$0133` |
-| 2 | The low byte of the entry `$1C1` | `$22` |
-| 3 | A new address before the high byte of that color is read | `$0044` |
-| 4 | Write address high byte `$FF` to switch from `$0C0` to `$1C0`. A result of `$0055` means the low bank was read | `$0111` |
+| 1 | `$1C2`, full color | `$0133` |
+| 2 | `$1C1`, low byte only | `$22` |
+| 3 | `$1C3`, full color after switching mid-read | `$0044` |
+| 4 | `$1C0`, high address byte set to `$FF` | `$0111` |
 
-[HuC6260 palette ports and color output](https://github.com/drhelius/turbo-tests/wiki/Palette) · [`test_address`](vce.asm#L114)
+### 5. HALF A COLOR
 
-## 5. HALF A COLOR
+**Can software change either part of a color independently?**
 
-Each byte of a color changes when it is written, without the other one. The program writes only the low byte of `$111`, then only the high byte of `$022`, and selects each entry again before reading it.
+The program writes low byte `$99` into `$0111` and high byte `$01` into `$0022`. After each single write it selects the same entry again and reads both bytes.
 
-`$0111` in the first check means that the VCE waited for a high byte. `$0199` in the second means that the high byte write also stored the low byte left from the first case.
+Each entry should keep its untouched bits. An unchanged first color suggests the implementation waits for a high byte. A second color of `$0199` suggests it reused the previous low byte.
 
-| # | Check | Expected |
+| # | Partial write | Expected color |
 |---|---|---|
-| 1 | The color `$111` after a write of its low byte | `$0199` |
-| 2 | The color `$022` after a write of its high byte | `$0122` |
+| 1 | Low byte only at `$1C0` | `$0199` |
+| 2 | High byte only at `$1C1` | `$0122` |
 
-[HuC6260 palette ports and color output](https://github.com/drhelius/turbo-tests/wiki/Palette) · [`test_half`](vce.asm#L136)
+### 6. BLOCK COPY
 
-## 6. BLOCK COPY
+**Can block transfers write and read back all 512 colors?**
 
-`TIA` writes the complete palette through `$0404` and `$0405`, and `TAI` reads its 1024 bytes back to RAM. All 512 entries hold different colors, so a shifted or repeated entry cannot match.
+The CPU prepares 512 distinct colors in RAM. Its `TIA` instruction copies 1,024 bytes to alternating low and high data ports. After resetting the palette address to zero, `TAI` reads those alternating ports back into another buffer.
 
-The result joins every byte difference and ignores the unused bits. A nonzero value shows which bits differed but not where. If the earlier tests pass, check the alternating address and the length of the transfers.
+The program finds differing bits with exclusive OR, masks the unused high bits and combines all differences with OR. Bits 1–7 report differences in the low color byte. Result bit 0 can mean a difference in either bit 0 or bit 8 of a color. The result cannot locate the entry. If individual accesses work, check the port alternation and transfer length.
 
-| # | Check | Expected |
+| # | Comparison | Expected |
 |---|---|---|
-| 1 | OR of all byte differences, ignoring the unused high bits. Each of the 512 entries holds a distinct color | `$00` |
+| 1 | Combined differences across all 512 colors | `$00` |
 
-[HuC6260 palette ports and color output](https://github.com/drhelius/turbo-tests/wiki/Palette) · [`test_block`](vce.asm#L150)
+## Measuring lines and frames through the VDC
 
-## 7. LINE LENGTH
+The VCE control register at `$0400` selects a dot clock with bits 0–1 and a frame length with bit 2. To time a change, the ROM asks the VDC for a raster interrupt when its row counter reaches a chosen value. The first display row is row 0, programmed as 64 in the raster compare register.
 
-A line has 455 CPU cycles with any dot clock. The test measures from the raster interrupt of row 100 to the one of row 101 at 256, 352 and 512 pixels, then with dot clock value 3.
+Three interrupts four rows apart establish the reference. Cycle 0 is when the CPU can first accept the last of those interrupts, near the end of the preceding scanline. The program then counts how many two-cycle no-operation instructions (`NOP`) fit before the target interrupt.
 
-In the last mode the dots move a little from one line to the next, and the interrupt moves with them. An error in only one mode points to its dot divider or to the way the VDC restarts in each line.
+A second run starts that sequence one cycle later to resolve odd times. `SYNC` means the reference failed. `NONE` means the target did not interrupt the sequence in time.
 
-| # | Check | Expected |
+For a direct interrupt time, the earliest reportable cycle is the start of the final `NOP` sequence. A request already pending there gives that time, even if it arrived earlier. An event missed before the source was armed may have to wait for the next match or give `NONE`.
+
+### 7. LINE LENGTH
+
+**Does changing the dot clock change the time between rows?**
+
+The program times row 100 to row 101 at each clock setting. It pairs each speed with a suitable picture width. A line still takes 1,365 master clocks, or 455 CPU cycles, even though it holds more dots at higher speeds.
+
+Settings 2 and 3 both give two master clocks per dot. With setting 3 the dots can shift relative to successive lines, so the ROM allows one cycle either way for the raster interrupt.
+
+| # | VCE setting and picture width | Fast CPU cycles |
 |---|---|---|
-| 1–3 | Dot clock 0 with 256 pixels, 1 with 352 pixels and 2 with 512 pixels | 455 each |
-| 4 | Dot clock 3. The dots move a little from one line to the next one | 454–456 |
+| 1–3 | 0 at 256 pixels, 1 at 352, 2 at 512 | 455 each |
+| 4 | 3 at 512 pixels | 454–456 |
 
-[Clocks, dots and access edges](https://github.com/drhelius/turbo-tests/wiki/Clocks) · [`test_line`](vce.asm#L222)
+### 8. 262 AND 263
 
-## 8. 262 AND 263
+**Does bit 2 add exactly one scanline?**
 
-Bit 2 of the control register selects a frame of 262 or 263 lines. The test keeps the bit constant and measures from the raster interrupt of row 220 to the one of row 10 in the next frame.
+The ROM holds bit 2 steady while timing row 220 to row 10 of the next frame. In a 262-line frame, 42 lines remain to row 0. Another 10 give 52 × 455 = 23,660 cycles.
 
-The two results must differ by one 455-cycle line. If both are equal, the VCE ignores the bit. An error of a few cycles comes from the raster or line timing instead of the number of lines.
+Setting the bit adds 455 cycles. Identical results suggest the frame length never changed. A smaller timing error warrants checking the raster measurement first.
 
-| # | Check | Expected |
+| # | Bit 2 and distance | Fast CPU cycles |
 |---|---|---|
-| 1 | Bit 2 = 0, 52 lines | 23660 |
-| 2 | Bit 2 = 1, 53 lines | 24115 |
+| 1 | Clear, 52 lines | 23660 |
+| 2 | Set, 53 lines | 24115 |
 
-[Frame length and display rows](https://github.com/drhelius/turbo-tests/wiki/Vertical) · [`test_frame`](vce.asm#L268)
+### 9. 264 LINES
 
-## 9. 264 LINES
+**Can clearing the long-frame bit make the current frame longer?**
 
-The VCE looks at bit 2 near the end of the frame. If it is 1, it looks again one line later, and a 0 then gives 264 lines. The program changes the bit 300 cycles after the raster interrupt of row 230, between both looks.
+One way to explain the measurements is that the VCE samples bit 2 near row 230. A zero selects 262 lines. A one leaves a second decision one line later, when a one gives 263 lines and a zero gives 264.
 
-`24115` in the first check means that the second look is missing. The next frame must return to 262 lines, and a change from 0 to 1 must arrive too late to add one.
+The ROM changes the bit 300 cycles after the row 230 reference, between those decisions. It measures from row 220 to the next row 10. A result of 24115 on check 1 would mean the initial one settled the length too early.
 
-| # | Check | Expected |
+| # | Bit 2 change and resulting frame | Fast CPU cycles |
 |---|---|---|
-| 1 | From 1 to 0, 264 lines | 24570 |
-| 2 | The frame after it has 262 again | 23660 |
-| 3 | From 0 to 1, the first look has already decided 262 | 23660 |
+| 1 | 1 to 0, 264 lines | 24570 |
+| 2 | Leave it clear for the following measurement, 262 lines | 23660 |
+| 3 | 0 to 1 after the first decision, 262 lines | 23660 |
 
-[Frame length and display rows](https://github.com/drhelius/turbo-tests/wiki/Vertical) · [`test_264`](vce.asm#L275)
+### 10. NEVER 265
 
-## 10. NEVER 265
+**Can a second change stretch the frame another line?**
 
-There is no third look at bit 2, so a frame cannot reach 265 lines this way. The program clears the bit between the two looks, 300 cycles after the raster interrupt of row 230, and sets it again at cycle 700 or 1100.
+The program starts with bit 2 set and clears it at cycle 300 from row 230 to produce a 264-line frame. It sets it again at 700 or 1100, after the second decision.
 
-Both frames must have 264 lines. `25025` means that the VCE accepted the later 1 and added another line.
+Neither write should move the next row 10. Measuring 25025 cycles from row 220 would imply that the VCE accepted another extension to 265 lines.
 
-| # | Check | Expected |
+| # | Cycle of the second change | Fast CPU cycles |
 |---|---|---|
-| 1–2 | Clear bit 2 at cycle 300 and set it again at 700 or 1100 | 24570 each |
+| 1–2 | 700 and 1100 | 24570 each |
 
-[Frame length and display rows](https://github.com/drhelius/turbo-tests/wiki/Vertical) · [`test_265`](vce.asm#L290)
+### 11. FRAME DEADLINE
 
-## 11. FRAME DEADLINE
+**When can a control write still change the frame length?**
 
-A write must reach the VCE before its look at bit 2 to affect the frame. The last write in time ends 54 or 55 cycles after the raster interrupt of row 230 or 231, depending on the power-on alignment.
+The program finishes stores 53 or 57 cycles after row 230 and again after row 231. These times bracket the decision even when the CPU and video clocks align differently at power-on. Cycles 508 and 512 below are 455 + 53 and 455 + 57 from row 230.
 
-The test uses cycles 53 and 57 around each limit. If a late write gives the result of the early one, the look comes too late. The opposite error means that it comes too soon.
+Clearing just after the first decision allows a 264-line frame. Clearing after the second leaves 263. Reversing the change tests whether a short frame is already final. All results measure row 220 to the next row 10.
 
-| # | Check | Expected |
+| # | Bit 2 change, store cycles and frame lengths | Fast CPU cycles |
 |---|---|---|
-| 1–2 | From 1 to 0 in the cycles 53 and 57, for the first look, 262 or 264 lines | 23660, 24570 |
-| 3–4 | From 1 to 0 in the cycles 508 and 512, for the second look, 264 or 263 lines | 24570, 24115 |
-| 5–6 | From 0 to 1 in the cycles 53 and 57, for the first look, 263 or 262 lines | 24115, 23660 |
+| 1–2 | 1 to 0 at 53 and 57, giving 262 and 264 lines | 23660, 24570 |
+| 3–4 | 1 to 0 at 508 and 512, giving 264 and 263 lines | 24570, 24115 |
+| 5–6 | 0 to 1 at 53 and 57, giving 263 and 262 lines | 24115, 23660 |
 
-[Frame length and display rows](https://github.com/drhelius/turbo-tests/wiki/Vertical) · [`test_deadline`](vce.asm#L296)
+## Changing the speed within one row
 
-## 12. SAME CLOCK
+Tests 12–14 time row 100 to row 101. The first control write ends at cycle 230 and the second restores the original speed at 278. In those 48 CPU cycles the VCE has 144 master clocks to produce dots. The VDC counts the dots it receives, so a change can move the next raster interrupt even though the physical line length stays fixed.
 
-End the control writes at cycles 230 and 278 from the raster interrupt for row 100. Measure the request for row 101. Tests 12–14 all use this 48-cycle interval. Here both writes keep dot clock 0, so CoreGrafx timing should stay unchanged.
+### 12. SAME CLOCK
 
-On SuperGrafx a write can restart the counter early. The ROM accepts 454–456 cycles. This is the comparison range, not a claim that the restart delays a dot. A larger change means that the write disturbed more than the current dot.
+**Does writing the current clock setting disturb the timing?**
 
-| # | Check | Expected |
+Both stores select clock 0, the 256-pixel setting. This gives a reference for the speed changes that follow.
+
+The CoreGrafx gave 455 cycles. The ROM uses this value for machines it identifies as PC Engine. On the SuperGrafx even an unchanged control write can shift the dot timing. The ROM accepts a one-cycle difference in either direction.
+
+| # | Console | Fast CPU cycles |
 |---|---|---|
-| 1 | PC Engine / SuperGrafx. A SuperGrafx control write can restart the dot counter | 455 / 454–456 |
+| 1 | PC Engine / SuperGrafx | 455 / 454–456 |
 
-[Changing the dot clock](https://github.com/drhelius/turbo-tests/wiki/Dot-clock) · [`test_same`](vce.asm#L327)
+### 13. FASTER DOTS
 
-## 13. FASTER DOTS
+**How much earlier does the next row interrupt arrive after a burst of faster dots?**
 
-Checks 1–3 start with the 256-pixel setup. Check 4 starts at 352 pixels. The VDC counts dots, so a faster clock brings the raster interrupt forward. The 48 cycles between the writes are 144 clocks, which hold 36 dots of 4 clocks, 48 of 3 or 72 of 2.
+In 144 master clocks, setting 0 gives 36 dots, setting 1 gives 48 and settings 2 and 3 give 72. The program switches briefly to each faster setting and times the next interrupt.
 
-The extra dots shorten the rest of the row at the original speed. A result near 455 means that the VDC kept its old rate or used a fixed line position. If only one case fails, check that divider.
+For example, switching from 0 to 1 gains 12 dots. After returning to setting 0 those dots would take 48 master clocks, or 16 CPU cycles. The expected interval is therefore about 439 cycles. A result near 455 suggests the change waited until the next line.
 
-| # | Check | Expected |
+| # | Original and temporary clock settings | Fast CPU cycles |
 |---|---|---|
-| 1 | From the clock 0 to the clock 1, 12 dots more, 16 cycles sooner | 438–440 |
-| 2–3 | From the clock 0 to the clocks 2 and 3, 36 dots more, 48 cycles sooner | 406–408 each |
-| 4 | From the clock 1 to the clock 2, 24 dots more, 24 cycles sooner | 430–432 |
+| 1 | 0 to 1, gaining 12 dots | 438–440 |
+| 2–3 | 0 to 2 and 0 to 3, gaining 36 dots | 406–408 each |
+| 4 | 1 to 2, gaining 24 dots | 430–432 |
 
-[Changing the dot clock](https://github.com/drhelius/turbo-tests/wiki/Dot-clock) · [`test_faster`](vce.asm#L338)
+### 14. SLOWER DOTS
 
-## 14. SLOWER DOTS
+**Does the VDC finish counting the missing dots at the restored speed?**
 
-A slower clock during the same 48 cycles delays the raster interrupt, because the VDC counts fewer dots. The display starts at 512 pixels and changes briefly to dot clock 0 or 1.
+The ROM starts at clock 2 with a 512-pixel display, then selects clock 0 or 1 for 48 cycles. The slower rate leaves 36 or 24 more dots to count when the original speed resumes.
 
-It loses 36 or 24 dots, and must count them later at 2 clocks each. If test 13 passes and this one fails, check how the slower clock starts and how the VCE returns to the original one.
+At two master clocks per dot those deficits delay the interrupt by 24 or 16 CPU cycles. A larger delay may mean the calculation used the slower rate after the second write.
 
-| # | Check | Expected |
+| # | Temporary reduction in speed | Fast CPU cycles |
 |---|---|---|
-| 1 | From the clock 2 to the clock 0, 36 dots less, 24 cycles later | 478–480 |
-| 2 | From the clock 2 to the clock 1, 24 dots less, 16 cycles later | 470–472 |
+| 1 | 2 to 0, losing 36 dots | 478–480 |
+| 2 | 2 to 1, losing 24 dots | 470–472 |
 
-[Changing the dot clock](https://github.com/drhelius/turbo-tests/wiki/Dot-clock) · [`test_slower`](vce.asm#L350)
+## Writes that are easy to combine by mistake
 
-## 15. SPLIT COLOR
+The last two tests separate actions that can look redundant in an emulator. One splits the two bytes of a color across palette entries. The other repeats an identical control write often enough to measure a small timing change.
 
-Each byte of a color goes to the address of its own moment. The program writes low byte `$AA` to entry `$1C0`, changes the address to `$1C1` and writes high byte `$01`.
+### 15. SPLIT COLOR
 
-The two halves must land in different entries. If `$1C0` keeps `$0111` and `$1C1` becomes `$01AA`, the VCE held the low byte and stored the complete color with the high byte.
+**Can the low and high bytes go to different entries?**
 
-| # | Check | Expected |
+The CPU writes low byte `$AA` to `$1C0`, changes the address to `$1C1` and writes high byte `$01`. It reads the next color before returning to inspect the two destinations.
+
+Each write affects the entry selected at that moment. A second entry of `$01AA` would mean the first low byte waited for the later high write.
+
+| # | Readback | Expected color |
 |---|---|---|
-| 1 | The next color. The address went up after the high byte | `$0133` |
-| 2 | The entry `$1C0` has the new low byte | `$01AA` |
-| 3 | The entry `$1C1` has the new high byte | `$0122` |
+| 1 | `$1C2`, selected by the high-byte increment | `$0133` |
+| 2 | `$1C0`, only the low byte changed | `$01AA` |
+| 3 | `$1C1`, only the high byte changed | `$0122` |
 
-[HuC6260 palette ports and color output](https://github.com/drhelius/turbo-tests/wiki/Palette) · [`test_split`](vce.asm#L359)
+### 16. SAME WRITES
 
-## 16. SAME WRITES
+**Do repeated writes of the same value shift successive dots?**
 
-The program ends its first control write at cycle 226, then repeats the same value every 14 cycles for a total of two, five or eight writes. On CoreGrafx, these writes leave raster timing unchanged. In a SuperGrafx, a write in the middle of a dot starts a new one.
+Starting at cycle 226 of row 100, the CPU finishes a write of clock 0 every 14 cycles. It times row 101 with two, five and eight writes. Only check 1 reports the actual interval. The next two subtract the new interval from the two-write result.
 
-The writes are 10 dots and a half apart, so after the first ones each write brings the raster interrupt half a dot closer. A SuperGrafx result of 0 in the last two checks means that equal writes were ignored.
+At this speed 14 cycles span 10½ dots. The results on the tested SuperGrafx fit a dot restarting on a write partway through it. Three more writes save 1½ dots, or two CPU cycles. A zero difference there suggests identical writes were skipped.
 
-| # | Check | Expected |
+| # | Measurement | PC Engine / SuperGrafx in cycles |
 |---|---|---|
-| 1 | Two writes, cycle of the interrupt in the next row | 455 / 454–455 |
-| 2 | Five writes, how many cycles earlier than with two | 0 / 2 |
-| 3 | Eight writes, how many cycles earlier than with two | 0 / 4 |
-
-[Changing the dot clock](https://github.com/drhelius/turbo-tests/wiki/Dot-clock) · [`test_writes`](vce.asm#L419)
+| 1 | Two writes, interval from row 100 | 455 / 454–455 |
+| 2 | Five writes, cycles gained over two | 0 / 2 |
+| 3 | Eight writes, cycles gained over two | 0 / 4 |

@@ -1,253 +1,297 @@
-# dual
+# dual.sgx — Two video controllers on one interrupt line
 
-SuperGrafx only. Both VDCs receive the same sync signals and feed IRQ1. The checks vary one controller while keeping the other as a reference. Record which status port was read before interpreting a pending interrupt.
+The SuperGrafx has two video display controllers (VDCs), A and B. They follow the same sync signals and can both interrupt the CPU through the IRQ1 line. Each chip still has its own video memory (VRAM), display counters and pending requests. Treating the two controllers as a single device can lose an interrupt or stall the CPU while the chip it wants is free.
 
-Use A’s raster interrupt as the reference. Cycle 0 begins at the first fast CPU boundary after the request. The wait sweeps start at cycle 200 on row 100 or 232 and move one cycle per trial. [VRAM WAITS](../vram) explains how the ROM sums the stalls.
+For example, if both chips request an interrupt on row 101, reading A's status acknowledges A. B still has a request, so the CPU must still see IRQ1. Test 5 checks the line directly, test 7 lets the CPU handle the requests and test 17 reverses the read order.
 
-## 1. OWN REGISTERS
+Run in SuperGrafx mode and look for `TWO VDCS`. The message `THIS ROM NEEDS A SUPERGRAFX` means the RAM bank check failed. A result line shows `PASS`, `SYNC` or the first failed comparison with its observed and expected values. For a range, the expected value is the nearer endpoint. Values beginning with `$` are hexadecimal. Times use fast CPU cycles.
 
-The routine alternates between the VDCs with a different VRAM address and selected register in each. After A writes its first word, B writes its own word and selects BXR.
+To compare several observations after a failure, trace the program’s reads in a debugger. Reading a status port yourself clears its flags.
 
-After B selects BXR, switch back to A. Its next `ST1` and `ST2` must still write `$A333` through VWR at the next address. The ROM finishes each word before switching, so a shared low-byte latch could pass. [VDC ADDRESSES](../vpc/README.md#7-vdc-addresses) checks independent VRAM at the same address.
+## Keeping the two sets of registers separate
 
-| # | Check | Expected |
+A VRAM write takes two data bytes. The controller holds the low byte until the high byte arrives, writes the word, then advances the address. These tests change the other chip's state between operations to expose any shared storage.
+
+### 1. OWN REGISTERS
+
+**Can A finish a partially written word after B receives a different low byte?**
+
+A starts at word address `$2000` and B at `$2100`. The ROM gives A the low byte `$11` and B the low byte `$22` before supplying either high byte. It completes A first, then B. A result of `$A122` in A suggests that B overwrote A's pending byte.
+
+The ROM next selects the horizontal scroll register on B and sends another word to A without reselecting its VRAM data register. If only the last read fails, check A's register selection and the address advance on both the write and read paths.
+
+| # | Word read | Expected value |
 |---|---|---|
-| 1–3 | A word of A, a word of B, and the next word of A | `$A111`, `$B222`, `$A333` |
+| 1 | A at `$2000` | `$A111` |
+| 2 | B at `$2100` | `$B222` |
+| 3 | Next word from A at `$2001` | `$A333` |
 
-[Two VDCs and the HuC6202](https://github.com/drhelius/turbo-tests/wiki/SuperGrafx) · [`test_registers`](dual.asm#L109)
+### 2. OWN INCREMENT
 
-## 2. OWN INCREMENT
+**Can B advance by 32 words while A advances by one?**
 
-VDC B uses an address increment of 32 while VDC A keeps an increment of 1. Four writes to B must land 32 words apart, and the test reads the second and fourth. Two writes to A must then land at consecutive addresses.
+The ROM sets B's address step to 32 and writes four words starting at `$2000`. It explicitly reads offsets 32 and 96, where the second and fourth words should land. With B's setting still active, it writes two words to A from the same base. A missing second word at offset 1 suggests B's step also affected A.
 
-If B's words are missing at offsets 32 and 96, its increment setting has no effect. If A's second word is missing at offset 1, the setting leaked from B or both chips share one increment.
-
-| # | Check | Expected |
+| # | Address relative to `$2000` | Expected word |
 |---|---|---|
-| 1–2 | Second and fourth words written in B, at offsets 32 and 96 | `$5501`, `$5503` |
-| 3 | Second word in A at offset 1 while B still increments by 32 | `$4401` |
+| 1–2 | B at offsets 32 and 96 | `$5501`, `$5503` |
+| 3 | A at offset 1 | `$4401` |
 
-[Two VDCs and the HuC6202](https://github.com/drhelius/turbo-tests/wiki/SuperGrafx) · [`test_increment`](dual.asm#L137)
+## Timing and acknowledging interrupts
 
-## 3. RASTER OF B
+Unless a test changes these settings, both controllers use a 256 × 224 picture with four master clocks per dot, HSR `$0202` and HDR `$031F`. Bits 0–1 of the memory width register (MWR) select VRAM access mode 0.
 
-Both VDCs count the same dots. The routine synchronizes to a raster interrupt from A, then requests one from B one row later and, in another run, three rows later. The intervals must be exactly 455 and 1365 cycles.
+A raster interrupt marks a programmed display row. Rows start at 0. Cycle 0 is the first fast CPU boundary at which the CPU can take A's raster request for the reference row, near the end of the preceding line. Each line lasts 455 cycles. The test code normally starts at cycle 200, but the reported interrupt times include those 200 cycles.
 
-On the first interrupt, only the status of B may show the raster flag. A constant offset in both times means the chips are out of phase. An error that grows with the interval means their line lengths differ.
+The ROM synchronizes with three raster requests from A four lines apart. It times the next interrupt by counting how many two-cycle `NOP` instructions run before it, repeating with a one-cycle shift. `SYNC` means the reference timing failed. `NONE` means the timed run did not capture an interrupt in the counting sequence. Check A's raster timing first if many tests fail together.
 
-| # | Check | Expected |
+A's status port is `$0000` and B's is `$0010`. In timed runs the handler reads A first and the cleanup code reads B slightly later. The recorded statuses come from the second run. They identify pending events at the reads, without proving that two flags rose in the same cycle.
+
+### 3. RASTER OF B
+
+**Does B reach the next row at the time predicted by A?**
+
+With identical display settings, the ROM synchronizes to A's row 100 and arms B for row 101. Only B should report the raster flag, bit 2. A second run goes from A's row 187 to B's row 190, a gap of three lines.
+
+A similar offset in both intervals suggests a difference in phase or interrupt delivery. A growing error suggests checking line length. The two measurements also start on different rows, so they cannot isolate the cause by themselves.
+
+| # | Measurement | Expected result |
 |---|---|---|
-| 1 | From row 100 of A to row 101 of B | 455 |
-| 2–3 | The status of A, and the one of B | `$00`, `$04` |
-| 4 | From row 187 of A to row 190 of B | 1365 |
+| 1 | A row 100 to B row 101 | 455 cycles |
+| 2–3 | Status of A and B after the one-line interval | `$00`, `$04` |
+| 4 | A row 187 to B row 190 | 1365 cycles |
 
-[Two VDCs and the HuC6202](https://github.com/drhelius/turbo-tests/wiki/SuperGrafx) · [`test_raster`](dual.asm#L185)
+### 4. BLANK OF B
 
-## 4. BLANK OF B
+**Does B signal the end of its picture at the right point in the line?**
 
-The routine synchronizes to row 220 of VDC A, enables only the vertical blank interrupt of VDC B and times its arrival. With 224 rows in both chips, it must come 1919–1920 cycles after the reference.
+Both controllers display 224 rows. From A's row 220 the ROM enables only B's vertical blank interrupt. The first blank row is 224. The blank request falls 99–100 cycles after that row's raster reference, giving 4 × 455 + 99–100 cycles. Only B should set status bit 5.
 
-The status of A must stay `$00`, and B must report `$20`. A time error means B's frame is not aligned with A's. A flag in A means the blank event was sent to the wrong chip.
+If the raster intervals pass but this time is wrong, check B's display height and the point where it raises the blank request. A flag in A also warrants checking which chip received the enable write.
 
-| # | Check | Expected |
+| # | Measurement | Expected result |
 |---|---|---|
-| 1 | Vertical blank of B, from row 220 of A | 1919–1920 |
-| 2–3 | The status of A, and the one of B | `$00`, `$20` |
+| 1 | A row 220 to B's vertical blank | 1919–1920 cycles |
+| 2–3 | Status of A and B | `$00`, `$20` |
 
-[Two VDCs and the HuC6202](https://github.com/drhelius/turbo-tests/wiki/SuperGrafx) · [`test_blank`](dual.asm#L207)
+### 5. ONE STATUS
 
-## 5. ONE STATUS
+**Does B keep IRQ1 active after the CPU acknowledges A?**
 
-Both VDCs request a raster interrupt on the same row with CPU interrupts disabled. The routine reads the status of A, checks IRQ1 in `$1403`, reads the status of B and checks IRQ1 again.
+Both chips request a raster interrupt on row 101. The CPU keeps interrupt handling disabled so the requests remain pending. The ROM reads A, samples bit 1 of the CPU request register at `$1403`, then repeats for B. IRQ1 should clear only after the second status read.
 
-IRQ1 must stay active until both chips have been acknowledged. If it clears after the first read, a single flag is standing in for two requests. If B's raster flag has disappeared, the read of A cleared both statuses.
+If check 2 is zero but B still reports `$04`, look at how the two requests drive IRQ1. If B's flag is missing too, check whether acknowledging A cleared both statuses. The last check reads both again to catch a flag that stayed set.
 
-| # | Check | Expected |
+| # | Read in order | Expected value |
 |---|---|---|
-| 1 | The status of A | `$04` |
-| 2 | IRQ1 (`$1403 & $02`). It is still there, because of B | `$02` |
-| 3 | The status of B | `$04` |
-| 4 | IRQ1 (`$1403 & $02`) | `$00` |
-| 5 | Both statuses again, joined with OR | `$00` |
+| 1 | A's status | `$04` |
+| 2 | `$1403 & $02` while B is pending | `$02` |
+| 3 | B's status | `$04` |
+| 4 | `$1403 & $02` after both reads | `$00` |
+| 5 | Second status reads combined with bitwise OR | `$00` |
 
-[Two VDCs and the HuC6202](https://github.com/drhelius/turbo-tests/wiki/SuperGrafx) · [`test_status`](dual.asm#L218)
+### 6. TWO REQUESTS
 
-## 6. TWO REQUESTS
+**Does a raster request appear only in the controller that generated it?**
 
-Only one VDC requests a raster interrupt in each run, first A and then B. After the target row, the routine reads both status registers.
+The ROM arms just A for row 101, waits past the target and reads A then B. It repeats with only B armed. This separates a duplicated flag from one routed to the wrong chip. If the results are reversed, check both the writes that arm the raster event and the status port addresses.
 
-The raster flag must appear only in the chip that requested it. A flag in both means the event is copied to a shared status. Flags in the opposite chip mean the RCR or CR write went to the wrong VDC.
-
-| # | Check | Expected |
+| # | Enabled source | Expected status of A, then B |
 |---|---|---|
-| 1–2 | Interrupt of A: the status of A and of B | `$04`, `$00` |
-| 3–4 | Interrupt of B: the status of A and of B | `$00`, `$04` |
+| 1–2 | A alone | `$04`, `$00` |
+| 3–4 | B alone | `$00`, `$04` |
 
-[Two VDCs and the HuC6202](https://github.com/drhelius/turbo-tests/wiki/SuperGrafx) · [`test_requests`](dual.asm#L252)
+### 7. SECOND ENTRY
 
-## 7. SECOND ENTRY
+**Will the CPU enter the handler again for a request left pending?**
 
-Both VDCs request IRQ1 on the same row, and the handler counts its entries. The first handler reads only A on its first entry and B on its second, so the CPU must enter twice.
+Both controllers request row 101. With interrupts enabled, the first handler counts each entry and reads only A on its first visit. Returning leaves B holding IRQ1 active, so the handler must run again to read B. A second run reads both chips on the first visit.
 
-The other handler reads both statuses at once and must run only once. One entry in the first case means the second request was lost. Extra entries in the second case mean a status read did not release its request.
+One entry in both runs suggests a lost request or a CPU that needs a fresh transition on IRQ1. An unexpected extra entry makes the handler mask interrupts to avoid an endless loop. The count includes that entry.
 
-| # | Check | Expected |
+| # | Handler behavior | Expected entries |
 |---|---|---|
-| 1 | Interrupts, if the handler reads one status each time | `$02` |
-| 2 | Interrupts, if the handler reads both | `$01` |
+| 1 | Read A on the first entry and B on the second | `$02` |
+| 2 | Read both on the first entry | `$01` |
 
-[Two VDCs and the HuC6202](https://github.com/drhelius/turbo-tests/wiki/SuperGrafx) · [`test_entry`](dual.asm#L279)
+### 8. OTHER HEIGHT
 
-## 8. OTHER HEIGHT
+**Can B enter vertical blank 24 lines before A?**
 
-B displays 200 rows with VCR raised to `$30` to prevent early restart. A keeps 224 rows. The test times B's vertical blank from row 196 and A's from row 220, so both intervals must be 1919–1920 cycles.
+The ROM shortens B to 200 rows and increases its post-display count (`VCR`) to `$30` so B has time to wait for frame sync without restarting its picture. A keeps 224 rows. Both runs use A as the reference, starting four rows before the chosen controller's blank. The 24-line difference in picture height should therefore disappear from the measured intervals.
 
-Each status must report `$20`. If B's interrupt arrives about 24 rows late, its blank follows the height of A. If A also uses 200 rows, its blank has passed by the time the test enables it at row 220. Expect NONE if synchronization succeeds.
+If B follows A's height, its interrupt is about 24 lines late. If A follows B's height, A's blank may already have passed when its interrupt is enabled at row 220. In that case expect `NONE` if synchronization succeeded.
 
-| # | Check | Expected |
+| # | Measurement | Expected result |
 |---|---|---|
-| 1–2 | Vertical blank of B from row 196, and its status | 1919–1920, `$20` |
-| 3–4 | Vertical blank of A from row 220, and its status | 1919–1920, `$20` |
+| 1–2 | A row 196 to B's blank, then B's status | 1919–1920 cycles, `$20` |
+| 3–4 | A row 220 to A's blank, then A's status | 1919–1920 cycles, `$20` |
 
-[Two VDCs and the HuC6202](https://github.com/drhelius/turbo-tests/wiki/SuperGrafx) · [`test_height`](dual.asm#L340)
+## Measuring CPU waits for video memory
 
-## 9. WAITS OF B
+Writing the high byte of the VRAM data register (`VWR`) requests a word write. Writing the high byte of the read address (`MARR`) requests a word fetch. The instruction that starts the request can finish while the chip is busy. A following low-byte write to the same register must wait if the request is still pending.
 
-With VDC B in VRAM mode 0, the test adds the CPU waits for eight starts in consecutive cycles. Each start makes a VRAM request with a high-byte write, then writes the low byte, which must wait for that request.
+Each sequence programs A for an interrupt two rows ahead. The CPU can take that interrupt at cycle 910. A stall leaves less time for the counting loop.
 
-It measures VWR during a row and in vertical blank, and MARR during a row. The two VWR totals must match, while MARR must wait longer. Zero waits mean B's port ignores pending requests. A small error points to access slots or the time when the CPU resumes.
+For the first write in test 9 the two runs together normally count `910 − 200 − 49 − 18 = 643` no-operation instructions. The setup takes 49 cycles and the handoff takes 18. A count of 640 means the CPU waited three cycles.
 
-| # | Check | Expected |
+In mode 0, slots are eight master clocks apart. Moving the start by one CPU cycle shifts it by three clocks, so eight starts visit all eight alignments. Mode 3 in blanking needs sixteen starts for its sixteen-clock spacing. This makes the total reproducible even when a single wait varies by a cycle.
+
+Eight starts cover cycles 200–207, sixteen cover 200–215. One start means cycle 200 alone. The tests use row 100 during display or row 232 in vertical blank.
+
+### 9. WAITS OF B
+
+**Does a read request hold B's port longer than a write request?**
+
+In VRAM access mode 0, B can service the CPU at frequent intervals even while reading the background. The ROM follows each high-byte write with a low-byte write. A read needs more time to return its data, so its eight waits add up to more than the eight write waits. The write total should stay the same in blank.
+
+A write total of 20 instead of 23 suggests the CoreGrafx timing. The SuperGrafx releases the CPU one master clock later, enough to cost a cycle at some starts. Zero throughout suggests that B lets the second access proceed too early. For a small discrepancy, check when B can start the request and when it releases the CPU. Equal totals can hide differences at individual starts.
+
+| # | Request in B, eight starts each | Total wait cycles |
 |---|---|---|
-| 1–2 | Write and read in a row, total of 8 starts | 23, 33 |
-| 3 | Write in the blank | 23 |
+| 1 | Word write on row 100 | 23 |
+| 2 | Word fetch on row 100 | 33 |
+| 3 | Word write on row 232 | 23 |
 
-[CPU stalls and the busy flag](https://github.com/drhelius/turbo-tests/wiki/Waits) · [`test_waits`](dual.asm#L387)
+### 10. MODE 3 IN B
 
-## 10. MODE 3 IN B
+**Can background reads block B for most of a line while A remains available?**
 
-VDC B uses VRAM mode 3 while A stays in mode 0. For check 1, the sequence starts at cycle 200 on row 100. The dependent `ST1` starts at 238. During a row, the byte written after a pending VWR request in B must wait until the background fetch ends.
+In VRAM mode 3, B has no CPU access slots while fetching the background. The first sequence starts at cycle 200. Its dependent low-byte instruction (`ST1`) starts at 238 and must wait until the fetches end. In blank, B can use regular slots again. A stays in mode 0 throughout.
 
-In vertical blank, the same sequence has frequent access slots, measured over 16 starts. VDC A must keep the short waits of mode 0. A short first result means B ignores its own mode. A long result in A means the mode or its access slots are shared.
+A short first wait suggests that B is still using mode 0 or has no background fetches. A large final total suggests that B's mode also affected A. Check 1 is a single wait, while checks 2 and 3 are sums.
 
-| # | Check | Expected |
+| # | Word write | Expected wait cycles |
 |---|---|---|
-| 1 | A write to B in a row waits until the end of the background | 224–225 |
-| 2 | Write to B in the blank, total of 16 starts | 152 |
-| 3 | Write to A in a row, total of 8 starts | 23 |
+| 1 | B on row 100, one start | 224–225 |
+| 2 | B on row 232, sixteen starts | 152 |
+| 3 | A on row 100, eight starts | 23 |
 
-[CPU stalls and the busy flag](https://github.com/drhelius/turbo-tests/wiki/Waits) · [`test_mode3`](dual.asm#L398)
+### 11. NO SHARED WAIT
 
-## 11. NO SHARED WAIT
+**Can the CPU write to one controller while the other is busy?**
 
-The routine leaves a VWR request pending in one VDC in mode 3, then writes the VWR low byte of the other in mode 0. The second chip must add no wait, in either order. A last run confirms that B stays busy while A is free.
+The ROM starts a word write in A during a mode 3 background fetch, then writes the low data byte in B, which uses mode 0. It swaps the modes and repeats in reverse. Neither sequence should take extra time because the second access uses the other chip's port.
 
-A nonzero wait means one chip's pending request stalls every VDC access. If B's busy flag is clear, the request finished too early and the zero wait in that direction proves little.
+A separate run starts a write in B and delays 40 cycles before sampling bit 6, the busy flag. This confirms that B can remain busy while A is free. If B is already idle, a zero wait in that direction is inconclusive. The same limitation applies to A in check 1. This test never samples A’s busy flag during that trial.
 
-| # | Check | Expected |
+| # | Observation on row 100 | Expected result |
 |---|---|---|
-| 1 | Wait of an access to B, with a request pending in A | 0 |
-| 2 | Wait of an access to A, with a request pending in B | 0 |
-| 3–4 | Bit 6 of the status of A and of B, with the request in B | `$00`, `$40` |
+| 1 | Access B after starting a write in A, one start | 0 extra cycles |
+| 2 | Access A after starting a write in B, one start | 0 extra cycles |
+| 3–4 | Busy bits of A and B with B's request pending | `$00`, `$40` |
 
-[Two VDCs and the HuC6202](https://github.com/drhelius/turbo-tests/wiki/SuperGrafx) · [`test_alone`](dual.asm#L415)
+### 12. BURST IN B
 
-## 12. BURST IN B
+**Can B use the otherwise occupied memory slots when only A is drawing?**
 
-Both VDCs use VRAM mode 3, but only VDC B starts the frame with background and sprites disabled. In the middle of row 100, the routine writes one word to each and reads the busy flags after a short delay.
+Both chips use mode 3. The ROM disables both layers in B before the frame, letting B enter burst mode and use memory as it would during blank. A continues fetching its background. At cycle 200 of row 100 the ROM starts the sequence that writes a word to A and then B. After a 40-cycle delay it samples both busy flags.
 
-A must still wait for its background fetch, while B has free slots and must have finished. If both are busy, B still follows display timing in burst mode. If both are clear, A's background is not blocking the request.
+A received its request first but should still be busy. If both flags are set, check B's entry into burst mode. If neither is set, check whether A really blocked the write during its background fetch.
 
-| # | Check | Expected |
+| # | Busy bit after the delay | Expected value |
 |---|---|---|
-| 1–2 | Bit 6 of the status of A and of B | `$40`, `$00` |
+| 1–2 | A displaying, B in burst mode | `$40`, `$00` |
 
-[VRAM slots and burst mode](https://github.com/drhelius/turbo-tests/wiki/Slots) · [`test_burst`](dual.asm#L462)
+## Running both controllers at once
 
-## 13. TWO COPIES
+The next tests make both chips do useful work at the same time. The video priority controller (VPC) chooses which pixels reach the screen. Hiding a picture should leave its controller running.
 
-Each VDC copies 128 words inside its own VRAM. Count from A’s row 223 raster interrupt. The ROM requests both copies during that row, B slightly after A, and times the completion interrupt. A alone, A with B and B with A must all finish at cycle 1245, because neither chip takes time from the other.
+### 13. TWO COPIES
 
-A later end with two copies means the transfers share bandwidth or run in sequence. The status checks also reveal a completion flag sent to the wrong VDC or raised with its interrupt disabled.
+**Does a copy in B delay a copy in A?**
 
-| # | Check | Expected |
+Starting at cycle 200 of A's row 223, the ROM requests a 128-word copy from `$2000` to `$2400` inside A's VRAM. It repeats with a second copy in B, requested slightly later. Both requests are in time for the same vertical blank, when each controller can start using its own memory. The completion interrupt should arrive at cycle 1245 from row 223 in every run.
+
+The copy waits for blanking near cycle 555. In mode 0 each word uses 16 master clocks. The 128 words take about 683 fast cycles, plus time near horizontal sync. This puts the completion near cycle 1245.
+
+The ROM changes which chip can signal completion. A delay only with two copies suggests shared bandwidth. When both can interrupt, the time is for the first request and the two statuses are sampled afterward. The separate runs isolate each chip's time. The ROM does not read back the copied data.
+
+| # | Copies and enabled completion interrupts | Expected result |
 |---|---|---|
-| 1 | End of the copy of A alone | 1245 |
-| 2–3 | End of the copy of A with both, and its status | 1245, `$10` |
-| 4 | End of the copy of B with both | 1245 |
-| 5–6 | The status of A, which has its interrupt disabled, and the one of B | `$00`, `$10` |
-| 7–9 | Both interrupts enabled. First IRQ cycle, then the status of A and B | 1245, `$10`, `$10` |
+| 1 | A copies alone, completion time | 1245 cycles |
+| 2–3 | Both copy, only A signals. Time and A's status | 1245 cycles, `$10` |
+| 4 | Both copy, only B signals. Completion time | 1245 cycles |
+| 5–6 | Status of A and B in that B-only interrupt run | `$00`, `$10` |
+| 7–9 | Both signal. First interrupt time, then status of A and B | 1245 cycles, `$10`, `$10` |
 
-[Two VDCs and the HuC6202](https://github.com/drhelius/turbo-tests/wiki/SuperGrafx) · [`test_copies`](dual.asm#L496)
+### 14. OWN SPRITES
 
-## 14. OWN SPRITES
+**Can two sprites from different chips trigger a collision?**
 
-Only A is displayed. Put sprite 0 at (100, 100) on both VDCs. Each chip has just one sprite, so neither should report a collision. A hit here suggests shared collision state.
+The ROM writes `$33` to both priority bytes so both chips contribute to the picture. Each starts with solid sprite 0 at (100, 100). A collision requires an opaque pixel of sprite 0 and another sprite on the same controller.
 
-Add sprite 1 at the same position in B. Only B should report a hit, even though its picture is hidden. Add sprite 1 in A and both should report hits. Each pair of checks reads bit 0 of A’s status and then B’s.
+The ROM adds sprite 1 at that position on B, then on A. After each change it lets the sprite tables load, clears old flags and samples bit 0 of each status after the sprites have been drawn.
 
-| # | Check | Expected |
+Finally it moves B's sprite 0 and A's sprite 1 offscreen. The remaining pair overlaps on the screen but belongs to different controllers. A hit now suggests that the implementation compared sprites across chips or kept an old sprite or flag.
+
+| # | Sprites at (100, 100) | Collision bits of A, then B |
 |---|---|---|
-| 1–2 | One sprite in A and one in B, in the same place: the status of A and of B | `$00` each |
-| 3–4 | One more in B, status of A and B | `$00`, `$01` |
-| 5–6 | Add a second sprite to A too. Both original sprites must still be present | `$01` each |
+| 1–2 | Sprite 0 on each chip | `$00`, `$00` |
+| 3–4 | Sprite 0 on A, both sprites on B | `$00`, `$01` |
+| 5–6 | Both sprites on each chip | `$01`, `$01` |
+| 7–8 | Only sprite 0 on A and sprite 1 on B | `$00`, `$00` |
 
-[Pixel priority and collision](https://github.com/drhelius/turbo-tests/wiki/Collision) · [`test_sprites`](dual.asm#L534)
+### 15. HIDDEN VDCS
 
-## 15. HIDDEN VDCS
+**Do the controllers keep their timing when the VPC hides their output?**
 
-The earlier tests use priority `$11`, showing A alone. This test clears both priority registers to hide A as well. If the VPC stops a hidden VDC, even the synchronization to A can fail.
+The ROM clears both priority bytes, hiding both pictures. It measures B's next raster interrupt, B's mode 0 write waits and A's vertical blank. It then writes `$22` to both bytes to show B alone and repeats the first two measurements. The controllers' own display settings stay the same.
 
-Compare B’s row 101 interrupt and row 100 write total with tests 3 and 9. Both already hid B. Check 3 compares A’s blank from row 220 with its visible result in test 8. Test 18 compares B’s collision timing with B visible and hidden.
+Compare checks 1 and 4, then 2 and 5. Differences suggest that choosing the output also changes display or memory timing. All five checks depend on A's raster interrupts even with A hidden.
 
-| # | Check | Expected |
+| # | Measurement | Expected cycles |
 |---|---|---|
-| 1 | Raster interrupt of B | 455 |
-| 2 | Writes to B, total of 8 starts | 23 |
-| 3 | Vertical blank of A | 1919–1920 |
+| 1 | Both hidden, A row 100 to B row 101 | 455 |
+| 2 | Both hidden, B's total write wait over eight starts on row 100 | 23 |
+| 3 | Both hidden, A row 220 to A's blank | 1919–1920 |
+| 4 | Only B visible, A row 100 to B row 101 | 455 |
+| 5 | Only B visible, B's total write wait over eight starts on row 100 | 23 |
 
-[Two VDCs and the HuC6202](https://github.com/drhelius/turbo-tests/wiki/SuperGrafx) · [`test_hidden`](dual.asm#L594)
+### 16. VPC NO WAIT
 
-## 16. VPC NO WAIT
+**Can the CPU access the priority controller while both VRAM ports are busy?**
 
-The routine starts a VWR request in both VDCs in mode 3 during a row, when neither can finish. It then reads two VPC registers, or reads and writes a priority or window register.
+Both chips use mode 3. At cycle 200 of row 100 the ROM begins a sequence that requests a write in each chip and then accesses two VPC ports or reads and rewrites one port. The timing already includes the ordinary video access cycle. Any extra delay suggests that a pending VRAM operation also stalled access to the VPC.
 
-The VPC never makes the CPU wait, so each sequence must add zero cycles. A separate run repeats the two reads and confirms that both VDCs are still busy. A nonzero result means pending VRAM work is stalling the whole video register range.
+A separate run repeats the two reads and checks both busy bits. If either is clear, the zero waits alone cannot establish that the VPC remained accessible under the intended conditions.
 
-| # | Check | Expected |
+| # | Sequence or flag | Expected result |
 |---|---|---|
-| 1 | Two reads of the VPC, extra cycles | 0 |
-| 2 | A read and a write of the priority | 0 |
-| 3 | A read and a write of a window | 0 |
-| 4–5 | The same as 1 in another run, and then the busy flags of A and B. They have to be on, or the other checks prove nothing | `$40` each |
+| 1 | Read the first priority byte and the video instruction selector, one start | 0 extra cycles |
+| 2 | Read and rewrite the first priority byte, one start | 0 extra cycles |
+| 3 | Read and rewrite window 1's low byte, one start | 0 extra cycles |
+| 4–5 | Busy bits of A and B after repeating the reads in check 1 | `$40` each |
 
-[Two VDCs and the HuC6202](https://github.com/drhelius/turbo-tests/wiki/SuperGrafx) · [`test_vpc`](dual.asm#L619)
+## Reversing the read order and checking collisions
 
-## 17. B FIRST
+The last two tests reverse the order of the status reads and compare collisions in A and B at the same pixel.
 
-Both VDCs request a raster interrupt on the same row, but this routine reads the status of B first. IRQ1 must remain active because A has not been acknowledged, then clear after the read of A.
+### 17. B FIRST
 
-If test 5 passes and this one fails, the interrupt line probably depends on a fixed service order or only on B's status. If A's raster flag is missing, the read of B cleared both chips.
+**Does A keep IRQ1 active when the CPU acknowledges B first?**
 
-| # | Check | Expected |
+Both controllers request row 101 with CPU interrupt handling disabled. This time the ROM reads B's status before A's and samples IRQ1 after each read. A must hold the line active until its own status is read.
+
+If test 5 passes but IRQ1 drops early here, check whether the line depends only on B's request. If A's flag also disappears, check whether reading B cleared A.
+
+| # | Read in order | Expected value |
 |---|---|---|
-| 1 | The status of B | `$04` |
-| 2 | IRQ1 (`$1403 & $02`) | `$02` |
-| 3 | The status of A | `$04` |
-| 4 | IRQ1 (`$1403 & $02`) | `$00` |
+| 1 | B's status | `$04` |
+| 2 | `$1403 & $02` while A is pending | `$02` |
+| 3 | A's status | `$04` |
+| 4 | `$1403 & $02` after both reads | `$00` |
 
-[Two VDCs and the HuC6202](https://github.com/drhelius/turbo-tests/wiki/SuperGrafx) · [`test_b_first`](dual.asm#L667)
+### 18. COLLISION OF B
 
-## 18. COLLISION OF B
+**Does B detect the same first-pixel collision as A, even with both pictures hidden?**
 
-Two one-pixel sprites overlap at x = 0 on row 100 in each VDC. The test times the collision interrupt of A with only A visible, then of B with only B visible, and finally of B with neither visible.
+Each chip gets two sprites whose only opaque pixel overlaps at x = 0 on row 100. The ROM enables collision interrupts in one chip at a time. From A's row 99 raster reference, the row 100 raster reference comes 455 cycles later. Its first pixel follows 133 cycles after that. This places the collision at cycle 588.
 
-All three must arrive 588 cycles after the raster interrupt of row 99. A shift only in B means its dots are out of step with A. A missing last interrupt means collision detection depends on what the VPC displays.
+A difference only in B suggests checking B's horizontal position and collision timing. If only the last run misses its interrupt, look for collision detection tied to visible output. That run checks time alone.
 
-| # | Check | Expected |
+| # | Enabled collision source and VPC output | Expected result |
 |---|---|---|
-| 1–2 | Collision in A, with only A in the picture: cycle from the raster interrupt of row 99, and status | 588, `$01` |
-| 3–4 | The same in B, with only B in the picture | 588, `$01` |
-| 5 | In B, while the VPC hides both VDCs | 588 |
-
-[Pixel priority and collision](https://github.com/drhelius/turbo-tests/wiki/Collision) · [`test_collision`](dual.asm#L697)
+| 1–2 | A with only A visible, time and A's status | 588 cycles, `$01` |
+| 3–4 | B with only B visible, time and B's status | 588 cycles, `$01` |
+| 5 | B with both pictures hidden, time only | 588 cycles |

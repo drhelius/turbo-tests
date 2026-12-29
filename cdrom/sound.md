@@ -1,121 +1,141 @@
-# Sound, subcode
+# CD-ROM sound samples and subcode
 
-[Disc guide](README.md) · Group 8 · RAM records 48–55 (one-based)
+The drive gives the CPU two ways to follow an audio track. It can capture a sample from the sound being played, and it can read subcode, the stream of track and timing information that accompanies the audio. The tests use known changes of level on the disc to check whether the sound agrees with the position the drive reports.
 
-A time unit is 1024 fast CPU cycles. Track 6 contains ten constant levels of 22.5 sectors starting at LBA 54967. The first two place +2048 and −2048 on the right. The last two place them on the left, starting at LBA 55147.
+For example, the left channel jumps from −256 to +2048 at sector 55147. End playback one sector earlier and the CPU should miss the louder level entirely. Include sector 55147 and the CPU should see it for about 13.33 ms. This measures the end of playback even if the drive returned command status long before then.
 
-## 1. CHANNELS
+Group 8 uses RAM records 48–55. The `#` column gives the first failed comparison in each test. A logical block address (LBA) counts sectors from zero. One timer unit is 1024 fast CPU cycles, about 0.143 ms. Check **POSITION** in CD audio before relying on position replies, and **SUBCODE FLAG** in Registers if raw bytes never arrive.
 
-The program takes 64 samples at varied intervals where the left channel is 2048 and the right one is 1. The samples pass through a filter with a gain of about 0.9, so the left level reads near 1840 and not 2048.
+## Capturing the left and right channels
 
-Bit 1 of `$1803` gives the channel. Each write to `$1805` takes one sample, and its value and channel stay until the next write. A failure of check 5 or 6 means the sample or its channel bit changed without a write.
+Writing `$1805` requests a sample. After a short delay the CPU reads a signed 16-bit value at `$1805–$1806` and bit 1 of `$1803` tells it which channel it caught. The bit is set for left. The program varies the time between requests to catch both channels. When a pair is required, failure to obtain both within 64 attempts can give TIME.
 
-| # | Check | Expected |
+Track 6 contains ten steady levels, each 22.5 sectors long, starting at LBA 54967. The first two place +2048 and −2048 on the right. The last two place them on the left starting at 55147. The screen shows negative values as unsigned words, so −2100 through −1600 appear as 63436–63936.
+
+### 1. CHANNELS
+
+**Does a captured sample keep its value and channel until the next write?**
+
+The program takes 64 samples where the left channel is +2048 and the right is +1. The measured left level is usually near 1840, consistent with a gain of about 0.9. The limits allow variation while keeping the channels easy to distinguish. Check 1 requires at least eight samples from each side.
+
+The CPU rereads each sample and its channel four times without another write. It then holds a left sample for 2500 units, about 0.36 seconds, across the change to −2048. A 1 in check 5 or 6 means the stored value or channel changed on its own. A fresh capture must show the new negative level.
+
+| # | Observation | Expected |
 |---|---|---|
-| 1 | Samples with bit 1 of `$1803` on, the left channel | 8–56 |
-| 2–3 | Lowest and highest sample of the left channel | 1600–2100 |
-| 4 | Samples of the right channel out of −16 to 16 | `$00` |
-| 5 | 1 if the sample or channel changed without a new write to `$1805`, otherwise 0 | `$00` |
-| 6 | A sample of the left channel stays without a new write for 0.36 seconds, while the audio changes to −2048: 0 if the value and the channel are the same | `$00` |
-| 7 | A new sample of the left channel | −2100 to −1600 (63436–63936) |
+| 1 | Left samples out of 64 | 8–56 |
+| 2–3 | Lowest and highest left sample | 1600–2100 each |
+| 4 | Right samples outside −16 through 16 | `$00` |
+| 5 | Any change during the repeated reads | `$00` |
+| 6 | Any change while holding the left sample for 0.36 seconds | `$00` |
+| 7 | Fresh left sample after the change | −2100 to −1600 (63436–63936) |
 
-[Subcode, position and audio samples](https://github.com/drhelius/turbo-tests/wiki/Subcode) · [`sound_channels`](group-sound.asm#L42)
+### 2. RIGHT PLACE
 
-## 2. RIGHT PLACE
+**Does the sign of the captured sample agree with the reported sector?**
 
-The program plays through two changes from 2048 to −2048, one in each channel, and takes samples immediately after a `$DD`. The sample must belong to the sector that `$DD` gives.
+The program plays all ten levels. After each position command (`$DD`) it captures both channels. It allows up to 250 queries to reach each window, then checks the position and the sample from the channel that changes. The windows lie 3.5 to 7.5 sectors on either side of the change, well clear of the transition.
 
-The program looks from 3.5 to 7.5 sectors before and after each change. If the position is correct but the sign is wrong, check for inverted samples or an audio offset of several sectors. A value near zero suggests swapped channels or missing sound.
+A correct position and wrong sign suggest an inverted sample or sound displaced by several sectors. A near-zero value can point to swapped channels or missing sound. The windows allow small offsets, so passing does not establish sample-level alignment.
 
-| # | Check | Expected |
+| # | Channel and moment | Expected LBA | Expected sample |
+|---|---|---|---|
+| 1–2 | Right before the change | 54982–54986 | 1600–2100 |
+| 3–4 | Right after the change | 54993–54997 | −2100 to −1600 (63436–63936) |
+| 5–6 | Left before the change | 55162–55166 | 1600–2100 |
+| 7–8 | Left after the change | 55173–55177 | −2100 to −1600 (63436–63936) |
+
+### 3. LAST SECTOR
+
+**Does the drive play the entire sector named as the end?**
+
+Both runs start at LBA 55135. The program sets the end with `$D9` mode 3, first at 55147 and then at 55146. It allows about two seconds to find the preceding −256 level, accepting a left sample from −512 through −65. It then watches for about 0.4 seconds and times the span from the first to the last left sample of at least +1024.
+
+One full sector gives about 93 timer units in check 2. Excluding the end sector gives close to zero. Playing an extra sector gives about 186. The sample count guards against a few isolated high values imitating a sustained level.
+
+| # | Observation | Expected |
 |---|---|---|
-| 1–2 | Right channel, before the change, position and sample | 54982–54986, 1600–2100 |
-| 3–4 | Right channel, after it | 54993–54997, −2100 to −1600 (63436–63936) |
-| 5–6 | Left channel, before the change | 55162–55166, 1600–2100 |
-| 7–8 | Left channel, after it | 55173–55177, 63436–63936 |
+| 1 | End at 55147, preceding level detected | `$01` |
+| 2 | Span of high samples in timer units | 56–110 |
+| 3 | High samples counted, stopping at 255 | 32–255 |
+| 4 | End at 55146, preceding level detected | `$01` |
+| 5 | Span of high samples in timer units | 0–25 |
 
-[Subcode, position and audio samples](https://github.com/drhelius/turbo-tests/wiki/Subcode) · [`sound_place`](group-sound.asm#L195)
+## Reading the raw subcode stream
 
-## 3. LAST SECTOR
+The drive supplies 98 subcode bytes per sector. Two mark the frame boundary. Bit 6 of each of the next 96 bytes carries one bit of the Q channel. The program first counts bytes, then assembles Q frames itself so it can check timing without asking the drive for a position reply.
 
-The program ends `$D9` in the first sector of a 2048 level at LBA 55147, and then one sector before it. The end sector plays complete, so the level sounds for about one sector, 93 units, in the first run and not in the second.
+### 4. BYTE RATE
 
-The program first looks for the previous level, a sample from −512 to −65, and then counts samples of 1024 or more. An exclusive end gives almost 0 in check 2, and one extra sector gives about 186 there.
+**Does the drive deliver the two synchronization bytes as well as the 96 payload bytes?**
 
-| # | Check | Expected |
+The program pauses at absolute time `00:06:00`, LBA 300 on track 1, discards three bytes and counts arrivals for 7000 timer units, about a second. Each time bit 4 of `$1803` goes high, the CPU reads `$1807` to collect the byte and clear the flag. Waiting about two seconds for one byte gives TIME.
+
+At 75 sectors per second the expected rate is 7350 bytes per second, one every 136 microseconds. A rate near 7200 suggests the drive omitted the two synchronization bytes in every sector.
+
+| # | Observation | Expected |
 |---|---|---|
-| 1 | The level before it, −256, sounds | `$01` |
-| 2 | Units from the first to the last qualifying left sample | 56–110 |
-| 3 | Qualifying samples, count saturates at 255 | 32–255 |
-| 4–5 | The first two checks with the end one sector before | `$01`, 0–25 |
+| 1 | Subcode bytes in 7000 timer units | 7285–7432 |
 
-[Subcode, position and audio samples](https://github.com/drhelius/turbo-tests/wiki/Subcode) · [`sound_last`](group-sound.asm#L261)
+### 5. Q FRAMES
 
-## 4. BYTE RATE
+**Can the CPU recover consecutive track and disc positions from individual bits?**
 
-The program counts the subcode bytes in 7000 units while the drive is in the pause of `$D8`, after discarding the first three. It waits for bit 4 of `$1803` and reads `$1807` each time.
+During playback on track 5 the program reads 7425 successive bytes from `$1807`. After the second synchronization byte (`$FD`), it collects 96 Q bits in order. A valid frame leaves the 16-bit error check (CRC) at `$1D0F` because the disc stores the check bits inverted. The first byte combines control flags in the high four bits with a frame type in the low four. Type 1 carries a position.
 
-The rate is 7350 bytes per second, 98 for each of 75 sectors, or one every 136 µs. A count of about 7200 means 96 bytes per sector, without the two sync bytes. If no byte comes in 2 seconds, the test shows TIME.
+The program compares both time fields with the previous good position, allowing for the change of second every 75 frames. A low count in check 1 suggests lost synchronization, incorrect bit order or a bad CRC. If only check 2 is low, valid frames are skipping or repeating positions. To get the final LBA, the program converts absolute time to sectors and removes the 150-sector offset.
 
-| # | Check | Expected |
+| # | Count or calculation | Expected |
 |---|---|---|
-| 1 | Bytes in 7000 units, one second | 7285–7432 |
+| 1 | Position frames with a valid CRC | 60–76 |
+| 2 | Frames with both track and disc times advancing one sector | 55–76 |
+| 3 | Frames where the first byte, track, index or byte 6 differ from `$01 $05 $01 $00` | `$00` |
+| 4 | Final good LBA minus elapsed track sectors | 24817 |
 
-[Subcode, position and audio samples](https://github.com/drhelius/turbo-tests/wiki/Subcode) · [`subcode_rate`](group-sound.asm#L354)
+## Interpreting track boundaries and flags
 
-## 5. Q FRAMES
+A position reply includes the track number, an index within the track and a time relative to the track start. The next cases use the pause mode of `$D8` to keep the pickup near specific marks on the disc. Each required `$DD` reply must be successful and contain ten bytes before the program uses its fields.
 
-The program decodes bit 6 of 7425 consecutive `$1807` bytes during playback in track 5, about one second. The ROM looks for `$FD`, the second sync byte. It takes the next 96 Q bits in order and counts position frames whose CRC ends at `$1D0F`.
+### 6. PREGAP
 
-Both times must advance one sector from the last good frame, and the absolute sector count minus 150 and the elapsed track sectors must give LBA 24817. If check 1 is low, look at the sync, the bit order or the CRC. If only check 2 is low, the frames are valid but their times do not follow each other.
+**Which track owns the gap before index 01, and which way does its time run?**
 
-| # | Check | Expected |
+The program selects LBA 61050 within the pregap of track 8 and then 61140 after its start. The pregap already belongs to track 8. At index 00, track time counts down to index 01. Adding the remaining sectors to the reported LBA should recover 61117. After the start the program subtracts elapsed sectors instead.
+
+If the track and index pass but check 4 fails, inspect the direction of the countdown and its reference point. The calculations use the actual reported position because the paused pickup moves.
+
+| # | Observation | Expected |
 |---|---|---|
-| 1 | Frames with a good CRC and a position | 60–76 |
-| 2 | Frames where the two times, in the disc and in the track, are one sector after the ones of the frame before | 55–76 |
-| 3 | Frames with another control, track or index, or without a zero in the byte 6 | `$00` |
-| 4 | LBA minus elapsed track sectors in the last good frame | 24817 |
+| 1–3 | First Q byte in the pregap, track, index | `$01 $08 $00` |
+| 4 | Reported LBA plus sectors remaining | 61117 |
+| 5–7 | First Q byte, track and index after the start | `$01 $08 $01` |
+| 8 | Reported LBA minus elapsed sectors | 61117 |
 
-[Subcode, position and audio samples](https://github.com/drhelius/turbo-tests/wiki/Subcode) · [`subcode_frames`](group-sound.asm#L386)
+### 7. INDEXES
 
-## 6. PREGAP
+**Does the track clock keep running when the index changes?**
 
-The program waits with `$D8` at LBA 61050, in the pregap of track 8, and at 61140, after its index `01`. In the pregap, `$DD` already gives track 8 with index `00`, and its track time counts down to the start.
+Track 4 starts at 15817 and has additional indexes at 17317 and 18067. The program asks the drive to wait at 17310, 17340 and 18100. For each reply it checks the index and subtracts elapsed track sectors from the reported LBA.
 
-The position plus that time must therefore be 61117. After the start, the position less the time gives the same sector. A wrong sum in check 4 with right values in checks 1–3 means that the pregap time counts up or from another place.
+An index stuck at 01 suggests that the disc reader lost the extra marks. A result of 17317 or 18067 in check 8 or 12 means the clock restarted at the new index.
 
-| # | Check | Expected |
+| # | Selected LBA | Expected first Q byte, track, index | Expected track start |
+|---|---:|---|---|
+| 1–4 | 17310 | `$01 $04 $01` | 15817 |
+| 5–8 | 17340 | `$01 $04 $02` | 15817 |
+| 9–12 | 18100 | `$01 $04 $03` | 15817 |
+
+### 8. EMPHASIS
+
+**Where should the drive report a track's pre-emphasis flag?**
+
+Track 7 carries the `FLAGS PRE` marker in the cue sheet. It tells a player that the audio calls for complementary filtering. The program waits at LBA 58100, checks the position reply, reads the track type through the directory command (`$DE` mode 2) and decodes a raw Q position frame.
+
+The flag adds `$10` to the usual Q byte `$01`, while the directory still classifies the track as audio. If both Q sources give `$01`, check whether the image reader retained the marker. A failed four-byte directory query blocks check 4. Failure to find a valid position frame within 7425 bytes gives TIME. This case checks the marker only.
+
+| # | Observation | Expected |
 |---|---|---|
-| 1–3 | Control, track and index | `$01 $08 $00` |
-| 4 | Position plus the time in the track, that goes down to the start | 61117 |
-| 5–8 | After the start: control, track, index, and position less the time in the track | `$01 $08 $01`, 61117 |
+| 1–3 | First Q byte in the position reply, track, index | `$11 $07 $01` |
+| 4 | Directory track type | `$00` |
+| 5–6 | First raw Q byte, then track | `$11 $07` |
 
-[Subcode, position and audio samples](https://github.com/drhelius/turbo-tests/wiki/Subcode) · [`subcode_pregap`](group-sound.asm#L546)
-
-## 7. INDEXES
-
-The program waits with `$D8` at LBA 17310, 17340 and 18100 in track 4, which has index `02` at 17317 and index `03` at 18067. `$DD` must give the new index each time, while the track time continues from index `01` at LBA 15817.
-
-If check 8 or 12 gives 17317 or 18067, the time restarts at each index. If the index stays at `$01`, the drive ignores the extra indexes of the disc image.
-
-| # | Check | Expected |
-|---|---|---|
-| 1–4 | Control, track, index, and position less the time in the track | `$01 $04 $01`, 15817 |
-| 5–8 | The same in the index 02 | `$01 $04 $02`, 15817 |
-| 9–12 | The same in the index 03 | `$01 $04 $03`, 15817 |
-
-[Subcode, position and audio samples](https://github.com/drhelius/turbo-tests/wiki/Subcode) · [`subcode_indexes`](group-sound.asm#L564)
-
-## 8. EMPHASIS
-
-The program waits at LBA 58100 in track 7, which has the pre-emphasis flag. The control byte is `$11` in `$DD` and in a Q frame decoded from `$1807`, but `$DE` still gives type `$00`, as for any audio track.
-
-If the position reply or Q frame has `$01`, check whether the CUE reader kept `FLAGS PRE`. Before interpreting check 4, verify that `$DE` returned a complete reply. A missing byte can leave `$EE` in the buffer. With a valid reply, the track type remains `$00` even with pre-emphasis.
-
-| # | Check | Expected |
-|---|---|---|
-| 1–3 | Control, track and index of `$DD` | `$11 $07 $01` |
-| 4 | Type of the track from `$DE` | `$00` |
-| 5–6 | Control and track of a frame of the Q channel | `$11 $07` |
-
-[Subcode, position and audio samples](https://github.com/drhelius/turbo-tests/wiki/Subcode) · [`subcode_emphasis`](group-sound.asm#L580)
+[Back to the CD-ROM tests](README.md)

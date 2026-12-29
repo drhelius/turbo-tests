@@ -1,85 +1,135 @@
-# visual-maps
+# visual-maps — How the background wraps and changes color
 
-This visual test counts from 1 to 11 and starts again at 1. Each number stays for 60 frames, about one second. **Only the number should change. There should be no red.** The PC Engine and SuperGrafx should show the same picture.
+The PC Engine draws a window onto a larger grid of 8 × 8 pixel tiles. What happens when the window crosses the right edge of that grid? The video display controller (VDC) must go back to the first column of the **same row**.
+
+Reading the next word in video memory would take it to the row below. This ROM puts both edges of the map in the middle of the picture so even a one-tile error breaks a familiar shape.
 
 ![Two rings around the number, a triangle above, two bars below, a square on the left and a circle on the right](reference.png)
 
-The four corners of the map meet behind the number. The right edge wraps to the left through the triangle and the two bars. The bottom edge wraps to the top through the square and the circle. Both rings should be complete. The number is a sprite so you can still read it if the background is wrong.
+**Only the number should change.** On both PC Engine and SuperGrafx, watch a full count from 1 to 11. Each number lasts 60 frames, about a second. The number itself is a sprite. The rings and the four white corner marks belong to the background. Look for an unbroken triangle and two straight bars across x = 128, and a complete square and circle across y = 112. Count from (0, 0) at the top left of the 256 × 224 picture.
 
-## The eleven states
+The ROM gives each state its own background palette and sets unused colors and old palettes to red. Red can expose an old map entry or a wrong color number. A wrong address can also point to a valid tile, so compare the shapes even when the colors look right.
 
-For the first 30 frames the ROM sets BXR and BYR to (896, 400). For the next 30 it uses the position in the table. Both positions must wrap to the same point in the map. A change at the midpoint isolates the scroll inputs that changed.
+## Two views of the same four corners
 
-| State | MWR | Map in tiles | Second position | What must join |
-|---:|---|---|---|---|
-| 1 | `$00` | 32 × 32 | (128, 144) | Column 31 to 0 within the same row |
-| 2 | `$10` | 64 × 32 | (384, 144) | Column 63 to 0, skipping the middle 32 columns |
-| 3 | `$20` | 128 × 32 | (896, 144) | Column 127 to 0. Only BYR changes |
-| 4 | `$30` | 128 × 32 | (896, 144) | Same as 3 with the other 128-column code |
-| 5 | `$40` | 32 × 64 | (128, 400) | Row 63 to 0. Only BXR changes |
-| 6 | `$50` | 64 × 64 | (384, 400) | Column 63 to 0 and row 63 to 0 |
-| 7 | `$60` | 128 × 64 | (896, 400) | Column 127 to 0 and row 63 to 0 |
-| 8 | `$70` | 128 × 64 | (896, 400) | Same as 7 with the other 128-column code |
-| 9 | `$03` | 32 × 32 | (128, 144) | Same as 1 using only planes 0 and 1 |
-| 10 | `$83` then `$03` | 32 × 32 | (128, 144) | The two plane pairs draw the same rings |
-| 11 | `$10` with a temporary `$50` | 64 × 32 | (384, 144) | Same as 2 despite the extra MWR writes |
+The map size comes from the memory width register (MWR). The horizontal and vertical scroll registers (BXR and BYR) give the starting pixel. During frames 1–30 of each state the ROM writes (896, 400). For frames 31–60 it sets the high bytes to give the position in the last column. A jump halfway through a number is a clue about which coordinate failed to wrap.
+
+For example, state 1 has 256 pixels in each direction. Subtracting three map widths from 896 leaves 128. Subtracting one map height from 400 leaves 144. Starting at (128, 144) leaves 128 pixels to the right edge and 112 to the bottom. The four corners meet under the number in both halves of the test.
+
+| State | MWR during the frame | Map in tiles | Frames 1–30 | Frames 31–60 |
+|---|---|---|---|---|
+| 1 | `$00` | 32 × 32 | (896, 400) | (128, 144) |
+| 2 | `$10` | 64 × 32 | (896, 400) | (384, 144) |
+| 3 | `$20` | 128 × 32 | (896, 400) | (896, 144) |
+| 4 | `$30` | 128 × 32 | (896, 400) | (896, 144) |
+| 5 | `$40` | 32 × 64 | (896, 400) | (128, 400) |
+| 6 | `$50` | 64 × 64 | (896, 400) | (384, 400) |
+| 7 | `$60` | 128 × 64 | (896, 400) | (896, 400) |
+| 8 | `$70` | 128 × 64 | (896, 400) | (896, 400) |
+| 9 | `$03` | 32 × 32 | (896, 400) | (128, 144) |
+| 10 | `$83` then `$03` | 32 × 32 | (896, 400) | (128, 144) |
+| 11 | Temporary `$50` then `$10` | 64 × 32 | (896, 400) | (384, 144) |
+
+## Crossing the right edge
+
+The first four maps are 32 tiles high. Each row on screen uses the last 16 columns of the map followed by its first 16. The distance in memory between successive map rows changes with the width.
 
 ### 1. 32 × 32
 
-The screen is exactly one map row wide. If the right half comes from the next row, the fetch continued through the end of the row instead of wrapping at x = 128. The right half shifts up by eight pixels.
+**Does column 0 follow column 31 on the same row?**
+
+The whole width of the map fits on screen, split into columns 16–31 on the left and 0–15 on the right. Follow the two bars across the join. If the VDC simply increments the address past column 31, the right half comes from one tile row farther down and appears eight pixels too high.
 
 ### 2. 64 × 32
 
-The left half uses columns 48–63 and the right half uses 0–15. If state 1 passes, check for a 32-word stride or an early wrap.
+**Can the display skip the middle 32 columns of a wide map?**
+
+Both starting positions select column 48. Columns 48–63 must join columns 0–15, leaving 16–47 out of view. If the bars joined in state 1 but break here, check that each new map row begins 64 words after the last and that the column counter wraps at 64.
 
 ### 3. 128 × 32
 
-A 64-column wrap fetches columns 48–63 instead of 112–127. A midpoint jump here points to vertical wrapping because BXR never changes.
+**Does the VDC use the full seven-bit column number?**
+
+At x = 896 the window starts at column 112. A six-bit counter would start at 48 and fetch the wrong left half. The right half should follow column 127 with column 0.
+
+Only BYR changes at frame 31. If the picture jumps then, check why y = 400 and y = 144 select different rows of a 256-pixel-high map.
 
 ### 4. 128 × 32 alternate code
 
-The layout matches state 3. A difference isolates the decoding of width field 3, which also selects 128 columns.
+**Do both encodings of the largest width give the same result?**
+
+The ROM changes the width field from 2 to 3 and lays out the same 128-word rows. The join must still run from column 127 to 0, and the change in BYR must still be invisible. A difference from state 3 singles out the alternate width code for inspection.
+
+## Crossing the bottom edge
+
+Adding 32 tile rows doubles the map height to 512 pixels. Now y = 400 selects tile row 50 directly. The top half of the picture uses rows 50–63 and the bottom half uses 0–13. Check the rings and the two shapes that straddle the horizontal join.
 
 ### 5. 32 × 64
 
-The top half uses rows 50–63. Ignoring the height bit selects rows 18–31 instead. A midpoint jump points to horizontal wrapping because BYR stays at 400.
+**Does the height bit expose rows 32–63?**
+
+With the narrowest row width restored, the VDC must advance from row 63 to row 0 through the middle of the square and circle. Ignoring the height bit substitutes rows 18–31 for rows 50–63. If the picture changes halfway through, check the horizontal scroll instead. Only BXR changes, from 896 to 128.
 
 ### 6. 64 × 64
 
-This combines the width of state 2 and the height of state 5. If both passed separately, check the combined row stride and address mask.
+**Can both coordinates wrap independently on a 512 × 512 pixel map?**
+
+Column 63 must lead to 0 on each row, and row 63 must lead to 0 at the same column. The midpoint change subtracts exactly one map width from x. If states 2 and 5 passed, check how the address combines six column bits with six row bits. A carry from one field into the other can spoil just one quadrant of a ring.
 
 ### 7. 128 × 64
 
-All 8192 map words fit between `$0000` and `$1FFF`. Neither scroll coordinate changes. Check for duplicated columns or missing details even if no red appears. An address bit stuck low can select another valid tile.
+**Can the VDC reach both ends of the largest map?**
+
+The map occupies 8,192 video memory words, `$0000` through `$1FFF`. Just above and left of the center the VDC reaches the final entry, (127, 63). Just below and right it reaches (0, 0). The number covers that exact crossing, so follow the rings outward and check all four corner marks for missing or duplicated tiles.
+
+Neither coordinate changes at the midpoint. This state checks the address range even if a missing address bit happens to select another correctly colored tile.
 
 ### 8. 128 × 64 alternate code
 
-Compare with state 7. Both use the largest map, but the MWR width field changes from 2 to 3. A failure only here isolates that combination with the height bit set.
+**Does width code 3 still work with the height bit set?**
+
+The ROM repeats the largest map with width code 3. As in state 7, both halves use (896, 400), and the joins are 127 to 0 and 63 to 0. If states 4 and 7 work but this one differs, inspect how the width decoder handles code 3 together with the extra row bit.
+
+## Changing which bits the VDC uses
+
+Each tile stores four bits per pixel in separate layers of bits called planes. The bits form a color number within a palette. In background access mode 3 the VDC uses just two planes. Bit 7 of MWR, called CM, selects the pair. The ROM keeps the tile data fixed and puts the intended colors at different palette positions.
+
+| Color | All four planes, states 1–8 and 11 | Low pair, planes 0 and 1 | High pair, planes 2 and 3 |
+|---|---|---|---|
+| Dark blue | 13 | 1 | 12 |
+| White | 6 | 2 | 4 |
+| Cyan | 11 | 3 | 8 |
 
 ### 9. Low planes
 
-Mode 3 with CM clear reads planes 0 and 1. The palette makes the low two bits produce the reference colors. Fetching the full four-bit color can turn the background red.
+**Does mode 3 discard the high pair when CM is clear?**
+
+State 9 repeats the scroll and map size of state 1 with mode 3 selected. For instance, the white ring uses color 6 in the tile. Keeping only bits 0 and 1 gives 2, the white entry in this palette. Entry 6 is red here. If state 1 worked but this picture turns red, check for a four-plane fetch or selection of the high pair.
 
 ### 10. Switching plane pairs
 
-Rows 0–63 need planes 2 and 3 in their original bit positions. Rows 144–223 need planes 0 and 1. The ROM changes CM in the middle band, where either pair works.
+**Can the selected pair change partway down the picture?**
 
-A red top can mean the low pair remained selected or the VDC sampled CM only at blanking. A red bottom can mean the high pair stayed selected. Check the CM sample on each row.
+The ROM starts each picture with CM set, then clears it while the beam crosses a band where either pair works. The high bits keep their original positions. For example, the white ring must use entry 4 above the band and entry 2 below it. A single selection for the whole frame cannot draw both correctly.
+
+| Picture rows | Palette entries for dark blue, white and cyan | What to check if red appears |
+|---|---|---|
+| 0–63 | 12, 4, 8 | The upper pair must be active at the top. Check for the previous frame's low pair. |
+| 64–143 | 12, 4, 8 or 1, 2, 3 | Both pairs work here. Check for all four planes or a wrong map entry. |
+| 144–223 | 1, 2, 3 | The lower pair must be active by this point. Check for a selection held all frame. |
+
+The wide middle band allows the change to fall on different rows. A correct picture establishes that the selection can change within a frame. It does not locate the exact sampling cycle.
 
 ### 11. Changing SCREEN
 
-During blanking, after the VDC has sampled SCREEN, the ROM writes `$50` to select 64 rows. During display it restores `$10` before the next sample. The picture should always use 32 rows.
+**Does a temporary change to the map size during vertical blank affect the coming picture?**
 
-Sampling at the first picture row instead can turn the top half red for 30 frames and the bottom half red for the next 30. [MODE LIMIT](../vram/README.md#18-mode-limit) brackets the corresponding VM deadline.
+The SCREEN field of MWR sets the map dimensions. The VDC has already taken the 64 × 32 setting near the end of the preceding display when the ROM writes `$50` for 64 × 64 during blanking. The ROM restores `$10` during display, in time for the next sample. Both halves must look like state 2.
 
-[Map and plane selection](https://github.com/drhelius/turbo-tests/wiki/Tiles) · [Register deadlines](https://github.com/drhelius/turbo-tests/wiki/Latches) · [Map generator](art.py) · [Frame loop](visual-maps.asm)
+Taking the size at the first visible row can produce a distinctive reversal. In frames 1–30, y = 400 would start at row 50 and expose unused rows above the number. In frames 31–60, y = 144 would start at row 18 and continue into unused row 32 below the number. Red can move from the top half to the bottom even though the number stays at 11.
 
-## If the picture changes
+## Following the count in a debugger
 
-**Red across part of the picture.** Each number has its own background palette. Old map entries and unused colors give red. Check the row width and the two wrap points at x = 128 and y = 112.
+If the number stops, check the completion flags for the sprite table transfer and the video memory copies. The ROM waits for both when it changes maps. If only the number is wrong, inspect the sprite independently of the background.
 
-**Red in 9 or 10.** The tile data stays the same throughout. Dark blue, white and cyan use color numbers 13, 6 and 11 with all four planes. With only the low pair they give 1, 2 and 3. With only the high pair they give 12, 4 and 8. Using all four planes or choosing the wrong pair turns the background red.
-
-**The number stops.** Check sprite table transfers and VRAM transfers. The ROM waits for both when it changes the map.
-
-For automatic captures, wait for `$2209` to reach 2. The current number is at `$220C`. It changes before the ROM finishes setting up the new picture. Capture the next complete frame after the number changes. Compare the 256 × 224 picture with the reference, leaving out the 32 × 32 sprite at (112, 96) for numbers 2–11.
+For captures, wait until `$2209` reaches 2. The state number at `$220C` changes before the ROM finishes setting up the picture. Use a complete frame after that change and another after the midpoint. Compare the 256 × 224 image with the reference, excluding the 32 × 32 sprite at (112, 96) for states 2–11.

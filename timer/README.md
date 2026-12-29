@@ -1,287 +1,310 @@
-# timer
+# timer.pce — Following the HuC6280 countdown from start to interrupt
 
-All times run from the **end of the start write** to the **end of the access** under test. Unless marked otherwise, counts are fast CPU cycles. No video synchronization is required.
+The HuC6280 exposes three stages of a timer interrupt. It can read a counter, see an interrupt request, or enter an interrupt handler. A simple countdown that calls the handler as soon as it reaches zero misses an entire unit of time. Zero lasts as long as any other count, and a request can remain pending while the CPU ignores it.
 
-`START` stops the timer, waits 40 cycles, acknowledges any pending request with `STZ $1403`, writes the reload to `$0C00` and starts with `$01` at `$0C01`. A timed absolute read takes five cycles, so a sample at `t` uses a delay of `t − 5`.
+Writing `$0C00` sets the value to load at the next start or underflow. Writing 1 to `$0C01` starts a stopped timer. A read of either address gives the current count in bits 0–6. Bit 2 of `$1403` shows the request. The ROM keeps just that bit for request checks, so `$04` means pending and `$00` means clear.
 
-## 1. COUNTER
+## Reading times and failures
 
-The test reads the running counter once after each start, with reload 5 and reload 127, and masks off bit 7. The counter holds the reload value for one 1024-cycle unit, then loses one per unit.
+Cycle 0 is the **end of the write that starts the timer**. A time in a table marks the end of the indicated read or write, in fast CPU cycles unless stated otherwise.
 
-Reads at 1020 and 1030 bracket the first change, and later pairs bracket the second and the last. A failure only in the later units suggests a wrong unit length, while a failure at 1030 points to the first decrement.
+For example, to read at 1028 the ROM delays 1023 cycles and executes a five-cycle absolute load. Each fresh start first stops the timer, waits 40 cycles for any effect of the stop and clears old requests by writing `$1403`.
 
-| # | Check | Expected |
+The ROM uses instruction timing as its clock. A common shift across many tests warrants checking the CPU delay loops first. No video timing is involved. The first failed comparison appears as `#` beside the measured `GOT` and expected `EXP` values. A dollar sign marks a hexadecimal byte. Decimal ranges include both ends.
+
+## Counting down and repeating
+
+One timer unit takes 1024 fast cycles. Reload 1 gives one unit at 1 and another at 0, so the period is 2048 cycles. The first five tests follow both the count and the request across several such boundaries.
+
+### 1. COUNTER
+
+**Does the starting value last a full unit?**
+
+Each sample comes from a fresh start. Reads just before and after the first two changes show when 5 becomes 4 and then 3. The later reads verify that zero is visible before wraparound.
+
+The maximum reload exercises every counter bit. If only later transitions drift, check the length of a unit before adjusting the first decrement.
+
+| # | Reload and counter read times | Low seven bits |
 |---|---|---|
-| 1–2 | Reload 5, read early in the first unit (100) and at its end (1020) | `$05` |
-| 3–4 | Reload 5, read at the start (1030) and at the end (2045) of the second unit | `$04` |
-| 5 | Reload 5, read at the start of the third unit (2055) | `$03` |
-| 6–7 | Reload 5, read before and after the change to the last unit (5116, 5126) | `$01`, `$00` |
-| 8–9 | Reload 127, read before and after the first change (1020, 1030) | `$7F`, `$7E` |
+| 1–2 | Reload 5, first unit at 100 and 1020 | `$05` |
+| 3–4 | Reload 5, second unit at 1030 and 2045 | `$04` |
+| 5 | Reload 5, third unit at 2055 | `$03` |
+| 6–7 | Reload 5, either side of the change to zero at 5116 and 5126 | `$01`, `$00` |
+| 8–9 | Reload 127, first change bracketed by 1020 and 1030 | `$7F`, `$7E` |
 
-[Counter, reload and stop](https://github.com/drhelius/turbo-tests/wiki/Timer) · [`test_counter`](timer.asm#L80)
+### 2. PERIOD
 
-## 2. PERIOD
+**When can a program first see the request?**
 
-Check when bit 2 of `$1403` becomes visible with IRQs masked. For each reload `N`, counting through zero takes `P = (N + 1) × 1024` fast cycles. Restart for each sample. Read `$1403` at `P + 1` and `P + 4`, then mask with `$04`.
+For reload `N`, the nominal period is `P = (N + 1) × 1024`. The program reads the request in separate runs at `P + 1` and `P + 4`. The interrupt is masked so no handler can acknowledge it.
 
-The high-speed timing model puts the first set read at `P + 3` or `P + 4`, depending on the alignment at power-on. An early `$04` calls for checking acknowledgment and the start edge. A late `$00` points to a missing or delayed request.
+The timer's alignment at power-on can move the first set read between `P + 3` and `P + 4`. These checks deliberately leave room for both. They would also accept `P + 2`, so a pass alone cannot locate the exact transition.
 
-A transition at `P + 2` would also pass. The pair brackets visibility and says nothing about handler entry.
-
-| # | Check | Expected |
+| # | Reload and read times | Request bit |
 |---|---|---|
-| 1–2 | Reload 0, no request yet (1025), and request (1028) | `$00`, `$04` |
+| 1–2 | Reload 0 (1025, 1028) | `$00`, `$04` |
 | 3–4 | Reload 1 (2049, 2052) | `$00`, `$04` |
 | 5–6 | Reload 2 (3073, 3076) | `$00`, `$04` |
 | 7–8 | Reload 7 (8193, 8196) | `$00`, `$04` |
 
-[Reading and clearing a timer request](https://github.com/drhelius/turbo-tests/wiki/Timer-edges) · [`test_period`](timer.asm#L93)
+### 3. LONG PERIOD
 
-## 3. LONG PERIOD
+**Does the longest countdown keep the same rate?**
 
-Reload 127 gives the longest period, 128 units or 131072 cycles. Two starts read the request in cycles 131073 and 131076.
+Reload 127 uses all seven bits and counts through 128 units. The ROM waits most of the 131072 cycles in two long loops, then samples on either side of the expected request in separate runs.
 
-Because the wait is so long, a small error in the unit length or in instruction timing accumulates here even if the short periods pass. A request that is far too early can also mean that the reload lost some of its seven bits.
+An early request can expose a truncated reload. If short periods pass, even a small error repeated on every loop or timer unit can explain a miss here.
 
-| # | Check | Expected |
+| # | Read times after starting at 127 | Request bit |
 |---|---|---|
-| 1–2 | No request yet (131073), and request (131076) | `$00`, `$04` |
+| 1–2 | Read at 131073 and 131076 | `$00`, `$04` |
 
-[Counter, reload and stop](https://github.com/drhelius/turbo-tests/wiki/Timer) · [`test_long`](timer.asm#L104)
+### 4. SECOND PERIOD
 
-## 4. SECOND PERIOD
+**Do later periods stay aligned with the original start?**
 
-The timer reloads itself and starts the next period without a gap. The test acknowledges the earlier requests at cycle 3000 with reload 1, or at 10000 with reload 0, then brackets the end of the second or tenth period.
+The ROM clears the first request at 3000 with reload 1. It looks for the next one around 4096, twice the period. Clearing the request should leave the running timer alone.
 
-An error that appears only here means that the reload adds or loses cycles, or that the write to `$1403` disturbs the divider. The tenth period magnifies a small error per reload.
+With reload 0 it clears all earlier requests at 10000 and looks around 10240. An extra cycle on each reload is easier to see after ten periods.
 
-| # | Check | Expected |
+| # | Reload and read times | Request bit |
 |---|---|---|
-| 1–2 | Reload 1, acknowledge in the middle, end of the second period (4097, 4100) | `$00`, `$04` |
-| 3–4 | Reload 0, acknowledge in the middle, end of the tenth period (10241, 10244) | `$00`, `$04` |
+| 1–2 | Reload 1, clear at 3000 and read at 4097 and 4100 | `$00`, `$04` |
+| 3–4 | Reload 0, clear at 10000 and read at 10241 and 10244 | `$00`, `$04` |
 
-[Counter, reload and stop](https://github.com/drhelius/turbo-tests/wiki/Timer) · [`test_second`](timer.asm#L122)
+### 5. LOW SPEED
 
-## 5. LOW SPEED
+**Does slowing the CPU also slow the timer?**
 
-The timer starts at high speed, then `CSL` slows the CPU while the timer keeps its rate. One unit is still 1024 high-speed cycles, which is 256 CPU cycles at low speed.
+After starting at high speed, `CSL` switches the CPU to cycles four times as long. One timer unit now spans 256 CPU cycles. The ROM reads the request or the counter while slow and switches back with `CSH`.
 
-The reads come after delays of 490 and 520 slow cycles for the request, and 480 and 530 for the counter. If the timer slows down with the CPU, the request in check 2 is missing and the counter in check 3 is still `$04`.
+The delays below exclude the switch and load instructions. They place the reads on opposite sides of two timer units. A counter still at 4 in check 3 suggests the timer followed the CPU speed.
 
-| # | Check | Expected |
+| # | Delay after `CSL` in slow cycles | Expected byte |
 |---|---|---|
-| 1–2 | Reload 1, the request before and after 512 slow cycles | `$00`, `$04` |
-| 3–4 | Reload 4, the counter before and after 512 slow cycles | `$03`, `$02` |
+| 1–2 | Reload 1, read request after 490 and 520 | `$00`, `$04` |
+| 3–4 | Reload 4, read counter after 480 and 530 | `$03`, `$02` |
 
-[Counter, reload and stop](https://github.com/drhelius/turbo-tests/wiki/Timer) · [`test_speed`](timer.asm#L154)
+## Crossing zero and choosing the next reload
 
-## 6. UNDERFLOW READ
+The transition from zero back to the reload value is short enough to disappear between two consecutive loads. The ROM repeats the start and changes the delay by one cycle to see inside it.
 
-Start eight times with reload 2. Read the low seven counter bits once per start, moving the read from cycle 3071 through 3078. Underflow exposes `$7F` for one fast cycle before the reload. Its position can shift by a cycle at power-on.
+### 6. UNDERFLOW READ
 
-A direct jump from `$00` to `$02` loses that sample. With a fixed alignment, expect four zeroes and three reloads, or three zeroes and four reloads. The checks allow wider counts and cannot detect every ordering error.
+**Is the seven-bit wrap visible for exactly one read position?**
 
-| # | Check | Expected |
+With reload 2, the ROM samples cycles 3071 through 3078, once per start. Subtracting one from zero briefly exposes `$7F` before the counter reads 2 again. Reloading immediately would lose that sample.
+
+A typical run has three zeros and four twos or four zeros and three twos. The ROM checks counts and allows a wider split. It would miss an error that only rearranged the samples.
+
+| # | Count among eight reads | Accepted count |
 |---|---|---|
-| 1 | How many reads give `$7F` | `$01` |
-| 2 | How many reads give a value that is not `$00`, `$7F` or `$02` | `$00` |
-| 3 | How many reads give `$00`, before the end | 1 to 6 |
-| 4 | How many reads give the reload value, after the end | 1 to 6 |
+| 1 | Wrapped count `$7F` | `$01` |
+| 2 | Any value outside `$00`, `$7F`, `$02` | `$00` |
+| 3 | Count still at `$00` | 1–6 |
+| 4 | Counter reloaded to `$02` | 1–6 |
 
-[Reading and clearing a timer request](https://github.com/drhelius/turbo-tests/wiki/Timer-edges) · [`test_underflow`](timer.asm#L186)
+### 7. NEW RELOAD
 
-## 7. NEW RELOAD
+**Does writing a reload replace the current count?**
 
-A write to `$0C00` while the timer runs sets the length of the next period and leaves the current count alone. The test starts with reload 3 and writes 9 in the first unit, then reads the counter before and after the period ends.
+The ROM starts at 3 and writes 9 during the first unit. The current count should still be 3. A later read after the original four units should see 9. Seeing 9 immediately would make the write act like a restart.
 
-A second start changes the reload to 0 and checks that the next period lasts one unit. Reading `$09` in check 1 means that the write went directly to the running counter.
+A second run changes 3 to 0. After clearing the earlier request at 4300, the ROM reads near the end of the fifth unit and again shortly afterward. A single extra unit should have finished the new period.
 
-| # | Check | Expected |
+| # | Observation | Expected byte |
 |---|---|---|
-| 1 | Reload 3, write 9, read in the same unit | `$03` |
-| 2 | Read in the first unit of the next period | `$09` |
-| 3–4 | Reload 3, write 0: the second period has one unit | `$00`, `$04` |
+| 1–2 | Change 3 to 9, read counter before and after underflow | `$03`, `$09` |
+| 3–4 | Change 3 to 0, read request at 5118 and again after the check and delay | `$00`, `$04` |
 
-[Counter, reload and stop](https://github.com/drhelius/turbo-tests/wiki/Timer) · [`test_reload`](timer.asm#L254)
+### 8. RELOAD DEADLINE
 
-## 8. RELOAD DEADLINE
+**How late can software change the next period?**
 
-With reload 0, the last write to `$0C00` in time for the next period ends 1027 cycles after the start. Depending on the power-on, a read in that cycle sees `$7F` or already sees the reload value.
+The ROM writes 20 to the reload register just before or after a period ends. It waits 40 cycles, then spends five cycles reading the counter. A read of `$14` means the new period already uses 20.
 
-The test writes 20 on both sides of the deadline, skips 1027 itself and reads the counter 45 cycles after the write. Getting `$14` after the deadline means that the reload is latched too late, and getting the old value before it means too early.
+The pairs bracket the deadline. They skip cycle 1027 for reload 0 and 2051 for reload 1, so a pass alone cannot establish what happens on those cycles. An old value on the earlier side suggests the chip chose its reload too soon. A new value on the later side suggests it chose too late.
 
-| # | Check | Expected |
+| # | Initial reload and write times | Counter 45 cycles later |
 |---|---|---|
-| 1–2 | Reload 0, write 20 long before (1000) and just before (1026) | `$14` |
-| 3 | Reload 0, write 20 just after (1028) | `$00` |
-| 4–5 | Reload 1, write 20 just before (2050) and just after (2052) | `$14`, `$01` |
+| 1–2 | Reload 0, write 20 at 1000 and 1026 | `$14` |
+| 3 | Reload 0, write 20 at 1028 | `$00` |
+| 4–5 | Reload 1, write 20 at 2050 and 2052 | `$14`, `$01` |
 
-[Reading and clearing a timer request](https://github.com/drhelius/turbo-tests/wiki/Timer-edges) · [`test_deadline`](timer.asm#L294)
+## Starting and stopping
 
-## 9. CONTROL BITS
+The control register matters both for its value and for the change from one value to another. A second start while running and a start after a stop have different effects.
 
-Only bit 0 of `$0C01` controls the timer. Before each case, the test stops the timer, sets reload 5 and clears the request. It then writes one control value and waits 6500 cycles, longer than the 6144-cycle period.
+### 9. CONTROL BITS
 
-A request after `$02`, `$80` or `$FE` means that a bit other than bit 0 can start the timer. No request after `$FF` suggests that the register compares the whole byte with 1.
+**Which control bit starts the timer?**
 
-| # | Check | Expected |
+Each trial begins stopped with reload 5 and a clear request. The ROM writes the control byte, waits 6500 cycles and looks for a request. A running timer has had time to complete all six units.
+
+Only bit 0 matters. Missing the start with `$FF` suggests a whole-byte comparison with 1. Starting with `$FE` would make another bit effective.
+
+| # | Control byte | Request bit |
 |---|---|---|
-| 1–2 | Write `$01` and `$FF`, and wait for the period | `$04` |
-| 3–6 | Write `$00`, `$02`, `$80` and `$FE`, and wait the same | `$00` |
+| 1–2 | `$01`, `$FF` | `$04` |
+| 3–6 | `$00`, `$02`, `$80`, `$FE` | `$00` |
 
-[Counter, reload and stop](https://github.com/drhelius/turbo-tests/wiki/Timer) · [`test_control`](timer.asm#L315)
+### 10. START AGAIN
 
-## 10. START AGAIN
+**Does a second start restart the counter?**
 
-Writing 1 to `$0C01` while the timer runs does not reload the counter or restart the divider. The first check changes the reload to 7 and writes 1 again in the first unit, and the counter must still read 1.
+During the first unit at 1, the ROM changes the reload to 7 and writes 1 to control again. Seeing 7 now would reveal an unintended reload.
 
-The other checks repeat the start at cycle 1500 and bracket the first and second requests. A `$07` in check 1 shows an unwanted reload. If the second start resets the period, check 3 reads `$00` and check 4 reads `$04`.
+Separate runs keep reload 1 and repeat the start at 1500. Both requests should stay on their original schedule. A missing request at 2052 can expose a restarted divider even when the visible count looks right.
 
-| # | Check | Expected |
+| # | Operation and read times | Expected byte |
 |---|---|---|
-| 1 | Reload 1, write 7 to the reload and start again, read the counter | `$01` |
-| 2–3 | Reload 1, start again in the second unit. The request does not move (2049, 2052) | `$00`, `$04` |
-| 4–5 | The same, with an acknowledge at 3000. The second request does not move (4097, 4100) | `$00`, `$04` |
+| 1 | Counter after changing reload 1 to 7 and writing start again | `$01` |
+| 2–3 | Repeat start at 1500, read request at 2049 and 2052 | `$00`, `$04` |
+| 4–5 | Repeat start at 1500, clear at 3000 and read request at 4097 and 4100 | `$00`, `$04` |
 
-[Counter, reload and stop](https://github.com/drhelius/turbo-tests/wiki/Timer) · [`test_again`](timer.asm#L338)
+### 11. RESTART
 
-## 11. RESTART
+**What survives a stop followed by a fresh start?**
 
-A start after a stop loads the reload value and begins a complete first unit. The test stops reload 5 in the first half of its third unit, then writes 9 to `$0C00`.
+Starting at 5, the ROM stops after two full units. It writes reload 9 while stopped. The frozen counter should show 3 until a new start loads 9.
 
-The counter keeps reading 3 until the next start loads 9. With reload 0, a stop after about 400 cycles and a new start must still give a complete unit. An early request in check 4 means that the divider kept its old phase.
+With reload 0 the stop ends at 405. After a 100-cycle delay the ROM starts again and measures from **that second start**. A request at 1025 would suggest that the timer kept part of the unfinished unit.
 
-| # | Check | Expected |
+| # | Operation | Expected byte |
 |---|---|---|
-| 1 | Reload 5, stop in the third unit, read the counter | `$03` |
-| 2 | Write 9 to the reload with the timer stopped, read the counter | `$03` |
-| 3 | Start, read the counter | `$09` |
-| 4–5 | Reload 0, delay 400 cycles. The stop ends at 405. Restart. A complete unit (1025, 1028) | `$00`, `$04` |
+| 1–3 | Counter after stopping, after writing 9, after starting | `$03`, `$03`, `$09` |
+| 4–5 | Request at 1025 and 1028 after restarting with reload 0 | `$00`, `$04` |
 
-[Counter, reload and stop](https://github.com/drhelius/turbo-tests/wiki/Timer) · [`test_restart`](timer.asm#L370)
+### 12. STOP 1ST HALF
 
-## 12. STOP 1ST HALF
+**Does stopping early in a unit preserve the count?**
 
-Stopping in the first half of a unit leaves the counter unchanged. The test uses reload 5, writes 0 to `$0C01` at different points of the first three units and reads the counter 45 cycles later.
+Each trial starts at 5, stops with a zero write to `$0C01` and reads 45 cycles later. Only completed units should count at these positions.
 
-The stops at 511 and 1535 come just before the middle of a unit. A value one too low there means that the stop takes a unit too early, or that every stop takes one.
+The stops at 511 and 1535 fall just before successive midpoints. A value one too low there points to an early decrement on stop.
 
-| # | Check | Expected |
+| # | Stop time | Frozen counter |
 |---|---|---|
 | 1–2 | Reload 5, stop in the first unit (300, 511) | `$05` |
 | 3–4 | Stop in the second unit (1100, 1535) | `$04` |
 | 5 | Stop in the third unit (2100) | `$03` |
 
-[Counter, reload and stop](https://github.com/drhelius/turbo-tests/wiki/Timer) · [`test_stop_first`](timer.asm#L413)
+### 13. STOP 2ND HALF
 
-## 13. STOP 2ND HALF
+**Does stopping late in a unit count the unfinished unit?**
 
-A stop in the second half of a unit takes one from the counter, although the unit is not complete. With reload 5, the stops at 514 and 1538 come just after the middle of the first two units, and those at 900 and 2000 come later in the same halves.
+With the same reload of 5, the ROM now stops just past the midpoint or later in that half. It reads the counter 45 cycles after each stop. The count should have dropped once more, even though the next full unit has yet to elapse.
 
-The counter must read one less than before the stop. If it stays unchanged, the stop only freezes the timer and misses this extra decrement.
+Compare the stop at 514 with the one at 511 in test 12. The first decrement occurs at 513. Tests 12–14 skip 512 and 513, so a one-cycle error can pass. Freezing the counter at both points would give 5 twice.
 
-| # | Check | Expected |
+| # | Stop time | Frozen counter |
 |---|---|---|
 | 1–2 | Reload 5, stop in the first unit (514, 900) | `$04` |
 | 3–4 | Stop in the second unit (1538, 2000) | `$03` |
 
-[Counter, reload and stop](https://github.com/drhelius/turbo-tests/wiki/Timer) · [`test_stop_second`](timer.asm#L421)
+### 14. STOP REQUEST
 
-## 14. STOP REQUEST
+**Can stopping the timer create a request?**
 
-With the counter at 0, a stop in the second half of the unit ends the period and sets the request in `$1403`. The test uses reloads 0, 1 and 3 and reads the request 45 cycles after each stop.
+The ROM reads the request 45 cycles after each stop. A late stop with zero on the counter can push it past zero and finish the period. Moving the stop from 511 to 514 with reload 0 should therefore set the bit.
 
-A stop at 900 with reload 1 only takes the counter from 1 to 0, so it gives no request. A request there means that the counter was ignored, and a missing one at 514, 1538 or 3586 means the stop had no effect or the midpoint came too late.
+With reload 1 a stop at 900 only moves the count from 1 to 0. A request there would mean the implementation treated reaching zero as underflow.
 
-| # | Check | Expected |
+| # | Reload and stop times | Request bit |
 |---|---|---|
-| 1–3 | Reload 0, stop in the first half (300, 511) and in the second one (514) | `$00`, `$00`, `$04` |
-| 4–6 | Reload 1, stop with the counter in 1 (900), and in the two halves of the last unit (1535, 1538) | `$00`, `$00`, `$04` |
-| 7–8 | Reload 3, stop in the two halves of the last unit (3583, 3586) | `$00`, `$04` |
+| 1–3 | Reload 0, stop at 300, 511 and 514 | `$00`, `$00`, `$04` |
+| 4–6 | Reload 1, stop at 900, 1535 and 1538 | `$00`, `$00`, `$04` |
+| 7–8 | Reload 3, stop at 3583 and 3586 | `$00`, `$04` |
 
-[Counter, reload and stop](https://github.com/drhelius/turbo-tests/wiki/Timer) · [`test_stop_request`](timer.asm#L439)
+## Reading the timer registers
 
-## 15. MIRRORS
+The same address can accept one value on a write and supply a different one on a read. These checks separate address selection from the bits supplied by the timer.
 
-The reload and control registers repeat throughout `$0C00–$0FFF`. For each address pair, the test first loads the counter with 1 and stops the timer. It then writes reload 6 and a start through the pair, and reads the counter at both addresses and at `$0C00`.
+### 15. MIRRORS
 
-A `$01` in all three reads means that a mirrored write did not arrive. If only the reads through the pair fail, the writes work and the read decoding is incomplete.
+**Do repeated addresses share both timer registers?**
 
-| # | Check | Expected |
+Each trial leaves a stopped counter at 1. The ROM writes 6 to the even address and starts through the odd address. It then reads both and the original `$0C00`. Even the control address should return the count.
+
+A 1 at all three locations suggests a missed write. Correct data at `$0C00` alone points toward the read side of the mirror.
+
+| # | Write pair, read even, odd, then `$0C00` | Counter |
 |---|---|---|
-| 1–3 | Reload 6 with `$0C00` and `$0C01`, read both and `$0C00` | `$06` |
-| 4–6 | The same with `$0C02` and `$0C03` | `$06` |
-| 7–9 | The same with `$0FFE` and `$0FFF` | `$06` |
+| 1–3 | `$0C00`, `$0C01` | `$06` each |
+| 4–6 | `$0C02`, `$0C03` | `$06` each |
+| 7–9 | `$0FFE`, `$0FFF` | `$06` each |
 
-[Address mapping and I/O reads](https://github.com/drhelius/turbo-tests/wiki/Bus) · [`test_mirrors`](timer.asm#L470)
+### 16. COUNTER BIT 7
 
-## 16. COUNTER BIT 7
+**Does the top bit belong to the counter?**
 
-The timer drives only bits 0 to 6 of a read. Bit 7 comes from the last byte that the CPU read or wrote in `$0800–$17FF`. The test puts that byte in the I/O buffer through `$1400`, then reads `$0C00` or `$0C01` without a mask.
+While the counter shows 6, the ROM places patterns in the CPU's input/output buffer through `$1400`. It reads the timer without masking. The timer supplies seven bits and the remembered byte supplies bit 7.
 
-The last two checks start with reload `$81`, which must give the same period as 1. A period of 130 units there means that the reload keeps bit 7.
+Writing `$81` as a reload exercises the opposite direction. Its high bit should be discarded, so the request should arrive on the same schedule as reload 1.
 
-| # | Check | Expected |
+| # | Operation | Full read or request bit |
 |---|---|---|
 | 1 | Reload 6, write `$80` to `$1400`, read `$0C00` | `$86` |
 | 2 | Write `$00` to `$1400`, read `$0C00` | `$06` |
 | 3 | Write `$FF` to `$1400`, read `$0C01` | `$86` |
-| 4–5 | The reload `$81` is the same as 1 (2049, 2052) | `$00`, `$04` |
+| 4–5 | Reload `$81`, read the request at 2049 and 2052 | `$00`, `$04` |
 
-[Counter, reload and stop](https://github.com/drhelius/turbo-tests/wiki/Timer) · [`test_bit7`](timer.asm#L478)
+## Clearing and servicing requests
 
-## 17. ACKNOWLEDGE
+A pending bit is only the first step toward executing a handler. Tests 17–18 keep interrupts masked and inspect the bit. Tests 19–20 let the CPU take the interrupt and count what actually runs.
 
-Reading `$1403` leaves the timer request set, and a write of any value clears it. The test lets three periods pass without an acknowledge, reads twice and clears the single pending request with 0.
+### 17. ACKNOWLEDGE
 
-After a new start, it writes `$FF` to clear another request, then waits for the next one with `$1402` set to `$07`. The timer stays masked throughout. If check 1 reads `$00`, check whether a read clears the request or the mask prevents it from appearing.
+**What clears a pending timer request?**
 
-| # | Check | Expected |
+After three periods at reload 0, the ROM reads `$1403` twice. The second read must still see the request. One write of zero should clear it because multiple expirations share a single pending bit.
+
+A fresh run uses `$FF` to clear a request and keeps all sources masked through `$1402`. The next expiration should still set the bit. Check 4 distinguishes masking delivery from suppressing the timer itself.
+
+| # | Action before sampling | Request bit |
 |---|---|---|
 | 1 | Wait three periods and read `$1403` twice. Check the second read | `$04` |
-| 2 | Write 0 to `$1403`. The three periods were only one request | `$00` |
+| 2 | Write 0 to `$1403` after three periods | `$00` |
 | 3 | Start again, wait one period and write `$FF` to `$1403` | `$00` |
-| 4 | Write `$07` to `$1402` again. The next request remains visible | `$04` |
+| 4 | Write `$07` to `$1402` and wait another 1024 cycles | `$04` |
 
-[Reading and clearing a timer request](https://github.com/drhelius/turbo-tests/wiki/Timer-edges) · [`test_acknowledge`](timer.asm#L496)
+### 18. ACK DEADLINE
 
-## 18. ACK DEADLINE
+**Can software acknowledge a request before it arrives?**
 
-An acknowledge clears only a request that has already arrived. The test writes to `$1403` before or after the end of the period and reads the request 45 cycles later.
+Each trial ends a write to `$1403` at the specified time and reads the request 45 cycles later. An early write leaves the coming request intact. A late write clears it.
 
-With reload 0 the test skips cycles 1026–1029. In the high-speed model, only cycle 1028 depends on the console and timer alignment. If an early write leaves `$00`, it canceled a future request. If a late write leaves `$04`, the acknowledge was lost or came too soon.
+With reload 0 the ROM skips 1026–1029, including 1028 where the console model and power-on alignment can matter. A clear bit after an early write suggests the acknowledge suppressed a future event.
 
-| # | Check | Expected |
+| # | Reload and acknowledge times | Request bit |
 |---|---|---|
-| 1–3 | Reload 0, acknowledge long before (1000), just before (1025) and just after (1030) the request | `$04`, `$04`, `$00` |
-| 4–5 | Reload 1, just before (2049) and just after (2054) | `$04`, `$00` |
+| 1–3 | Reload 0, write at 1000, 1025 and 1030 | `$04`, `$04`, `$00` |
+| 4–5 | Reload 1, write at 2049 and 2054 | `$04`, `$00` |
 
-[Reading and clearing a timer request](https://github.com/drhelius/turbo-tests/wiki/Timer-edges) · [`test_ack_deadline`](timer.asm#L532)
+### 19. INTERRUPT
 
-## 19. INTERRUPT
+**Does a masked request reach the handler when enabled later?**
 
-The timer interrupt uses the vector `$FFFA`, and its handler must write to `$1403` before it returns. With reload 0, a delay of 3500 cycles covers three periods and must give three interrupts.
+At reload 0 the handler reached through vector `$FFFA` clears the request, counts its entry and returns. A 3500-cycle delay leaves time for three entries. A stuck request can trip the guard at 64 entries and show `SYNC`.
 
-The test then masks the timer in `$1402`, waits one period and enables it with the request pending. Zero in check 3 means that masking lost the request. If acknowledgment fails, the interrupt limit stops the loop at 64 entries and reports SYNC.
+Next the ROM masks the timer at `$1402` for 1500 cycles and then unmasks it. One pending request should reach the handler. If only the last check fails, inspect whether the mask discarded that request.
 
-| # | Check | Expected |
+| # | Observation | Handler entries |
 |---|---|---|
 | 1 | Reload 0, count interrupts during a delay of 3500 cycles | `$03` |
 | 2 | Reload 0, delay 1500 cycles with the timer interrupt masked in `$1402` | `$00` |
 | 3 | Enable it with the request pending | `$01` |
 
-[When the CPU takes an interrupt](https://github.com/drhelius/turbo-tests/wiki/IRQ-timing) · [`test_interrupt`](timer.asm#L541)
+### 20. STOP INTERRUPT
 
-## 20. STOP INTERRUPT
+**How much code runs after a stop creates a request?**
 
-With reload 0, a stop in the second half of the unit gives an interrupt, but not at once. The stop ends at cycle 700 and is followed by six `INX`, and the handler saves X.
+Each run starts at high speed with reload 0. The ROM clears X and ends the stop at 700 fast cycles, switching to low speed before the stop in the second trial. Six `INX` instructions follow. The handler saves X, so its value counts completed increments.
 
-Two `INX` run first at high speed, and only one at low speed. An X value of 0 means that the interrupt came with no delay. The last check stops at 250, in the first half, and must give no interrupt.
+Two fast increments or one slow increment fit before entry. Zero would mean immediate entry. The saved byte starts at `$FF` so a missing entry leaves a distinct value. Stopping at 250 provides a control in the first half.
 
-| # | Check | Expected |
+| # | Stop and observation | Expected byte |
 |---|---|---|
-| 1–2 | High speed: number of interrupts, and `INX` before it. `$FF` means that there was no interrupt | `$01`, `$02` |
-| 3–4 | The same with the stop at low speed | `$01`, `$01` |
-| 5 | A stop in the first half, at the cycle 250: no interrupt | `$00` |
-
-[Counter, reload and stop](https://github.com/drhelius/turbo-tests/wiki/Timer) · [`test_stop_interrupt`](timer.asm#L606)
+| 1–2 | Fast stop at 700, entries and saved X | `$01`, `$02` |
+| 3–4 | Slow stop at 700, entries and saved X | `$01`, `$01` |
+| 5 | Fast stop at 250, entries only | `$00` |

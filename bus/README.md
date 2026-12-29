@@ -1,214 +1,230 @@
-# bus
+# bus.pce — What the HuC6280 reads and writes
 
-Map bank `$FF` at MPR0 unless the case changes the mapping. The addresses below are CPU addresses. These checks do not require raster timing.
+A program can read the same register twice with no change in the device and get two different bytes. Several devices supply only some bits. The HuC6280 fills the rest from a byte it remembers, the input/output (I/O) buffer. An emulator that keeps just the device registers loses that history.
 
-`$1400` reads back the I/O buffer. The ROM writes distinctive patterns so that a retained bit can be distinguished from a constant or a bit driven by the selected device.
+The ROM maps hardware bank `$FF` into the first 8 KB of CPU addresses. Inside it, accesses to `$0800–$17FF` can change the buffer. Reading `$1400` reveals the whole byte. For example, put `$A0` there and read an interrupt mask of 6. The controller supplies the low three bits, giving `$A6`. Reading `$1400` again tells us whether that combined byte became the new buffer.
 
-## 1. BUFFER WRITE
+Each row on screen shows `PASS` or the first failed comparison. Find its `#` in the table for that test. `GOT` is the observed byte and `EXP` is the expected byte, both in hexadecimal. Check the console name too. The two models differ in palette reads and memory layout.
 
-Any write to `$0800–$17FF` leaves its byte in the I/O buffer, also when the address is not a register. Before each write the test clears the buffer, and afterward it reads `$1400`.
+## Which accesses change the buffer?
 
-The values have bits that the registers do not keep, such as `$AF` in `$1402`. Getting only the low three bits there means that the buffer was filled from the register and not from the bus. A `$00` means that the write did not reach the buffer.
+Tests 1–3 read back `$1400` after an operation. Tests 4–6 examine what a program sees when it reads a particular device.
 
-| # | Check | Expected |
+### 1. BUFFER WRITE
+
+**Does a write leave all eight bits behind?**
+
+The ROM clears the buffer, writes a pattern to one address, then reads `$1400`. Even an unused address accepts the pattern into the buffer. Each trial starts from zero so a missed update is visible.
+
+The interrupt mask stores only three bits. If check 3 returns `$07`, the implementation may be saving the mask after discarding the other five bits of `$AF`.
+
+| # | Write before reading `$1400` | Buffer |
 |---|---|---|
-| 1–2 | Write to `$1400` and `$1401`, which are not registers | `$A5`, `$5A` |
-| 3–4 | Write to `$1402` and `$1403` | `$AF`, `$C3` |
-| 5–7 | Write to the sound generator, the timer and the port | `$95`, `$69`, `$96` |
+| 1–2 | Unused ports `$1400`, `$1401` | `$A5`, `$5A` |
+| 3–4 | Interrupt mask `$1402`, request port `$1403` | `$AF`, `$C3` |
+| 5–7 | Sound channel select, timer reload, controller port | `$95`, `$69`, `$96` |
 
-[Address mapping and I/O reads](https://github.com/drhelius/turbo-tests/wiki/Bus) · [`test_write`](bus.asm#L49)
+### 2. BUFFER READ
 
-## 2. BUFFER READ
+**Does a read save the combination of old and new bits?**
 
-A read of the timer, the interrupt controller or the port also updates the buffer. The bits that the chip does not drive keep their old value, so `$A0` in the buffer and a mask of 6 give `$A6`.
+The ROM starts and immediately stops the timer at 6 and sets the interrupt mask to 6. Before each read it writes a different pattern to `$1400`. The mask replaces three bits and the timer replaces seven. For example, the timer must overwrite every set bit in `$70`.
 
-The test reads the register first and then `$1400`. A result equal to the old buffer means that only writes update it. A `$06` in checks 1 or 2 means that the missing bits were read as 0.
+The controller port can change with the buttons. The ROM compares the actual sample with the buffer using exclusive OR (XOR), which gives zero for identical bytes. It also checks two bits that stay high.
 
-| # | Check | Expected |
+| # | Operation | Expected byte |
 |---|---|---|
-| 1–2 | Buffer `$A0` and `$58`, read of `$1402` with the value 6 | `$A6`, `$5E` |
-| 3–4 | Buffer `$80` and `$70`, read of the timer with the value 6 | `$86`, `$06` |
-| 5 | Difference between the byte read from the port and the buffer | `$00` |
-| 6 | Bits 4 and 5 of the port. Buttons, region and CD hardware do not affect these bits | `$30` |
+| 1–2 | Buffer after reading the mask, starting with `$A0`, `$58` | `$A6`, `$5E` |
+| 3–4 | Buffer after reading the counter, starting with `$80`, `$70` | `$86`, `$06` |
+| 5 | Controller sample XOR buffer | `$00` |
+| 6 | Controller sample masked to bits 4 and 5 | `$30` |
 
-[Address mapping and I/O reads](https://github.com/drhelius/turbo-tests/wiki/Bus) · [`test_read`](bus.asm#L63)
+### 3. BUFFER KEPT
 
-## 3. BUFFER KEPT
+**Can unrelated memory or video traffic disturb the saved byte?**
 
-Accesses to the VDC, the VCE, RAM and ROM do not change the I/O buffer. The test puts `$3C` in it, makes one access and reads `$1400`. The first four checks use reads and renew the value each time.
+The video display controller (VDC) and video color encoder (VCE) sit outside the buffered range. The ROM puts `$3C` in the buffer before each of four reads and checks that it survives. Even fetching data from RAM or cartridge ROM must leave it alone.
 
-The last three use writes, including `ST0` and `ST1`, and do not renew it. A failure in check 5 or 6 can therefore carry over to the next ones.
+The writes follow without refreshing the pattern. A failure there can carry into the next check.
 
-| # | Check | Expected |
+| # | Operation before reading `$1400` | Buffer |
 |---|---|---|
-| 1–4 | Read of the VDC, the VCE, the RAM and the ROM | `$3C` each |
-| 5–7 | Write to the VCE, to the RAM, and `ST0` and `ST1` | `$3C` each |
+| 1–4 | Read VDC status, VCE control, RAM, ROM | `$3C` each |
+| 5–7 | Write VCE address high byte, write RAM, execute `ST0` and `ST1` on the VDC | `$3C` each |
 
-[Address mapping and I/O reads](https://github.com/drhelius/turbo-tests/wiki/Bus) · [`test_kept`](bus.asm#L89)
+### 4. SOUND READ
 
-## 4. SOUND READ
+**What does a read from a write-only sound port return?**
 
-The sound generator, `$1400` and `$1401` have nothing to read, so the CPU gets the I/O buffer. The test writes a different value to `$1400` before each read, at addresses up to the end of each area.
+The ROM writes a fresh pattern to `$1400` and then reads the selected address directly. The sound generator supplies no readable bits. The CPU sees the entire pattern, even at the last address in the sound range.
 
-A constant `$FF` or `$00` means that these reads were treated as an empty bus. A returned sound register means that the write-only registers were made readable.
+Two unused interrupt ports behave the same way. A constant `$FF` or `$00` across the patterns suggests a fixed default for unreadable addresses.
 
-| # | Check | Expected |
+| # | Address read | CPU receives |
 |---|---|---|
-| 1–3 | `$0800`, `$0809` and `$0BFF`, in the sound generator | `$A5`, `$5A`, `$C3` |
-| 4–5 | `$1401` and `$17FC` (a mirror of `$1400`) | `$3C`, `$96` |
+| 1–3 | Sound ports `$0800`, `$0809`, `$0BFF` | `$A5`, `$5A`, `$C3` |
+| 4–5 | `$1401` and the copy of `$1400` at `$17FC` | `$3C`, `$96` |
 
-[Address mapping and I/O reads](https://github.com/drhelius/turbo-tests/wiki/Bus) · [`test_sound`](bus.asm#L114)
+### 5. IRQ UPPER BITS
 
-## 5. IRQ UPPER BITS
+**Where do the high five bits of an interrupt register come from?**
 
-`$1402` and `$1403` drive only bits 0 to 2, and bits 3 to 7 come from the I/O buffer. The test changes the buffer between reads while the mask stays at 2.
+The interrupt controller has three sources. The ROM holds its mask at 2 and changes the buffered byte before each read of `$1402`. Only bits 3–7 should follow the buffer.
 
-For `$1403` it checks only the upper five bits, because a pending request can change the others. Code that compares the whole byte without a mask works or fails depending on the last I/O access.
+Requests can change while the program runs. For `$1403` the ROM removes bits 0–2 before comparison, so a mismatch concerns only the retained bits.
 
-| # | Check | Expected |
+| # | Register and initial buffer | Compared byte |
 |---|---|---|
-| 1–2 | `$1402` with the value 2, and `$F8` or `$00` in the buffer | `$FA`, `$02` |
-| 3–4 | Bits 3 to 7 of `$1403`, with `$A8` or `$00` in the buffer | `$A8`, `$00` |
+| 1–2 | Full mask read with `$F8`, `$00` | `$FA`, `$02` |
+| 3–4 | Request bits 3–7 with `$A8`, `$00` | `$A8`, `$00` |
 
-[Address mapping and I/O reads](https://github.com/drhelius/turbo-tests/wiki/Bus) · [`test_upper`](bus.asm#L123)
+### 6. IRQ MIRRORS
 
-## 6. IRQ MIRRORS
+**Do repeated interrupt addresses control the same state?**
 
-The four addresses of the interrupt controller repeat through `$17FF`. The test writes the mask at `$1406` and `$17FE` and reads it at `$1402`, then reads it at `$17FE`.
+A mirror is another address for the same register. The interrupt ports repeat every four bytes. The ROM writes the mask through a nearby mirror and then the last one, checking the original register after each write. It clears the buffer before reading so a remembered write cannot stand in for the register.
 
-A timer period gives a request to read at `$17FF`, and a write there must clear it in `$1403`. If check 4 passes and check 5 fails, the mirror is decoded for reads but not for the acknowledge.
+Next it lets the timer expire and stops it. Bit 2 at `$17FF` must show the pending request. If only check 5 fails, look at how a write to the mirror acknowledges that request.
 
-| # | Check | Expected |
+| # | Operation | Expected byte |
 |---|---|---|
-| 1–2 | Write to `$1406` and to `$17FE`, read of `$1402` | `$01`, `$02` |
-| 3 | Read of `$17FE` | `$02` |
-| 4 | A timer request in `$17FF` | `$04` |
-| 5 | The request after a write to `$17FF` | `$00` |
+| 1–2 | Write masks at `$1406`, `$17FE` and read `$1402` | `$01`, `$02` |
+| 3 | Read mask at `$17FE` | `$02` |
+| 4 | Timer bit read at `$17FF` | `$04` |
+| 5 | Timer bit at `$1403` after writing `$17FF` | `$00` |
 
-[Address mapping and I/O reads](https://github.com/drhelius/turbo-tests/wiki/Bus) · [`test_irq_mirrors`](bus.asm#L147)
+## What reaches the destination of a block transfer?
 
-## 7. BLOCK READ I/O
+The HuC6280 can copy several bytes with one instruction. Looking at both the copy and the buffer separates two effects of the same read.
 
-A block transfer that reads `$0800–$17FF` copies `$00`, although the buffer takes the same byte as in a normal read. The four `TII` cases check the copied byte and the value read back from `$1400`. Check 9 uses `TAI` and checks only the destination.
+### 7. BLOCK READ I/O
 
-The first eight checks go in pairs, first the copy and then the buffer. If the copy has the value of the register, the transfer was handled like `LDA`. A zero in the buffer suggests that the copied zero replaced the actual byte. In checks 6 and 8, an unchanged buffer suggests that the read failed to update it.
+**Can a transfer copy zero and still read a device?**
 
-| # | Check | Expected |
+The ROM fills the destination with `$FF`, sets the buffer, and copies one byte to RAM with `TII`. In the buffered I/O range the destination gets zero. The buffer still reflects what an ordinary load would have seen.
+
+For example, the timer at 6 changes `$80` into `$86`. Leaving `$80` there suggests the transfer skipped the device read. Copying `$86` to RAM suggests it used the ordinary load result for both purposes.
+
+| # | Source and initial buffer | RAM, then buffer |
 |---|---|---|
-| 1–2 | From `$1400` | `$00`, `$A5` |
-| 3–4 | From the sound generator | `$00`, `$A5` |
-| 5–6 | From `$1402` with the value 6 | `$00`, `$A6` |
-| 7–8 | From the timer with the value 6 | `$00`, `$86` |
-| 9 | `TAI` from `$1400` | `$00` |
+| 1–2 | `$1400` with `$A5` | `$00`, `$A5` |
+| 3–4 | Sound channel select with `$A5` | `$00`, `$A5` |
+| 5–6 | Interrupt mask 6 with `$A0` | `$00`, `$A6` |
+| 7–8 | Timer counter 6 with `$80` | `$00`, `$86` |
+| 9 | `TAI` from `$1400` with `$A5`, destination only | `$00` |
 
-[Address mapping and I/O reads](https://github.com/drhelius/turbo-tests/wiki/Bus) · [`test_block_io`](bus.asm#L194)
+### 8. BLOCK READ VCE
 
-## 8. BLOCK READ VCE
+**Do the video ports supply actual data to a transfer?**
 
-The zeros of the previous test do not apply to the video chips, where a block transfer copies the bits driven by the chip. `TII` reads two bytes from the VCE data port, then two from the VDC data port with a known word in VRAM.
+The ROM stores color `$05A` in the palette and word `$1234` in video RAM (VRAM). It selects each entry for reading and copies the two adjacent data ports to RAM with `TII`.
 
-For the color, only bit 0 of the high byte counts. Zeros in checks 1, 3 and 4 mean that the I/O rule was extended to the whole hardware page.
+The palette stores nine bits, so only bit 0 of its second byte matters. Zeros for both ports of both chips suggest the rule for buffered I/O has spread into the video range.
 
-| # | Check | Expected |
+| # | Source | Low byte, then high byte |
 |---|---|---|
-| 1–2 | The color `$05A` of the VCE, and only bit 0 of its high byte | `$5A`, `$00` |
-| 3–4 | The word `$1234` of the VRAM | `$34`, `$12` |
+| 1–2 | VCE palette entry `$1F0`, high byte masked to one bit | `$5A`, `$00` |
+| 3–4 | VDC data ports for VRAM word `$2000` | `$34`, `$12` |
 
-[Address mapping and I/O reads](https://github.com/drhelius/turbo-tests/wiki/Bus) · [`test_block_vce`](bus.asm#L218)
+## Video register addresses and side effects
 
-## 9. VCE UNUSED
+An address can return the right byte yet leave the next access pointing at the wrong place. These tests use distinct colors and video words to reveal which data the ports select.
 
-The VCE registers that cannot be read return `$FF`, and so do the unused addresses. The high byte of a color has one real bit, and the test stores a color of 0 to make it clear.
+### 9. VCE UNUSED
 
-On a PC Engine the other seven bits read as 1, which gives `$FE`. On a SuperGrafx they are not constant, so check 7 looks only at bit 0. On PC Engine, `$00` in check 7 means that the unused bits were read as 0.
+**What does the palette chip return on unused bits?**
 
-| # | Check | Expected |
+The ROM reads six addresses that supply no readable register data. It then writes black to entry `$1F0`, selects it again and reads its high byte. The ninth color bit is zero, so the remaining seven bits stand out.
+
+On PC Engine those seven bits read high. On SuperGrafx they can vary, so the ROM forces them high before comparing. Only bit 0 can fail that check on SuperGrafx.
+
+| # | VCE read | Compared byte |
 |---|---|---|
-| 1–6 | `$0400`, `$0401`, `$0402`, `$0403`, `$0406` and `$0407` | `$FF` each |
-| 7 | High byte of the color `$000` | `$FE` |
+| 1–6 | `$0400`, `$0401`, `$0402`, `$0403`, `$0406`, `$0407` | `$FF` each |
+| 7 | High byte of color `$000`, adjusted on SuperGrafx | `$FE` |
 
-[HuC6260 palette ports and color output](https://github.com/drhelius/turbo-tests/wiki/Palette) · [`test_vce_unused`](bus.asm#L256)
+### 10. VCE MIRRORS
 
-## 10. VCE MIRRORS
+**Does a mirrored palette port advance the same address?**
 
-The eight VCE addresses repeat through `$07FF`. The test sets a palette address and writes a color with `$040A–$040D`, after storing a different color through the normal registers. It then selects the same color through `$07FA` and `$07FB`.
+The VCE ports repeat every eight bytes. The ROM replaces color `$100` at entry `$1F0` with `$0A5` through `$040A–$040D`. Reads through the original ports and the last group of mirrors must see the change. The SuperGrafx high byte uses the same adjustment as test 9.
 
-For check 4 the ROM writes low bytes `$5A` and `$33` to adjacent entries. It reads `$07FD` to advance the address, then compares the next low byte at `$0404`. Getting `$5A` instead of `$33` points to a missing increment.
+Next the ROM puts `$5A` and `$33` in adjacent entries and returns to the first. Reading the high byte at `$07FD` should advance to the second color. Seeing `$5A` again means the address failed to advance.
 
-| # | Check | Expected |
+| # | Read | Expected byte |
 |---|---|---|
-| 1–2 | Write `$0A5` with `$040A–$040D`. Read the low byte at `$0404` and the high byte at `$040D`. In the SuperGrafx, only bit 0 of the high byte counts | `$A5`, `$FE` |
-| 3 | The same color with the address in `$07FA` and `$07FB`, read in `$07FC` | `$A5` |
-| 4 | Read `$0404` after the high-byte read at `$07FD` | `$33` |
+| 1–2 | Low byte at `$0404`, high byte at `$040D` | `$A5`, `$FE` |
+| 3 | Select through `$07FA–$07FB` and read `$07FC` | `$A5` |
+| 4 | Read `$0404` after reading `$07FD` | `$33` |
 
-[HuC6260 palette ports and color output](https://github.com/drhelius/turbo-tests/wiki/Palette) · [`test_vce_mirrors`](bus.asm#L280)
+### 11. VDC MIRRORS
 
-## 11. VDC MIRRORS
+**Which addresses reach the first display controller on both models?**
 
-The four VDC addresses repeat through `$0007`, and the group repeats every 32 addresses through `$03FF`. Each case selects registers, writes a VRAM word and reads it back through one mirror. The read address is set with `ST0`, `ST1` and `ST2`, which do not depend on the mirror.
+For each base address, the ROM selects VDC registers and writes a new word at VRAM address `$2000` through offsets 2 and 3. It sets the read address independently with the dedicated `ST0`, `ST1` and `ST2` instructions, then reads through the same mirrored ports.
 
-All cases use the same word with different values, so data from the previous case means that the mirrored writes were lost. The PC Engine has more mirrors, but these ones are the same in both consoles.
+The four bases sample the layout shared by both consoles. Getting the previous word back suggests the write through the new base never reached that location.
 
-| # | Check | Expected |
+| # | Base of register group | Low byte, then high byte |
 |---|---|---|
 | 1–2 | `$0000` | `$10`, `$11` |
 | 3–4 | `$0004` | `$20`, `$21` |
 | 5–6 | `$0020` | `$30`, `$31` |
 | 7–8 | `$03E4` | `$40`, `$41` |
 
-[HuC6270 ports and VRAM buffering](https://github.com/drhelius/turbo-tests/wiki/VDC-ports) · [`test_vdc_mirrors`](bus.asm#L343)
+## Hidden accesses and bank selection
 
-## 12. STORE NO READ
+The last tests use side effects to detect an unexpected read or write, then change which physical hardware a CPU address reaches.
 
-An indexed store on the HuC6280 does not read its target first. Some related processors do, and here that read would clear the vertical blank flag, bit 5 of the VDC status.
+### 12. STORE NO READ
 
-The test waits longer than a frame, writes to `$0000` with an index of 0 and then reads the status. A `$00` in check 2 or 3 means that the store made an extra read. The last check confirms that a real read does clear the flag.
+**Does an indexed store accidentally clear video status?**
 
-| # | Check | Expected |
+At `$0000` a write selects a VDC register and a read clears pending status flags. The ROM enables the vertical blank interrupt, clears status and waits more than a frame for the display to enter vertical blank. The first check establishes that bit 5 is set.
+
+The ROM repeats the wait before each indexed store with a zero index. A preliminary read during either store could clear bit 5. The final deliberate read confirms that this flag really does clear on a read.
+
+| # | Vertical blank bit | Expected |
 |---|---|---|
-| 1 | The flag without a store before | `$20` |
+| 1 | After waiting, without a store | `$20` |
 | 2 | After `STA $0000,X` | `$20` |
-| 3 | After `STA [zp],Y` | `$20` |
-| 4 | A second read, which finds it clear | `$00` |
+| 3 | After `STA [pointer],Y` targeting `$0000` | `$20` |
+| 4 | Read again immediately | `$00` |
 
-[Address mapping and I/O reads](https://github.com/drhelius/turbo-tests/wiki/Bus) · [`test_store`](bus.asm#L358)
+### 13. INDEX CARRY
 
-## 13. INDEX CARRY
+**Does an index carry cause a stray palette access?**
 
-When an index crosses a page, the CPU does not access the address without the carry. The test uses `$0706` with an index of 255, so the real address is `$0805`, in the sound generator.
+Adding 255 to `$0706` gives sound port `$0805`. Before carrying into the high byte, the partial address would be `$0705`, a mirror of the palette high byte. Either reading or writing that mirror would move the palette address.
 
-The address without the carry is `$0705`, a VCE mirror where any access moves to the next color. A `$22` in checks 1 to 3 shows that extra access. The last three checks verify the I/O buffer effects. They cannot distinguish `$0805` from another port with the same behavior.
+Each trial selects the first of two colors with low bytes `$11` and `$22`. Seeing `$22` exposes a stray access. The ROM also seeds the buffer with `$5A` and checks the sound reads and the effect of storing zero. Other ports with identical buffer behavior could give the same result.
 
-| # | Check | Expected |
+| # | Observation | Expected byte |
 |---|---|---|
-| 1 | After `LDA $0706,X` with X = 255 | `$11` |
-| 2 | After `STA $0706,X` | `$11` |
-| 3 | After `LDA [zp],Y` | `$11` |
-| 4–6 | The actual address is `$0805`. Check the first read, the buffer after the store and the indirect read | `$5A`, `$00`, `$5A` |
+| 1–3 | Palette low byte after `LDA $0706,X`, `STA $0706,X`, indirect `LDA` with Y | `$11` each |
+| 4–6 | Indexed load result, buffer after store, indirect load result | `$5A`, `$00`, `$5A` |
 
-[Address mapping and I/O reads](https://github.com/drhelius/turbo-tests/wiki/Bus) · [`test_carry`](bus.asm#L386)
+### 14. ST WITH MPR0
 
-## 14. ST WITH MPR0
+**Can dedicated video stores reach the VDC with hardware mapped out?**
 
-`ST0`, `ST1` and `ST2` write to the VDC without using the mapping registers. The test maps RAM at MPR0, writes a VRAM word with them, then restores the hardware page and reads the word back.
+Memory page register 0 (MPR0) selects the bank at `$0000–$1FFF`. The ROM replaces hardware bank `$FF` with RAM bank `$F8`, then uses `ST0`, `ST1` and `ST2` to address VRAM and write `$6677`.
 
-An emulator that sends these writes through logical address `$0000` leaves the old word in VRAM. It also overwrites bytes of the RAM bank mapped there, so later failures can come from the same error.
+After restoring the normal mapping it reads the word back. An ordinary mapped store would have changed RAM and left an old word in video memory.
 
-| # | Check | Expected |
+| # | VRAM word `$2000` | Expected byte |
 |---|---|---|
-| 1–2 | The word `$6677` in the VRAM | `$77`, `$66` |
+| 1–2 | Low byte, high byte | `$77`, `$66` |
 
-[Address mapping and I/O reads](https://github.com/drhelius/turbo-tests/wiki/Bus) · [`test_st`](bus.asm#L432)
+### 15. RAM BANKS
 
-## 15. RAM BANKS
+**Do four RAM banks refer to one block of memory or four?**
 
-Banks `$F8` to `$FB` share 8 KB on the PC Engine and hold 32 KB on the SuperGrafx. The test writes 3, 2, 1 and 0 to the same offset of banks `$FB` through `$F8`, in descending order, and then reads all four.
+The ROM maps banks `$FB` through `$F8` into the same window and writes 3, 2, 1 and 0 at `$7000` in that order. Reading back from `$F8` through `$FB` gives four zeros on an 8 KB PC Engine. On a 32 KB SuperGrafx the banks are independent and give 0, 1, 2, 3.
 
-On a PC Engine the last write appears in every bank. The ROM identifies the console by checking whether `$F8` and `$F9` share RAM. Check the console name on the screen too, because a SuperGrafx with only 8 KB can pass as a PC Engine.
+The ROM detects the model by testing whether `$F8` and `$F9` share memory. A SuperGrafx emulated with only 8 KB could pass under the PC Engine name. The last three checks report the bits that differ from the selected model's values.
 
-| # | Check | Expected |
+| # | Comparison | Expected result |
 |---|---|---|
-| 1 | The bank `$F8` | `$00` |
-| 2–4 | Difference between the banks `$F9` to `$FB` and what this console has | `$00` each |
-
-[Address mapping and I/O reads](https://github.com/drhelius/turbo-tests/wiki/Bus) · [`test_ram`](bus.asm#L452)
+| 1 | Raw byte in `$F8` | `$00` |
+| 2–4 | Bytes in `$F9–$FB` XOR 0, 0, 0 on PC Engine or 1, 2, 3 on SuperGrafx | `$00` each |

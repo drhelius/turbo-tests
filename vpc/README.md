@@ -1,162 +1,177 @@
-# vpc
+# vpc.sgx — How the CPU reaches the two video controllers
 
-SuperGrafx only. ACCESS CYCLES uses the CPU timer. The register checks establish what the CPU reads back and which VDC receives each write. Use [visual-sgx](../visual-sgx) to verify how those settings affect pixels.
+The SuperGrafx has two video display controllers (VDCs), A and B. Each has its own video memory (VRAM). The HuC6202 video priority controller (VPC) combines their pictures. It also decides which chip receives the CPU's dedicated video instructions. Applying that choice to every video access can send a block of graphics to the wrong chip.
 
-## 1. REGISTERS
+For example, write 1 to `$000E` to select B. A subsequent `ST1` writes B's low data byte, but `STA $0002` still writes A's. The ROM makes the difference visible by putting a different word at the same address in each VRAM and checking **both** after a write. The register checks observe what the CPU can read back. They do not establish which picture appears on screen.
 
-The CPU writes distinct values to both priority registers and the low bytes of both window widths, then reads each one back. It reads `$0008` again after the other writes to catch registers that share storage.
+Run in SuperGrafx mode. Startup displays `THIS ROM NEEDS A SUPERGRAFX` if writing RAM bank `$F9` also changes the test byte in `$F8`. Each result line shows `PASS` or the first failed check number, the value read and the expected value.
 
-It also switches `$000E` to VDC B and back to VDC A. A changed `$0008` points to address aliasing, while a constant or open-bus value means the register is treated as write-only.
+Use the number in the first column of that test's table. Values starting with `$` are hexadecimal. For later values after a failure, trace the checks in a debugger. Extra reads of VDC status can clear the flags.
 
-| # | Check | Expected |
+## Reading the priority and window registers
+
+The VPC divides a line into regions using two window edges. The two priority bytes PR1 and PR2 hold the rules for choosing a picture in each region. Each window width takes two bytes. These tests read the registers immediately after writes, even though the picture can keep the earlier settings for the rest of the line.
+
+### 1. REGISTERS
+
+**Can the CPU read back the priority rules, window widths and selected controller?**
+
+The ROM writes and reads four different patterns, then returns to the first priority byte. If the immediate reads pass but check 5 fails, a later write may have overwritten that byte. Finally it selects B and then A, reading the selector each time.
+
+| # | Register read | Expected byte |
 |---|---|---|
-| 1–2 | `$0008` and `$0009`, the priorities | `$A5`, `$5A` |
-| 3–4 | `$000A` and `$000C`, the low bytes of the widths | `$C3`, `$3C` |
-| 5 | `$0008` again, after the other writes | `$A5` |
-| 6–7 | `$000E`, the destination of the `ST` instructions | `$01`, `$00` |
+| 1–2 | Priority bytes at `$0008` and `$0009` | `$A5`, `$5A` |
+| 3–4 | Low bytes of windows 1 and 2 at `$000A` and `$000C` | `$C3`, `$3C` |
+| 5 | First priority byte after all four writes | `$A5` |
+| 6–7 | Selector at `$000E` after choosing B, then A | `$01`, `$00` |
 
-[Two VDCs and the HuC6202](https://github.com/drhelius/turbo-tests/wiki/SuperGrafx) · [`test_registers`](vpc.asm#L117)
+### 2. WIDTH BITS
 
-## 2. WIDTH BITS
+**How much of each high byte survives a write?**
 
-The routine writes bits that the registers do not have. The high byte of each window width keeps only bits 0 and 1, so `$FF` reads as `$03` and `$FE` reads as `$02`.
+Each window has a 10-bit width. The low byte holds eight bits, leaving only bits 0 and 1 in the high byte. Writing `$FF` and `$FE` to the two high bytes should therefore give different results. The selector has just one bit. After resetting it, the ROM checks window 1 again. A final `$02` suggests that writing window 2 also changed window 1.
 
-`$000E` keeps only bit 0, so `$FF` reads as `$01`. An extra bit indicates incorrect readback. Each high byte is read immediately after its write, so this case cannot detect a latch shared by the two windows. The [circle](../visual-sgx/README.md#1-circle) uses different widths at the same time.
-
-| # | Check | Expected |
+| # | Write followed by read | Expected byte |
 |---|---|---|
-| 1–2 | `$FF` in `$000B` and `$FE` in `$000D` | `$03`, `$02` |
-| 3 | `$FF` in `$000E` | `$01` |
+| 1 | `$FF` to window 1 high byte at `$000B` | `$03` |
+| 2 | `$FE` to window 2 high byte at `$000D` | `$02` |
+| 3 | `$FF` to the selector at `$000E` | `$01` |
+| 4 | Read `$000B` again after the other writes | `$03` |
 
-[Window boundaries and line timing](https://github.com/drhelius/turbo-tests/wiki/Windows) · [`test_width`](vpc.asm#L134)
+### 3. ONE BYTE
 
-## 3. ONE BYTE
+**Does a partial write preserve the rest of the window width?**
 
-The routine sets both bytes of window 1, rewrites the low byte and checks that the high byte stays `$02`. It then rewrites the high byte and checks that the low byte stays `$34`.
+Starting with window 1 at `$212`, the ROM writes `$34` to the low byte, then `$01` to the high byte. The position should move through `$234` to `$134`. After each write it reads the byte it left alone. A zero there suggests that the write replaced the whole position. The last read also checks that window 2 kept its initial low byte.
 
-Window 2 must still read zero in its low byte. A lost byte means one write clears or reloads the full width. A nonzero window 2 value means both windows share storage or address decoding.
-
-| # | Check | Expected |
+| # | Byte left untouched | Expected byte |
 |---|---|---|
-| 1 | The high byte after a write to the low byte | `$02` |
-| 2 | The low byte after a write to the high byte | `$34` |
-| 3 | The low byte of the other width | `$00` |
+| 1 | High byte of window 1 after the low write | `$02` |
+| 2 | Low byte of window 1 after the high write | `$34` |
+| 3 | Low byte of window 2 | `$00` |
 
-[Two VDCs and the HuC6202](https://github.com/drhelius/turbo-tests/wiki/SuperGrafx) · [`test_byte`](vpc.asm#L145)
+## Decoding the video addresses
 
-## 4. NOT USED
+With the hardware page mapped at `$0000`, each 32-byte block contains A at offset `$00`, the VPC at `$08`, B at `$10` and an empty area at `$18`. The block repeats through `$03FF`. A mirror is another address for the same register, so a write through one address must be visible through the others.
 
-The CPU writes `$FF` and then `$5A` to the unused address `$000F` and reads it after each write. Both reads must return `$00`.
+### 4. NOT USED
 
-Reading back the written value means the address has storage it should not have. A result of `$FF` means it is treated like the empty area at `$0018`–`$001F`, although this address belongs to the VPC range.
+**What does the unused last address of the VPC return?**
 
-| # | Check | Expected |
+The CPU writes `$FF` and then `$5A` to `$000F`, reading after each. This address always reads as zero. Following both patterns suggests writable storage or an echo of the bus. A steady `$FF` is the result expected in the empty area after B.
+
+| # | Read of `$000F` | Expected byte |
 |---|---|---|
-| 1–2 | `$000F` after a write of `$FF` and of `$5A` | `$00` each |
+| 1–2 | After writing `$FF`, then `$5A` | `$00` each |
 
-[Two VDCs and the HuC6202](https://github.com/drhelius/turbo-tests/wiki/SuperGrafx) · [`test_unused`](vpc.asm#L162)
+### 5. MIRRORS
 
-## 5. MIRRORS
+**Do the first, second and last blocks reach the same priority bytes?**
 
-The 32-byte register block repeats through `$03FF`. The routine writes priority registers through mirrors at `$0028` and `$03E9`, then reads them through the base addresses and other mirrors.
+The ROM writes the first priority byte in the second block and the second byte in the last block. It reads through different blocks in each direction. If only the last block fails, check whether address decoding stops short of `$03FF`.
 
-The last access uses `$03E8`, in the final block. A failure only at the high addresses means mirroring stops too early. If the base address keeps an old value, the mirror write went to separate storage or was ignored.
-
-| # | Check | Expected |
+| # | Write address and subsequent read address | Expected byte |
 |---|---|---|
-| 1 | Write to `$0028`, read of `$0008` | `$96` |
-| 2–3 | Write to `$03E9`, read of `$0009` and `$0029` | `$69` each |
-| 4 | Read of `$03E8` | `$96` |
+| 1 | Write `$0028`, read `$0008` | `$96` |
+| 2–3 | Write `$03E9`, read `$0009` and `$0029` | `$69` each |
+| 4 | Read `$03E8` to recover the first write | `$96` |
 
-[Two VDCs and the HuC6202](https://github.com/drhelius/turbo-tests/wiki/SuperGrafx) · [`test_mirrors`](vpc.asm#L168)
+### 6. EMPTY AREA
 
-## 6. EMPTY AREA
+**Where do B's ports end?**
 
-Reads from `$0018`, `$001A` and `$001F` must return `$FF`, and so must the mirror at `$0038`. These addresses follow VDC B in each 32-byte block and contain no register. A VDC status or data value here means the decode of VDC B extends too far. A failure only at `$0038` points to the repeated block.
+The last eight addresses of each block read as `$FF`. The ROM samples the start, a would-be data port and the end, then the start again in the next block. Recognizable status or VRAM data would suggest that B's ports extend into this area.
 
-| # | Check | Expected |
+| # | Addresses sampled | Expected byte |
 |---|---|---|
-| 1–4 | `$0018`, `$001A`, `$001F` and the mirror `$0038` | `$FF` each |
+| 1–3 | `$0018`, `$001A` and `$001F` | `$FF` each |
+| 4 | `$0038`, the next copy of `$0018` | `$FF` |
 
-[Two VDCs and the HuC6202](https://github.com/drhelius/turbo-tests/wiki/SuperGrafx) · [`test_empty`](vpc.asm#L184)
+## Following a word into video memory
 
-## 7. VDC ADDRESSES
+Tests 7–9 and 12 each fill 256 words starting at VRAM word address `$2000` in both chips. The low byte gives the offset from that address. The high byte is `$A0` in A and `$B0` in B. For example, an untouched word at offset 5 reads `$A005` in A and `$B005` in B.
 
-The routine fills the same 256 VRAM addresses in both VDCs, using high byte `$A0` for A and `$B0` for B. Reads at offsets 1 and 200 must return each chip's own words.
+### 7. VDC ADDRESSES
 
-It then reads offset 3 of VDC B through `$0014`–`$0017`, and the next low byte through `$0012`. Matching high bytes mean both ports reach one VRAM. If the last read is not `$04`, the mirrored high-byte read did not advance the same VDC B address.
+**Do the two port ranges reach separate memories, and do B's two sets of ports share a read address?**
 
-| # | Check | Expected |
+Ordinary stores fill both memories. The ROM checks the same two offsets through A and B. A matching high byte across chips would suggest that a read or a write reached the wrong controller.
+
+Within B's eight addresses, the four ports repeat. The ROM uses `$0014–$0017` to select and read offset 3. Reading the high byte of the VRAM data register fetches the next word. Its low byte must be available through the original port at `$0012` without setting another address.
+
+| # | Read in order | Expected value |
 |---|---|---|
-| 1–2 | The same address in A and in B | `$A001`, `$B001` |
-| 3–4 | Another address | `$A0C8`, `$B0C8` |
-| 5–7 | Read B through its mirror, then read the next low byte at `$0012` | `$03`, `$B0`, `$04` |
+| 1–2 | Offset 1 in A and B | `$A001`, `$B001` |
+| 3–4 | Offset 200 in A and B | `$A0C8`, `$B0C8` |
+| 5–6 | B's low and high bytes at `$0016` and `$0017` | `$03`, `$B0` |
+| 7 | B's next low byte at `$0012` | `$04` |
 
-[Two VDCs and the HuC6202](https://github.com/drhelius/turbo-tests/wiki/SuperGrafx) · [`test_addresses`](vpc.asm#L196)
+### 8. ST TO A AND B
 
-## 8. ST TO A AND B
+**Does the selector route a complete video write to just one controller?**
 
-With `$000E` at 0, `ST0`, `ST1` and `ST2` write `$C111` at offset 5 through VDC A. With it at 1, the same instructions write `$C222` at offset 6 through VDC B.
+`ST0` selects a VDC register, `ST1` writes its low byte and `ST2` writes its high byte. The ROM uses these instructions to set a VRAM address and write a word, first with A selected at offset 5 and then with B selected at offset 6. It restores the selector to A and reads all four locations through ordinary loads.
 
-The test reads both offsets from both chips, so the unselected VRAM must keep its fill words. A new word in both chips means the write is duplicated. Two changes in A mean the emulator ignores `$000E`.
+A new word in both memories suggests a duplicated write. If both new words appear only in A, check whether `$000E` affects the dedicated instructions.
 
-| # | Check | Expected |
+| # | Locations read after both writes | Expected words |
 |---|---|---|
-| 1–2 | Write with `$000E = 0`. Read A and B | `$C111`, `$B005` |
-| 3–4 | Write with `$000E = 1`. Read A and B | `$A006`, `$C222` |
+| 1–2 | Offset 5 in A and B, written with selector 0 | `$C111`, `$B005` |
+| 3–4 | Offset 6 in A and B, written with selector 1 | `$A006`, `$C222` |
 
-[Two VDCs and the HuC6202](https://github.com/drhelius/turbo-tests/wiki/SuperGrafx) · [`test_st`](vpc.asm#L219)
+### 9. ONLY ST
 
-## 9. ONLY ST
+**Can a block transfer still target A while the dedicated instructions target B?**
 
-With `$000E` set to VDC B, `STA` and `LDA` still use the VDC named by their address, and `TIA` still copies two words into VDC A. VDC B has its write address set to the same offset beforehand, so a misrouted transfer would overwrite its fill words.
+The ROM sets B's write address to offset 10 and selects B for the dedicated video instructions. It uses `STA` and `LDA` to read offset 9 in each chip, then prepares A for a write at offset 10. The `TIA` instruction copies four bytes to alternating addresses `$0002` and `$0003`, forming two words in A. The ROM then uses `ST0`, `ST1` and `ST2` to put `$CAFE` at offset 12 in B.
 
-The following `ST` writes must reach B. Changes at offsets 10 or 11 in B mean the selection wrongly affects block transfers. A missing `$CAFE` means it no longer applies to `ST`.
+Both chips have their write address set to offset 10 when the transfer starts. Changed words there in B implicate the addressed writes or the transfer. If only check 7 fails, follow the dedicated instructions after the transfer.
 
-| # | Check | Expected |
+| # | Readback | Expected words |
 |---|---|---|
-| 1–2 | Set the read addresses with `STA`, then read A and B with `LDA` | `$A009`, `$B009` |
-| 3–4 | Two words copied to the VDC A with `TIA` | `$1234`, `$5678` |
-| 5–6 | The same addresses of B, without changes | `$B00A`, `$B00B` |
-| 7 | Use `ST0`, `ST1` and `ST2` to write the next word. It must reach B | `$CAFE` |
+| 1–2 | Offset 9 in A and B with B selected | `$A009`, `$B009` |
+| 3–4 | Offsets 10 and 11 in A after `TIA` | `$1234`, `$5678` |
+| 5–6 | Offsets 10 and 11 in B after `TIA` | `$B00A`, `$B00B` |
+| 7 | Offset 12 in B after the dedicated writes | `$CAFE` |
 
-[Two VDCs and the HuC6202](https://github.com/drhelius/turbo-tests/wiki/SuperGrafx) · [`test_only`](vpc.asm#L243)
+## Access time and memory mapping
 
-## 10. ACCESS CYCLES
+The final tests separate three CPU behaviors that can affect video code even when the displayed picture looks right. They measure the cost of a register access, check the extra SuperGrafx RAM and take the video ports out of the CPU address map.
 
-The CPU timer measures one absolute `LDA` or `STA` at a time for the VPC and the status ports of both VDCs. Each instruction must take 6 cycles, one more than the same access to ordinary memory.
+### 10. ACCESS CYCLES
 
-A result of 5 means that address misses the video access penalty. If both the VPC and VDC B are short while A passes, check whether the penalty covers only A.
+**Do accesses to the VPC and B cost the same extra cycle as accesses to A?**
 
-| # | Check | Expected |
+An absolute load or store normally takes five fast CPU cycles. A video register adds one. The ROM counts how many two-cycle `NOP` instructions fit before a timer interrupt, with and without the instruction under test. Repeating each run with a one-cycle shift lets the ROM distinguish five from six cycles.
+
+A result of 5 suggests a missing video cycle at that address. `NONE` means the timer failed to interrupt the counting sequence, so there is no usable duration.
+
+| # | Instruction timed | Expected cycles |
 |---|---|---|
-| 1–2 | `LDA` and `STA` in the VPC | 6 each |
-| 3–4 | `LDA` of the status of B and of A | 6 each |
+| 1 | `LDA` from the first priority byte | 6 |
+| 2 | `STA` to the selector | 6 |
+| 3–4 | `LDA` from B's status, then A's | 6 each |
 
-[Two VDCs and the HuC6202](https://github.com/drhelius/turbo-tests/wiki/SuperGrafx) · [`test_cycles`](vpc.asm#L272)
+### 11. RAM BANKS
 
-## 11. RAM BANKS
+**Does each of the four 8 KiB work RAM banks retain its own byte?**
 
-The routine maps banks `$FB` down to `$F8` in MPR3 and writes a different byte at the same offset in each. It then reads them back from `$F8` to `$FB`.
+Memory page register 3 (MPR3) chooses which bank appears at `$6000–$7FFF`. The ROM maps `$FB` down to `$F8`, writing a different byte at `$7000` each time. It then reads the banks in ascending order. If the upper pair mirrors the lower pair, the last two writes overwrite the first two, giving `$5A` and `$5B` again in checks 3 and 4.
 
-Startup requires distinct RAM at `$F8` and `$F9`. If `$FA` and `$FB` mirror them, checks 3 and 4 return `$5A` and `$5B`. Other repeated values identify which banks share storage.
-
-| # | Check | Expected |
+| # | Bank mapped for the read | Expected byte |
 |---|---|---|
-| 1–4 | A different byte in each bank | `$5A`, `$5B`, `$58`, `$59` |
+| 1–2 | `$F8` and `$F9` | `$5A`, `$5B` |
+| 3–4 | `$FA` and `$FB` | `$58`, `$59` |
 
-[Address mapping and I/O reads](https://github.com/drhelius/turbo-tests/wiki/Bus) · [`test_ram`](vpc.asm#L289)
+### 12. ST WITHOUT MPR0
 
-## 12. ST WITHOUT MPR0
+**Can the dedicated instructions reach either controller when RAM covers the video addresses?**
 
-The routine maps RAM bank `$F8` into MPR0, then uses `ST0`, `ST1` and `ST2` to write one word to VDC B and another to VDC A at the same offset. These instructions reach the VDC without using the bank registers, and `$000E` still selects the chip.
+The ROM selects B while the hardware page is visible. It maps RAM bank `$F8` into page 0, saves the page register with `TMA`, then uses `ST0`, `ST1` and `ST2` to write offset 20. It restores the hardware page and repeats with A selected. These instructions address the video hardware directly, so both new words should survive at the same offset in their respective memories.
 
-If the original fill words remain, the emulator probably sends `ST` through the MPR0 mapping. Check 3 compares the final `TMA` result. The second call replaces the bank value saved by the first.
+Checks 3 and 4 verify the mapping separately for each run. If both pass but the original `$A014` or `$B014` remains, check whether the dedicated instructions followed the CPU's memory map.
 
-| # | Check | Expected |
+| # | Value checked, A first and B second | Expected value |
 |---|---|---|
-| 1 | The word written to A | `$1200` |
-| 2 | The word written to B in the same address | `$1201` |
-| 3 | The bank in MPR0 during the writes, read with `TMA` | `$F8` |
-
-[Two VDCs and the HuC6202](https://github.com/drhelius/turbo-tests/wiki/SuperGrafx) · [`test_unmapped`](vpc.asm#L325)
+| 1–2 | VRAM words at offset 20 | `$1200`, `$1201` |
+| 3–4 | MPR0 saved before each controller's write | `$F8` each |
