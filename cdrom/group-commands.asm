@@ -16,6 +16,7 @@ FAR_LBA		= 29900
 
 	.zp
 c_index:	ds 1
+c_high:		ds 1
 
 	.code
 
@@ -38,6 +39,7 @@ command_short:
 
 ; The phases with a request, their bytes, and the bus free at the end
 commands_phases:
+	stz <c_high
 	COMMAND command_ready
 	lda #2
 	ldx #0
@@ -56,6 +58,8 @@ commands_phases:
 	COMMAND d_block
 	lda <d_count + 1
 	CHECK HIGH(2048)
+	lda #HIGH(2048)
+	sta <c_high
 	lda #3
 	ldx #0
 .check:
@@ -83,9 +87,10 @@ commands_phases:
 	lda d_order + 1
 	CHECK KIND_MESSAGE
 .bytes:
-	lda <d_count
-	ldx <c_index
-	jsr check_byte
+	tii d_count, value, 2
+	lda <c_index
+	ldx <c_high
+	jsr check_cycles
 	lda <d_status
 	CHECK $00
 	lda <d_message
@@ -199,8 +204,7 @@ commands_none:
 	CHECK DRIVE_OK
 	lda <d_status
 	CHECK $02
-	lda <d_count
-	CHECK 0
+	CHECK_COUNT d_count, 0
 	COMMAND command_sense
 	REPLY .sense, 10
 	inc <p_index
@@ -218,6 +222,7 @@ ORDER	.macro
 	ldx #HIGH(\1)
 	ldy #\2
 	jsr order_check
+	OR_END
 	.endm
 
 ; $DA and $D9 where they are possible and where they are not, and the key and the code of the error
@@ -236,6 +241,7 @@ commands_order:
 	NEED command_short
 	OR_END
 	jsr audio_ended
+	OR_END
 	ORDER command_pause, $02
 	ORDER command_long, $02
 	READ_NUMBERED DISC_FIRST, 1
@@ -256,15 +262,22 @@ order_check:
 	lda <c_index
 	beq .end
 	COMMAND command_sense
+	lda #10
+	jsr reply_need
+	OR_END
 	lda d_reply + 2
 	CHECK $05
 	lda d_reply + 9
 	CHECK $2C
 .end:
+	clc
 	rts
 
 STATE	.macro
 	COMMAND command_position
+	lda #10
+	jsr reply_need
+	OR_END
 	lda d_reply
 	CHECK \1
 	.endm
@@ -298,6 +311,7 @@ commands_states:
 	NEED command_short
 	OR_END
 	jsr audio_ended
+	OR_END
 	STATE $03
 .end:
 	rts
@@ -323,6 +337,9 @@ commands_new:
 	COMMAND command_position
 	lda <d_status
 	CHECK $00
+	lda #10
+	jsr reply_need
+	OR_END
 	lda d_reply
 	CHECK $03
 	ldx #112
@@ -332,6 +349,9 @@ commands_new:
 	sta <p_index
 .wait:
 	COMMAND command_position
+	lda #10
+	jsr reply_need
+	OR_END
 	lda d_reply
 	cmp #$02
 	beq .pause

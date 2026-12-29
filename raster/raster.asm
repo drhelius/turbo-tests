@@ -146,11 +146,45 @@ test_repeat:
 	sta <data + 2
 	rts
 
+CHAIN_ROWS	= 20
+CHAIN_IRQ	= 79
+CHAIN_STATUS	= RAM_FREE
+CHAIN_LOW	= CHAIN_STATUS + CHAIN_ROWS
+CHAIN_HIGH	= CHAIN_LOW + CHAIN_ROWS
+
 ; A handler can ask for the next row each time
 test_every:
 	RUN .code, ROW, 200
 	lda <data
-	CHECK 20
+	CHECK CHAIN_ROWS
+	lda <data
+	cmp #CHAIN_ROWS
+	bne .end
+	clx
+.flags:
+	phx
+	lda CHAIN_STATUS,x
+	CHECK SR_RASTER
+	plx
+	inx
+	cpx #CHAIN_ROWS
+	bne .flags
+	ldx #1
+.spacing:
+	lda CHAIN_LOW,x
+	sec
+	sbc CHAIN_LOW - 1,x
+	sta <value
+	lda CHAIN_HIGH,x
+	sbc CHAIN_HIGH - 1,x
+	sta <value + 1
+	phx
+	CHECK_CYCLES (455 - CHAIN_IRQ) / 2
+	plx
+	inx
+	cpx #CHAIN_ROWS
+	bne .spacing
+.end:
 	rts
 .code:
 	lda #LOW(.handler)
@@ -158,27 +192,45 @@ test_every:
 	lda #HIGH(.handler)
 	sta <irq1_hook + 1
 	stz <data
-	lda #64 + ROW + 1
-	sta <data + 1
+	cly
 	RASTER ROW + 1
+	st0 #R_RCR
 	cli
-	DELAY 455 * 25 - 60 * 20
+	jmp NOPS
+.handler:
+	lda VDC_SR
+	sta CHAIN_STATUS,y
+	tsx
+	lda RAM_STACK + 2,x
+	sta CHAIN_LOW,y
+	lda RAM_STACK + 3,x
+	sta CHAIN_HIGH,y
+	iny
+	sty <data
+	cpy #CHAIN_ROWS
+	bne .next
+	stz VDC_DL
+	lda #LOW(.extra)
+	sta <irq1_hook
+	lda #HIGH(.extra)
+	sta <irq1_hook + 1
+	lda #LOW(.tail)
+	sta RAM_STACK + 2,x
+	lda #HIGH(.tail)
+	sta RAM_STACK + 3,x
+	rti
+.tail:
+	DELAY 455 * 5
 	sei
 	rts
-.handler:
-	pha
-	lda VDC_SR
-	IRQ_LIMIT
+.extra:
 	inc <data
-	inc <data + 1
-	st0 #R_RCR
-	lda <data + 1
-	cmp #64 + ROW + 21
-	bne .write
-	cla
-.write:
+	jmp run_return
+.next:
+	tya
+	clc
+	adc #64 + ROW + 1
 	sta VDC_DL
-	pla
 	rti
 
 ; With 224 rows, the raster interrupt of the row 224 comes just before the vertical blank

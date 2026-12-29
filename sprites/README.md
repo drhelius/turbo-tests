@@ -312,7 +312,7 @@ Seventeen narrow sprites intersect row 64. The VDC knows they exceed the limit w
 
 The ROM repeats the timing at 352 and 512 pixels. A result during visible drawing suggests that overflow waits for a pixel. An error confined to one width points to the horizontal timing for that setting.
 
-The CoreGrafx measurements gave 558, 550 and 564 cycles. The ROM accepts two adjacent values at 512 pixels because the CPU and the display can align differently at power-on. At 256 and 352 pixels the ROM requires an exact match. The measurements do not establish whether those two times hold for every alignment.
+The CPU and the display can align in three ways at power-on. The console measurements gave 558 cycles at 256 pixels and 550 at 352 in all three, so the ROM requires an exact match there. At 512 pixels the alignment decides between 563 and 564, and the ROM accepts both.
 
 | # | Display and measurement | Cycle from row 63 or status |
 |---|---|---|

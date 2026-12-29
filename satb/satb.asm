@@ -77,6 +77,23 @@ sprite:
 
 see_pair:
 	jsr frame_wait
+	bra read_pair
+next_pair:
+	VDC R_CR, CR_BG + CR_BLANK
+	lda VDC_SR
+	clx
+	ldy #40
+.wait:
+	lda VDC_SR
+	and #SR_BLANK
+	bne read_pair
+	dex
+	bne .wait
+	dey
+	bne .wait
+	lda #RUN_TIMEOUT
+	sta <run_error
+	rts
 read_pair:
 	VDC R_CR, SHOW
 	lda VDC_SR
@@ -135,15 +152,15 @@ test_auto:
 	jsr prepare
 	VDC R_DCR, REPEAT_SAT
 	VDC R_DVSSR, SAT_LIST
-	jsr see_pair
+	jsr next_pair
 	CHECK SR_COLLISION
 	VDC R_MAWR, SAT_LIST
 	VDC R_VWR, 0
-	jsr see_pair
+	jsr next_pair
 	CHECK 0
 	VDC R_MAWR, SAT_LIST
 	VDC R_VWR, 96
-	jsr see_pair
+	jsr next_pair
 	CHECK SR_COLLISION
 	rts
 
@@ -369,7 +386,7 @@ test_order:
 	st0 #R_VWR
 	lda VDC_DL
 	CHECK 0
-	jsr see_pair
+	jsr next_pair
 	CHECK 0
 	rts
 .both:

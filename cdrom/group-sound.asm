@@ -205,6 +205,7 @@ sound_place:
 	sta <v_count
 .wait:
 	jsr position_take
+	OR_END
 	jsr samples_take
 	lda <q_sector
 	cmp <v_first
@@ -251,7 +252,9 @@ sound_place:
 	inc <p_index
 	lda <p_index
 	cmp #8
-	bne .place
+	beq .end
+	jmp .place
+.end:
 	rts
 .places:
 	dw LEVELS + 15, LEVELS + 26, LEVELS + 195, LEVELS + 206
@@ -382,7 +385,8 @@ subcode_rate:
 	rts
 
 ; One second of the Q channel in a normal track: the frames with a good CRC and a position, the ones that have the next sector, and the ones
-; with other contents
+; with other contents. 75 complete frames fit at most, and a bad one can break two steps, so 2 * good - 76 steps have to be right. The limit
+; allows four more
 subcode_frames:
 	PLAY AUDIO_LBA, AUDIO_LBA + 299, 3
 	jsr audio_started
@@ -459,7 +463,18 @@ subcode_frames:
 	lda <v_next
 	sta <value
 	stz <value + 1
-	CHECK_RANGE 55, 76
+	lda #76
+	sta <last
+	stz <last + 1
+	lda <v_good
+	asl a
+	sec
+	sbc #80
+	bcs .limit
+	cla
+.limit:
+	clx
+	jsr check_range
 	lda <v_wrong
 	CHECK 0
 	jsr frame_sectors
@@ -534,6 +549,7 @@ frame_take:
 ; The control, the track and the index of the last $DD: PLACE_CHECK control, track, index
 PLACE_CHECK	.macro
 	jsr position_take
+	OR_END
 	lda d_reply + 1
 	CHECK \1
 	lda d_reply + 2
@@ -581,9 +597,13 @@ subcode_emphasis:
 	PLACE 58100
 	PLACE_CHECK $11, $07, $01
 	COMMAND .contents
+	lda #4
+	jsr reply_need
+	OR_END
 	lda d_reply + 3
 	CHECK $00
 	jsr frame_take
+	OR_END
 	lda u_frame
 	CHECK $11
 	lda u_frame + 1

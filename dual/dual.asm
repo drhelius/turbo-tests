@@ -114,9 +114,9 @@ test_registers:
 	lda #R_VWR
 	sta VDC2_AR
 	st1 #$11
-	st2 #$A1
 	lda #$22
 	sta VDC2_DL
+	st2 #$A1
 	lda #$B2
 	sta VDC2_DH
 	lda #R_BXR
@@ -533,6 +533,9 @@ test_copies:
 ; The sprite 0 of one VDC does not touch the sprites of the other one
 test_sprites:
 	DISPLAY_B $0010, 223
+	lda #$33
+	sta VPC_PRIORITY
+	sta VPC_PRIORITY + 1
 	jsr .solid_a
 	TO_B
 	jsr .solid_a
@@ -560,6 +563,22 @@ test_sprites:
 	CHECK SR_COLLISION
 	lda <data + 1
 	CHECK SR_COLLISION
+	TO_B
+	VDC R_MAWR, VRAM_SATB
+	VDC R_VWR, 0
+	VDC R_DVSSR, VRAM_SATB
+	TO_A
+	VDC R_MAWR, VRAM_SATB + 4
+	VDC R_VWR, 0
+	VDC R_DVSSR, VRAM_SATB
+	jsr .look
+	lda <data
+	CHECK 0
+	lda <data + 1
+	CHECK 0
+	lda #$11
+	sta VPC_PRIORITY
+	sta VPC_PRIORITY + 1
 	rts
 .solid_a:
 	VDC R_MAWR, V
@@ -602,6 +621,14 @@ test_hidden:
 	CHECK_CYCLES 23
 	TIME blank_a, 220, 200, 10
 	CHECK_RANGE 4 * 455 + 99, 4 * 455 + 100
+	lda #$22
+	sta VPC_PRIORITY
+	sta VPC_PRIORITY + 1
+	jsr frame_wait
+	TIME raster_b, ROW, 200, 34
+	CHECK_CYCLES 455
+	WAITS write_b, ROW, ROW_CYCLE, 49, 8
+	CHECK_CYCLES 23
 	lda #$11
 	sta VPC_PRIORITY
 	sta VPC_PRIORITY + 1

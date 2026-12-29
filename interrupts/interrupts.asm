@@ -460,6 +460,8 @@ window_begin:
 	stz <window_index
 	stz <window_count
 	stz <window_empty
+	lda #CPU_I
+	sta <window_p
 window_next:
 	sei
 	csh
@@ -533,6 +535,7 @@ window_end:
 	bne .next
 	inc <window_count
 	lda <irq_p
+	and <window_p
 	sta <window_p
 	bbs2 <window_requests, .next
 	inc <window_empty

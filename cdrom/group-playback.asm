@@ -325,12 +325,20 @@ playback_middle:
 	cpy #20
 	bne .read
 .ended:
+	ldx <p_index
+	lda CD_FLAGS
+	and #FLAG_HALF
+	sta <data,x
 	tya
 	CHECK 5
 	inc <p_index
 	lda <p_index
 	cmp #2
 	bne .stop
+	lda <data
+	CHECK FLAG_HALF
+	lda <data + 1
+	CHECK 0
 	rts
 
 ; 4 bytes, and 1, 2 or 5 writes while they play, one in each period. Each one is two periods more

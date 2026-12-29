@@ -63,14 +63,20 @@ audio_place:
 	NEED d_block
 	rts
 
-audio_play:
+audio_send:
 	jsr audio_block
 	sty d_block + 1
 	lda #$D9
 	sta d_block
 	COMMAND_SEND d_block
-	bcs .blocked
+	OR_JUMP test_block
 	jsr stamp_take
+	clc
+	rts
+
+audio_play:
+	jsr audio_send
+	OR_END
 	lda d_block + 1
 	cmp #$03
 	bne .good
@@ -151,10 +157,10 @@ position_take:
 	COMMAND command_position
 	jsr stamp_take
 	lda #10
-	jsr reply_good
-	php
+	jsr reply_need
+	OR_END
 	jsr position_sectors
-	plp
+	clc
 	rts
 
 ; value has to be X:A, with a margin of Y

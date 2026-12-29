@@ -139,6 +139,8 @@ test_width:
 	lda VPC_SELECT
 	stz VPC_SELECT
 	CHECK 1
+	lda VPC_WINDOW1 + 1
+	CHECK $03
 	jmp vpc_restore
 
 ; Each byte of a width is independent
@@ -333,6 +335,8 @@ test_unmapped:
 	WORD_B V + 20, $1201
 	lda <data
 	CHECK $F8
+	lda <data + 1
+	CHECK $F8
 	rts
 .write:
 	sta VPC_SELECT
@@ -340,7 +344,7 @@ test_unmapped:
 	lda #$F8
 	tam #0
 	tma #0
-	sta <data
+	sta <data,x
 	st0 #R_MAWR
 	st1 #LOW(V + 20)
 	st2 #HIGH(V + 20)

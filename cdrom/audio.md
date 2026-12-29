@@ -4,7 +4,7 @@ The CD drive can play an audio track while the CPU does other work. The CPU sele
 
 The program uses a silent passage of track 5. It follows the pickup through position replies (`$DD`) and watches the bus to see when the drive needs the CPU. **POSITION** checks that the reported location advances at the right speed before later tests use it to predict when the passage will end.
 
-Group 7 uses RAM records 41–47. One timer unit is 1024 fast CPU cycles, about 0.143 ms. One sector takes about 93.2 units at 75 sectors per second. A required position reply must complete successfully with ten bytes or the case stops. A failed prerequisite can give BLOCKED. A timeout waiting for a phase gives TIME unless an earlier failure already determined the result.
+Group 7 uses RAM records 41–47. One timer unit is 1024 fast CPU cycles, about 0.143 ms. One sector takes about 93.2 units at 75 sectors per second. A required position reply must complete successfully with ten bytes or the case stops. A failed prerequisite can give BLOCKED, also when a required position command gets no answer in time. A timeout in a wait that belongs to the case gives TIME unless an earlier failure already determined the result.
 
 ## Following the pickup
 

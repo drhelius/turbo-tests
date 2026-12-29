@@ -114,8 +114,7 @@ transfer_one:
 	jsr drive_rest
 	lda <d_status
 	CHECK $00
-	lda <d_count
-	CHECK 0
+	CHECK_COUNT d_count, 0
 	stz <a_low
 	lda #HIGH(TRANSFER_PLACE)
 	sta <a_high

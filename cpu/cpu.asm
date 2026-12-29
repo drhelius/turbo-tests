@@ -716,6 +716,7 @@ test_speed:
 access_index:	ds 1
 access_early:	ds 1
 access_known:	ds 1
+access_shift:	ds 1
 
 	.code
 ACCESS	.macro
@@ -912,7 +913,11 @@ BLOCK_READ	.macro
 ; The timer has three positions at power on. In some of them the buffer has the request one cycle before LDA can see it
 BLOCK_CYCLE	.macro
 	jsr access_read
-	CHECK_RANGE \1, (\1) + 1
+	lda <access_shift
+	clc
+	adc #\1
+	clx
+	jsr check_cycles
 	.endm
 
 test_block_reads:
@@ -925,7 +930,13 @@ test_block_reads:
 	adc #5
 	sta <access_known
 	BLOCK_READ tii, IRQ_REQUEST, MEMORY, 1
-	BLOCK_CYCLE 15
+	jsr access_read
+	lda <value
+	sec
+	sbc #15
+	and #1
+	sta <access_shift
+	CHECK_RANGE 15, 16
 	BLOCK_READ tdd, IRQ_REQUEST, MEMORY, 1
 	BLOCK_CYCLE 15
 	BLOCK_READ tin, IRQ_REQUEST, MEMORY, 1

@@ -33,6 +33,8 @@ data_contents:
 	lda .places + 2,y
 	sta <r_sector + 2
 	cla
+	ldx <r_count + 1
+	bne .value
 	ldx <r_count
 	cpx #1
 	bne .value
@@ -58,10 +60,8 @@ data_contents:
 data_carry:
 	READ_NUMBERED 65535, 2
 	OR_END
-	lda <r_count
-	CHECK 2
-	lda <r_good
-	CHECK 2
+	CHECK_COUNT r_count, 2
+	CHECK_COUNT r_good, 2
 .end:
 	rts
 
@@ -80,8 +80,7 @@ data_all:
 data_time:
 	READ_NUMBERED DISC_FIRST, 17
 	OR_END
-	lda <r_good
-	CHECK 17
+	CHECK_COUNT r_good, 17
 	clx
 	lda #16
 	jsr intervals
@@ -101,8 +100,7 @@ data_slow:
 	lda #9
 	jsr read_timed
 	OR_END
-	lda <r_good
-	CHECK 9
+	CHECK_COUNT r_good, 9
 	lda r_span + 1
 	sta <value
 	stz <value + 1
@@ -124,8 +122,7 @@ data_slow:
 	jsr read_timed
 	OR_END
 	stz <r_mode
-	lda <r_good
-	CHECK 9
+	CHECK_COUNT r_good, 9
 	lda r_span + 1
 	sta <value
 	stz <value + 1
@@ -148,8 +145,7 @@ data_slow:
 	jsr read_timed
 	OR_END
 	stz <r_pause
-	lda <r_good
-	CHECK 9
+	CHECK_COUNT r_good, 9
 	clx
 	lda #1
 	jsr intervals
@@ -189,8 +185,7 @@ data_late:
 	jsr read_timed
 	stz <r_pause
 	OR_END
-	lda <r_good
-	CHECK 7
+	CHECK_COUNT r_good, 7
 	clx
 	lda #6
 	jsr intervals

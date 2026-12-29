@@ -7,6 +7,7 @@ DRIVE_OK	= 0
 DRIVE_BUSY	= 1
 DRIVE_LATE	= 2
 DRIVE_PHASE	= 3
+DRIVE_LENGTH	= 4
 LIMIT_BUS	= 35000
 SELECT_TRIES	= 250
 REPLY_SIZE	= 16
@@ -82,6 +83,11 @@ OR_JUMP	.macro
 	bcc .go\@
 	jmp \1
 .go\@:
+	.endm
+
+CHECK_COUNT	.macro
+	tii \1, value, 2
+	CHECK_CYCLES \2
 	.endm
 
 command_sense:
@@ -313,10 +319,14 @@ drive_explain:
 	bne test_block
 	lda #10
 	jsr reply_good
-	bcs test_block
+	bcs reply_length
 	lda d_reply + 9
 	ldx d_reply + 2
 	bra test_block_value
+
+reply_length:
+	lda #DRIVE_LENGTH
+	sta <d_result
 
 ; The test cannot continue. The value is the key and the code of the drive, or $FF and the result of the command
 test_block:
@@ -351,6 +361,19 @@ reply_good:
 	ora <d_result
 	ora <d_status
 	cmp #1
+	rts
+
+reply_need:
+	jsr reply_good
+	bcc .end
+	lda <d_result
+	bne .blocked
+	lda <d_status
+	beq reply_length
+	jmp drive_explain
+.blocked:
+	jmp test_block
+.end:
 	rts
 
 ; The status of this command is a check of NEW SELECTION, and not here
@@ -483,8 +506,8 @@ audio_ended:
 	lda #127
 	jsr clock_wait
 	lda #10
-	jsr reply_good
-	bcs .late
+	jsr reply_need
+	OR_END
 	lda d_reply
 	bne .end
 	lda <k_now
@@ -495,8 +518,10 @@ audio_ended:
 	cmp #HIGH(42000)
 	bcc .wait
 .late:
+	sec
 	jmp drive_error
 .end:
+	clc
 	rts
 
 ; The old answer goes away too, so no check can see it again

@@ -511,6 +511,7 @@ script_run:
 	jsr ad_get
 	inx
 	bne .reads
+	dex
 .counted:
 	txa
 	rts

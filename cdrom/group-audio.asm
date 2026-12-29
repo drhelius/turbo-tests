@@ -29,6 +29,7 @@ e_jump:		ds 1
 
 AUDIO_STATE	.macro
 	jsr position_take
+	OR_END
 	lda d_reply
 	CHECK \1
 	.endm
@@ -50,9 +51,11 @@ audio_position:
 	lda #20
 	ldx #0
 	jsr .advance
+	OR_END
 	lda #LOW(700)
 	ldx #HIGH(700)
 	jsr .advance
+	OR_END
 	lda #LOW(7000)
 	ldx #HIGH(7000)
 .advance:
@@ -68,6 +71,7 @@ audio_position:
 	pla
 	jsr stamp_wait
 	jsr position_take
+	OR_END
 	lda <n_left
 	sta <n_stamp
 	lda <n_left + 1
@@ -79,7 +83,9 @@ audio_position:
 	pla
 	ldy #2
 	jsr check_near
-	jmp stamp_take
+	jsr stamp_take
+	clc
+	rts
 
 ; value = sector of the start of the track in the last $DD
 start_value:
@@ -103,39 +109,75 @@ sector_advance:
 	sta <value + 1
 	rts
 
-; The status of the mode 2 comes at the end of 75 and of 150 sectors. The start can wait some turns of the disc. The one of the mode 3 comes at
-; once, and the audio plays the same time
-audio_modes:
-	PLAY AUDIO_LBA, AUDIO_LBA + 74, 2
-	jsr drive_rest
-	jsr stamp_last
-	CHECK_RANGE 6950, 10500
-	lda <d_status
+END_MODE	.macro
+	PLACE AUDIO_LBA
+	lda #LOW(AUDIO_LBA + \1 - 1)
+	ldx #HIGH(AUDIO_LBA + \1 - 1)
+	ldy #\2
+	jsr audio_send
+	OR_END
+	jsr audio_wait_bus
+	OR_END
+	jsr stamp_elapsed
+	CHECK_RANGE \3, \4
+	lda <d_bus
+	cmp #BUS_BSY + BUS_REQ + KIND_STATUS
+	beq .status\@
+	CHECK BUS_BSY + BUS_REQ + KIND_STATUS
+	rts
+.status\@:
+	lda CD_DATA
 	CHECK $00
-	AUDIO_STATE $03
-	PLAY AUDIO_LBA, AUDIO_LBA + 149, 2
 	jsr drive_rest
-	jsr stamp_last
-	CHECK_RANGE 13940, 17500
+	lda <d_result
+	beq .done\@
+	CHECK DRIVE_OK
+	rts
+.done\@:
+	jsr stamp_elapsed
+	tii value, data + \5, 2
+	lda <d_phases
+	sta <data + \6
+	lda <d_status
+	sta <data + \6 + 1
+	lda <d_message
+	sta <data + \6 + 2
+	.endm
+
+END_ANSWER	.macro
+	lda <data + \1
+	CHECK 2
+	lda <data + \1 + 1
+	CHECK $00
+	lda <data + \1 + 2
+	CHECK $00
+	.endm
+
+audio_modes:
+	END_MODE 75, 2, 6950, 10500, 0, 6
 	AUDIO_STATE $03
-	PLAY AUDIO_LBA, AUDIO_LBA + 149, 3
-	jsr stamp_last
-	CHECK_RANGE 1, 700
-	lda <n_stamp
-	pha
-	lda <n_stamp + 1
-	pha
+	END_MODE 150, 2, 13940, 17500, 2, 9
+	AUDIO_STATE $03
+	END_MODE 150, 3, 1, 700, 4, 12
+	tii n_stamp, e_last, 2
 	jsr audio_started
 	AUDIO_STATE $00
 	jsr audio_ended
-	pla
-	sta <n_stamp + 1
-	pla
-	sta <n_stamp
+	OR_END
+	tii e_last, n_stamp, 2
 	jsr stamp_last
 	CHECK_RANGE 13940, 18000
 	lda d_reply
 	CHECK $03
+	tii data, value, 2
+	CHECK_RANGE 6950, 10500
+	tii data + 2, value, 2
+	CHECK_RANGE 13940, 17500
+	tii data + 4, value, 2
+	CHECK_RANGE 1, 700
+	END_ANSWER 6
+	END_ANSWER 9
+	END_ANSWER 12
 	rts
 
 ; In the pause of $D8 the disc turns, so the pickup reads the last sectors before the place, goes back and reads them again. The first pass
@@ -158,6 +200,7 @@ audio_pause:
 	lda <q_sector + 1
 	sta <e_last + 1
 	jsr position_take
+	OR_END
 	lda #LOW(AUDIO_LBA)
 	sec
 	sbc <q_sector
@@ -236,9 +279,12 @@ audio_late:
 	OR_END
 	COMMAND command_position
 	jsr stamp_take
-	jsr position_sectors
 	lda <d_status
 	CHECK $00
+	lda #10
+	jsr reply_need
+	OR_END
+	jsr position_sectors
 	lda d_reply
 	CHECK $00
 	lda #LOW(AUDIO_LBA)
@@ -250,10 +296,13 @@ audio_late:
 	sta <e_last + 1
 .wait:
 	jsr bus_look
-	bmi .taken
+	and #BUS_BSY + BUS_REQ
+	cmp #BUS_BSY + BUS_REQ
+	beq .taken
 	jsr stamp_elapsed
 	cpx #HIGH(20000)
 	bcc .wait
+	jmp drive_error
 .taken:
 	jsr stamp_elapsed
 	jsr units_sectors
@@ -264,11 +313,14 @@ audio_late:
 	ldy #3
 	jsr check_near
 	lda <d_bus
-	bpl .end
+	and #BUS_KIND
+	CHECK KIND_STATUS
+	lda <d_bus
+	and #BUS_KIND
+	cmp #KIND_STATUS
+	bne .end
 	jsr drive_clear
 	jsr drive_rest
-	lda d_order
-	CHECK KIND_STATUS
 	lda <d_phases
 	CHECK 2
 	lda <d_status
@@ -292,14 +344,17 @@ audio_cut:
 	lda CD_DATA
 	CHECK $02
 	jsr .take
+	OR_END
 	CHECK BUS_BSY + BUS_REQ + KIND_STATUS
 	lda CD_DATA
 	CHECK $00
 	jsr .take
+	OR_END
 	CHECK BUS_BSY + BUS_REQ + KIND_MESSAGE
 	lda CD_DATA
 	CHECK $00
 	jsr .take
+	OR_END
 	and #BUS_BSY
 	CHECK $00
 	lda #3
@@ -310,15 +365,15 @@ audio_cut:
 	CHECK $02
 	jsr drive_clear
 	jsr drive_rest
-	lda <d_count
-	CHECK 5
+	CHECK_COUNT d_count, 5
 	lda <d_status
 	CHECK $00
 	rts
 .take:
 	jsr bus_acknowledge
 	OR_JUMP drive_error
-	jmp bus_wait
+	jmp audio_wait_bus
+
 ; A = the signals when they change, or 0.3 seconds after the byte
 .run:
 	sta <e_mode
@@ -336,7 +391,7 @@ audio_cut:
 	OR_END
 .free:
 	jsr position_take
-	OR_JUMP .blocked
+	OR_END
 	lda #LOW(CUT_LBA - CUT_BEFORE)
 	ldx #HIGH(CUT_LBA - CUT_BEFORE)
 	jsr left_value
@@ -349,13 +404,14 @@ audio_cut:
 	lda #5
 	sta <p_index
 .byte:
-	jsr bus_wait
-	bcs .blocked
+	jsr audio_wait_bus
+	OR_END
 	jsr bus_acknowledge
-	bcs .blocked
+	OR_JUMP drive_error
 	dec <p_index
 	bne .byte
-	jsr bus_wait
+	jsr audio_wait_bus
+	OR_END
 	CHECK BUS_BSY + BUS_REQ + KIND_DATA
 	lda CD_DATA
 	CHECK $02
@@ -368,9 +424,7 @@ audio_cut:
 	cpx #HIGH(2100)
 	bcc .look
 .change:
-	jsr bus_wait
-	clc
-	rts
+	jmp audio_wait_bus
 .blocked:
 	jmp test_block
 
@@ -383,12 +437,13 @@ audio_cancel:
 	COMMAND command_position
 	lda <d_status
 	CHECK $00
+	lda #10
+	jsr reply_need
+	OR_END
 	READ_NUMBERED DISC_FIRST, 3
 	OR_END
-	lda <r_count
-	CHECK 3
-	lda <r_good
-	CHECK 3
+	CHECK_COUNT r_count, 3
+	CHECK_COUNT r_good, 3
 	ldx #110
 	jsr bus_quiet
 	CHECK $00
@@ -411,18 +466,20 @@ audio_cancel:
 audio_repeat:
 	PLAY AUDIO_LBA, AUDIO_LBA + 29, 1
 	jsr .request
+	OR_END
 	CHECK_RANGE 2750, 6500
 	jsr bus_acknowledge
-	OR_JUMP test_block
+	OR_JUMP drive_error
 	jsr .request
+	OR_END
 	CHECK_RANGE 3500, 7000
 	lda #LOW(3150)
 	ldx #HIGH(3150)
 	jsr stamp_wait
 	jsr bus_acknowledge
-	OR_JUMP test_block
-	jsr bus_wait
-	bcs .none
+	OR_JUMP drive_error
+	jsr audio_wait_bus
+	OR_END
 	cmp #BUS_BSY + BUS_REQ + KIND_DATA
 	bne .none
 	lda CD_DATA
@@ -439,7 +496,8 @@ audio_repeat:
 	COMMAND command_pause
 	rts
 .request:
-	jsr bus_wait
+	jsr audio_wait_bus
+	OR_END
 	CHECK BUS_BSY + BUS_REQ + KIND_DATA
 	lda CD_DATA
 	CHECK $00
@@ -447,4 +505,13 @@ audio_repeat:
 	and #FLAG_STATUS + FLAG_DATA
 	CHECK FLAG_DATA
 	jsr stamp_elapsed
-	jmp stamp_take
+	jsr stamp_take
+	clc
+	rts
+
+audio_wait_bus:
+	jsr bus_wait
+	bcc .end
+	jmp drive_error
+.end:
+	rts

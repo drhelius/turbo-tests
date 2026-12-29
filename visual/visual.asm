@@ -161,7 +161,7 @@ report:
 	inx
 	cpx #10
 	bne .label
-	VCE_ADDRESS $107
+	VCE_ADDRESS $106
 	ldx #1
 	jsr .label_color
 	VCE_ADDRESS $10A
