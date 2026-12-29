@@ -1,6 +1,6 @@
-# The video hardware of the PC Engine
+# The system
 
-These documents describe how the PC Engine and the SuperGrafx make their picture, down to the master clock of each event.
+These documents describe how the CPU, the video chips and the CD-ROM unit work together on the PC Engine and the SuperGrafx.
 
 The reader is expected to know how raster displays, tiles, sprites and palettes work in general. These documents explain how this hardware does it, and why its timing is the way it is.
 
@@ -22,7 +22,7 @@ Each topic starts with an explanation of the mechanism, continues with an exampl
 
 **Contents**
 
-1. [Drawing without a frame buffer](#1-drawing-without-a-frame-buffer)
+1. [Introduction](#1-introduction)
 2. [The chips](#2-the-chips)
 3. [Lines, rows and layers](#3-lines-rows-and-layers)
 4. [Measuring time](#4-measuring-time)
@@ -38,13 +38,13 @@ Each topic starts with an explanation of the mechanism, continues with an exampl
 14. [When two events meet](#14-when-two-events-meet)
 15. [Unspecified behavior](#15-unspecified-behavior)
 
-## 1. Drawing without a frame buffer
+## 1. Introduction
 
-The PC Engine has no frame buffer. The video memory contains tiles, a map and sprite patterns, and the video chips compose each pixel just before it goes to the output. Two properties of the hardware follow from this, and most of these documents are about them.
+On the PC Engine and the SuperGrafx, the CPU runs the program while the video chips draw the picture one line at a time. The program writes to registers to set up the display, change colors and move the background. The CPU has a timer that can request an interrupt at regular intervals. The video display controller can request an interrupt at a particular point in the picture. This is a **raster interrupt**.
 
-**The video memory has a fixed timetable.** The background, the sprites, the CPU and the internal copies share one memory, which can do one access at a time. The data of a pixel must be ready before the pixel is sent, so each user of the memory has its own places in the line. This decides how many sprites fit in a line, how long the CPU waits, and when a copy can run.
+A game can use a raster interrupt to keep the score fixed at the top of the screen while the scenery below it scrolls. The controller copies the horizontal scroll value once per line. After it takes the value for the last row of the score panel, the CPU can write the new value. Both bytes must be in place by the time the controller takes its copy for the first row of scenery.
 
-**Registers can change in the middle of the picture.** The position of the background, the colors and even the duration of the pixels can change between two lines or inside one. The result depends on the moment in which the chip takes each value, so an implementation needs these moments, and not only the final state of the registers.
+How much time does the CPU have? The CPU counts cycles and the video chips count pixels, but both use the same master clock. A line lasts 1365 master clocks, or 455 CPU cycles at high speed. In the [split screen example](#12-a-complete-example-a-split-screen), only 91 of those cycles separate the interrupt request from the deadline for the write.
 
 ## 2. The chips
 

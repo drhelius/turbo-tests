@@ -10,7 +10,7 @@ The three visual tests show a picture to compare with the one in their README.
 
 | Document | Contents |
 |---|---|
-| [The video hardware](docs/README.md) | How the chips work together, lines and frames, the CPU, the interrupts, the timer, and tables with all the times |
+| [The system](docs/README.md) | How the CPU and the video chips work together, the memory map, interrupts, the timer and timing tables |
 | [HuC6270](docs/huc6270.md) | The video display controller (VDC): background, sprites, VRAM and transfers |
 | [HuC6260](docs/huc6260.md) | The video color encoder (VCE): palette, dot clock and frame length |
 | [HuC6202](docs/huc6202.md) | The video priority controller (VPC) of the SuperGrafx: windows, priorities and two VDCs |
