@@ -2,6 +2,8 @@
 ;
 ; The cycles are counted from the raster interrupt of a row. The next one comes 455 cycles later
 
+SHOW_ALIGNMENT	= 1
+
 ROM_ID		= $38
 	.include "suite.asm"
 

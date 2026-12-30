@@ -165,6 +165,8 @@ The CPU then tries to redirect a 32-word copy by writing `$80` to SOUR low. The 
 
 One white PC Engine showed this extra clock. A video interrupt reaching the CPU one clock later could also explain the shift relative to the writes. The cause is unknown. An emulator using the reference timings should show no `+`.
 
+The `ALIGNMENT` below the list comes from the busy flag of the VDC. The letter beside LENR IN COPY comes from the completion interrupts of two copies. If they differ, use the code beside LENR IN COPY for the tables in this guide.
+
 | # | Source change | A at 607 | B at 612 | C at 601 |
 |---|---|---|---|---|
 | 3 | Redirected, no `+` | `$0A` | `$0B` | `$09` |

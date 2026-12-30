@@ -147,9 +147,11 @@ For the first write in test 9 the sequence starts at cycle 200 and takes 49 cycl
 
 The expected total across the two runs is `910 − 200 − 49 − 18 = 643` instructions. A count of 640 means the CPU waited three cycles for that start. Test 9 adds the waits from eight starts, each measured with its own pair of runs.
 
-A [slot](https://github.com/drhelius/turbo-tests/wiki/Slots#how-the-line-is-shared) is an opportunity for the VDC to accept a CPU request. Mode 0 offers one every eight master clocks in this setup. Moving the start by one CPU cycle shifts it by three clocks, so eight starts visit all eight alignments. Mode 3 in blanking needs sixteen starts for its sixteen-clock spacing. This makes the total reproducible even when a single wait varies by a cycle.
+A [slot](https://github.com/drhelius/turbo-tests/wiki/Slots#how-the-line-is-shared) is an opportunity for the VDC to accept a CPU request. Mode 0 offers one every eight master clocks in this setup. Moving the start by one CPU cycle shifts it by three clocks, so eight starts visit all eight positions between slots. Mode 3 in blanking needs sixteen starts for its sixteen-clock spacing. This makes the total reproducible even when a single wait varies by a cycle.
 
 Eight starts cover cycles 200–207, sixteen cover 200–215. One start means cycle 200 alone. The tests use row 100 during display or row 232 in vertical blank.
+
+When the tests finish, the ROM measures eight writes on VDC A to find the CPU release delay. It shows the result in master clocks under the list as `DELAY`. The expected waits in this guide use a delay of 1, whatever the measurement gives.
 
 ### 9. WAITS OF B
 

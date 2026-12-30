@@ -5,8 +5,11 @@
 ; tests add the waits of several starts, one cycle later each time, until the positions repeat. With the usual delay the
 ; total is always the same
 ;
-; After a wait, some consoles let the CPU go on some clocks later than others. The test WRITE finds that delay, shows it under
-; the list and leaves it in $220F, and the other tests use it to know the correct totals
+; After a wait, some consoles let the CPU go on some clocks later than others. The test WRITE finds that delay, that the
+; ROM shows under the list and leaves in $220F, and the other tests use it to know the correct totals
+
+SHOW_ALIGNMENT	= 1
+SHOW_DELAY	= 1
 
 ROM_ID		= $48
 	.include "suite.asm"
@@ -35,17 +38,16 @@ rom_tests:
 	TEST "MODE LIMIT", test_mode_limit
 	TEST "BURST LIMIT", test_burst_limit
 	TEST "BUSY TIME", test_busy
+	TEST "1 AND 2, 512", test_mode1_512
+	TEST "512, BLANK", test_blank_512
 	TESTS_END
 
 	.zp
-delay:		ds 1
-near:		ds 1
 table:		ds 2
 
 	.code
 
 V		= VRAM_FREE
-DELAY_ROW	= 26
 ROW		= 100
 BLANK		= 232
 ROW_CYCLE	= 200
@@ -148,38 +150,7 @@ test_write:
 	CHECK_DELAY 20, 23, 25, 28, 31
 	WAITS blank_write, BLANK, ROW_CYCLE, 35, 8
 	CHECK_DELAY 20, 23, 25, 28, 31
-	jmp delay_show
-
-; The delay from the total of WRITE, also when the 8 waits do not have the same one. With an unknown total it is the usual one
-; of the console, and the test fails
-delay_find:
-	stz <near
-	lda <supergrafx
-	sta <delay
-	bne .end
-	lda <run_error
-	bne .end
-	lda <value + 1
-	bne .end
-	lda <value
-	clx
-.next:
-	cmp .totals,x
-	bcc .found
-	beq .found
-	inx
-	cpx #4
-	bne .next
-	bra .end
-.found:
-	stx <delay
-	txa
-	beq .end
-	inc <near
-.end:
 	rts
-.totals:
-	db 20, 23, 25, 31
 
 check_delay:
 	lda <delay
@@ -203,16 +174,6 @@ check_delay:
 	dey
 	lda [table],y
 	jmp check_range
-
-delay_show:
-	lda <delay
-	sta RAM_RESULTS + 15
-	stz <text_palette
-	PRINT 1, DELAY_ROW, "CPU DELAY "
-	lda <delay
-	clc
-	adc #'0'
-	jmp text_char
 
 test_read:
 	MODE $0010
@@ -671,4 +632,39 @@ busy_count:
 	lda <data
 	sta <value
 	stz <value + 1
+	rts
+
+; The modes 1 and 2 with dots of 2 clocks. The CPU has one slot every 8 dots here too, 16 clocks. The modes of the sprites, in the
+; bits 2 and 3 of MWR, do not change this. The two last writes start one cycle apart, just before and just after a slot
+test_mode1_512:
+	jsr display_512
+	MODE $0011
+	WAITS row_write, ROW, ROW_CYCLE, 35, 16
+	CHECK_DELAY 30, 35, 39, 43, 48
+	WAITS row_read, ROW, ROW_CYCLE, 35, 16
+	CHECK_DELAY 51, 56, 61, 67, 72
+	MODE $001A
+	WAITS row_write, ROW, ROW_CYCLE, 35, 16
+	CHECK_DELAY 30, 35, 39, 43, 48
+	WAITS row_read, ROW, ROW_CYCLE, 35, 16
+	CHECK_DELAY 51, 56, 61, 67, 72
+	WAITS row_write, ROW, 208, 35, 1
+	CHECK_WAIT 0, 0
+	WAITS row_write, ROW, 209, 35, 1
+	CHECK_WAIT 4, 5
+	rts
+
+; In the blank they have the slots of the mode 0, and a read takes one dot more
+test_blank_512:
+	jsr display_512
+	MODE $0011
+	WAITS blank_write, BLANK, ROW_CYCLE, 35, 4
+	CHECK_DELAY 0, 1, 1, 1, 2
+	WAITS blank_read, BLANK, ROW_CYCLE, 35, 4
+	CHECK_DELAY 5, 6, 7, 9, 10
+	MODE $001A
+	WAITS blank_write, BLANK, ROW_CYCLE, 35, 4
+	CHECK_DELAY 0, 1, 1, 1, 2
+	WAITS blank_read, BLANK, ROW_CYCLE, 35, 4
+	CHECK_DELAY 5, 6, 7, 9, 10
 	rts

@@ -1,5 +1,7 @@
 ; The HuC6260: the palette, the length of the lines and the frames, and changes of the dot clock
 
+SHOW_ALIGNMENT	= 1
+
 ROM_ID		= $30
 	.include "suite.asm"
 

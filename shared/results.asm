@@ -17,7 +17,8 @@
 ; $220B tests that did not pass
 ; $220C test that is running, from 1
 ; $220D 1 in a SuperGrafx
-; $220F the delay of the CPU, only in the ROM of the VRAM waits
+; $220E the alignment of the CPU and the video: 1 A, 2 B, 3 C, 0 unknown. Only in the ROMs that show it
+; $220F the delay of the CPU, only in the ROMs that show it
 ; $2210 8 bytes for each test: state (0 not finished, 1 pass, 2 fail, 3 no synchronization), checks, checks that failed,
 ;	first check that failed, value (2 bytes) and expected value (2 bytes)
 
@@ -34,6 +35,7 @@ FORMAT_CYCLES	= 2
 FIRST_ROW	= 4
 NAME_COLUMN	= 1
 RESULT_COLUMN	= 17
+TOTAL_COLUMN	= 23
 
 	.zp
 value:		ds 2
@@ -167,6 +169,9 @@ results_main:
 	jsr result_run
 	bra .test
 .finished:
+	.ifdef SHOW_ALIGNMENT
+	jsr timing_show
+	.endif
 	jsr result_total
 	lda #RESULT_FINISHED
 	sta RAM_RESULTS + 9
@@ -358,7 +363,7 @@ result_show:
 
 result_total:
 	stz <text_palette
-	ldx #RESULT_COLUMN
+	ldx #TOTAL_COLUMN
 	ldy #26
 	jsr text_at
 	lda RAM_RESULTS + 10

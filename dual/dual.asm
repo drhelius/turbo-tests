@@ -1,6 +1,9 @@
 ; The two VDCs of the SuperGrafx together. They are two complete chips with the same dots, and they share only the interrupt
 
 SUPERGRAFX_ONLY	= 1
+SHOW_ALIGNMENT	= 1
+SHOW_DELAY	= 1
+MEASURE_DELAY	= 1
 
 ROM_ID		= $70
 	.include "suite.asm"

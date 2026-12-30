@@ -24,7 +24,7 @@ For a specific failure, open the program named on the screen. Match the row labe
 | [vce](vce) | `vce.pce` | 16 | Palette access, dot clock changes and 262–264 line frames |
 | [raster](raster) | `raster.pce` | 14 | Raster and vertical blank interrupt deadlines |
 | [geometry](geometry) | `geometry.pce` | 20 | Display register deadlines, short lines and frame boundaries |
-| [vram](vram) · VRAM WAITS | `vram.pce` | 20 | VRAM stalls, mode changes and busy timing |
+| [vram](vram) · VRAM WAITS | `vram.pce` | 22 | VRAM stalls, mode changes and busy timing |
 | [dma](dma) · VRAM DMA | `dma.pce` | 22 | VRAM copy results, timing and register changes during a transfer |
 | [satb](satb) | `satb.pce` | 18 | Sprite table transfers and completion flags |
 | [sprites](sprites) | `sprites.pce` | 22 | Sprite dimensions, clipping, limits, overflow and collision |
@@ -76,6 +76,11 @@ A leading `$` marks hexadecimal. Other numbers are decimal. A range like `99–1
 
 If the screen says **THE ROM IS NOT COMPLETE**, the ROM failed its startup check. The flash card may have loaded only part of the file. Copy it again. If the message stays, check the ROM bank mapping.
 
+Some ROMs have results that depend on the timing of the console. They show one or two more values under the list when the tests finish. These are not tests and never fail. Include them when you share your results.
+
+- **ALIGNMENT** shows how the CPU accesses line up with the video dots. It can change each time the console is turned on, and some correct results move by one CPU cycle with it. In the usual timing, A, B and C put the first fast CPU boundary one, two or three master clocks after the raster request. The ROM identifies the alignment with the busy flag of the VDC. A question mark means that the synchronization failed or that the pattern was none of the three. On consoles that show `+` in the DMA test, this letter can differ from the one beside LENR IN COPY. It appears in `dma`, `dual`, `geometry`, `raster`, `satb`, `sprites`, `vce` and `vram`.
+- **DELAY** is the CPU DELAY of the program guides, the number of additional master clocks that the CPU takes to continue after a VRAM wait. It appears in `vram`, which [explains it](vram/README.md#choosing-the-cpu-delay-column), and in `dual`. The tests of `dual` need a delay of 1. A question mark there means that the measurement was not valid.
+
 In the visual tests, compare each numbered part with the reference picture. Red is always an error. Also look for missing shapes, gaps and changes between frames. In `visual-maps` only the number changes. It runs from 1 to 11.
 
 ## Timing windows
@@ -117,7 +122,8 @@ In `visual` and `visual-sgx`, a nonzero value at `$220E` means synchronization f
 | `$220B` | 1 | Number of tests that did not pass |
 | `$220C` | 1 | Test that is running, from 1. At the end, the last one |
 | `$220D` | 1 | 1 if the console is a SuperGrafx |
-| `$220F` | 1 | VRAM WAITS only. Selected or fallback CPU DELAY column, in master clocks |
+| `$220E` | 1 | ALIGNMENT, in the ROMs that show it. 1 for A, 2 for B, 3 for C, 0 if unknown |
+| `$220F` | 1 | DELAY in master clocks, in the ROMs that show it. In VRAM WAITS, the selected or fallback column. In TWO VDCS, `$FF` if unknown |
 | `$2210` | 8 for each test | The results of the tests, in the order of the screen |
 
 Each test occupies eight bytes. The two words are little-endian. For cartridges, interpret them only on a comparison failure with at least one check. The disc also stores a BLOCKED code in GOT.

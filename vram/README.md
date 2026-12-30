@@ -18,13 +18,13 @@ Summing all eight waits makes the result independent of which position came firs
 
 The screen shows the first failed check under `#`, the result under `GOT` and the nearest accepted value under `EXP`. `SYNC` means the ROM could not establish the timing reference. `NONE` means the timed instruction stream ended without the expected interrupt. Resolve either before comparing totals.
 
-For the usual 256-pixel display, the raster request is 135 master clocks before the next horizontal sync. Cycle 0 begins one to three clocks after the request. To locate fast cycle `t` from that sync, use `3 × t + alignment − 135` and subtract 1365 for each further line. The alignment can change at power-on and move a result by one CPU cycle.
+For the usual 256-pixel display, the raster request is 135 master clocks before the next horizontal sync. Cycle 0 begins one to three clocks after the request. To locate fast cycle `t` from that sync, use `3 × t + alignment − 135` and subtract 1365 for each further line. The alignment can change at power-on and move a result by one CPU cycle. The ROM shows it as `ALIGNMENT` when the tests finish, with A, B and C for 1, 2 and 3 clocks.
 
 ## Choosing the CPU DELAY column
 
-Some consoles take a little longer to [release the CPU](https://github.com/drhelius/turbo-tests/wiki/Waits#calibrated-delays) after a stall. Check 1 of test 2, WRITE, selects a delay in master clocks and displays it as `CPU DELAY`. The ROM also stores it at `$220F`. The numbered columns in the tables below give **total wait in fast CPU cycles** for delays of 0 through 4 master clocks.
+Some consoles take a little longer to [release the CPU](https://github.com/drhelius/turbo-tests/wiki/Waits#calibrated-delays) after a stall. On a PC Engine, check 1 of test 2, WRITE, selects this CPU DELAY in master clocks. On a SuperGrafx the ROM always uses 1 and checks that the write total is 23. When the tests finish, the ROM displays it as `DELAY` and stores it at `$220F`. The numbered columns in the tables below give **total wait in fast CPU cycles** for delays of 0 through 4 master clocks.
 
-Column 4 supplies an upper limit only. These are the ROM’s acceptance limits. WORK BETWEEN and WRITE, 512 PIX. use reduced allowances for short waits. Adding the full delay to every access will not reproduce those columns.
+Column 4 supplies an upper limit only. These are the ROM’s acceptance limits. WORK BETWEEN, WRITE, 512 PIX. and the writes of tests 21 and 22 use reduced allowances for short waits. Adding the full delay to every access will not reproduce those columns.
 
 | System | First WRITE total | CPU DELAY | Accepted totals in tables with delay columns |
 |---|---|---|---|
@@ -40,7 +40,7 @@ Other first totals fail. The ROM then uses column 0 on PC Engine or column 1 on 
 
 Some figures in columns 2 and 3 are calculated, as is column 4. A PC Engine that first scores 20 and then gives slightly longer waits will fail the later checks because the ROM has no way to distinguish that variation from an emulation error.
 
-For reference timing, an emulator should show **CPU DELAY 0 on PC Engine and 1 on SuperGrafx**. Check this value even if all the tests pass.
+For reference timing, an emulator should show **DELAY 0 on PC Engine and DELAY 1 on SuperGrafx**. Check this value even if all the tests pass.
 
 ## Submitting a word and waiting for it
 
@@ -173,7 +173,7 @@ The CPU disables both layers for more than a frame so the VDC enters [burst mode
 
 ## Which accesses stall during a long wait?
 
-Mode 3 gives the CPU no slots while the background is being fetched. A single start now exposes a long, easy-to-recognize stall. For individual waits in tests 11, 12 and 14–16 the rightmost column applies only to a PC Engine with a nonzero CPU DELAY. The SuperGrafx always uses the standard range.
+Mode 3 gives the CPU no slots while the background is being fetched. A single start now exposes a long, easy-to-recognize stall. For individual waits in tests 11, 12, 14–16 and 21 the rightmost column applies only to a PC Engine with a nonzero CPU DELAY. The SuperGrafx always uses the standard range.
 
 ### 11. MODE 3 ROW
 
@@ -259,7 +259,7 @@ The picture begins with the background on. The CPU clears both layer bits in CR 
 
 ## What the busy bit reveals
 
-Reading status lets the CPU inspect a pending request without waiting for it. The next cases use bit 6 (`$40` for busy, `$00` for clear) to tell a long mode 3 wait from a short one. The final case measures when that bit clears.
+Reading status lets the CPU inspect a pending request without waiting for it. The next cases use bit 6 (`$40` for busy, `$00` for clear) to tell a long mode 3 wait from a short one. Test 20 measures when that bit clears.
 
 ### 17. MODE CHANGE
 
@@ -317,6 +317,47 @@ A read needs an extra dot, so the bit stays set longer. In the [busy flag model]
 |---|---|---|---|
 | 1–3 | VWR high, write | 0, 2, 3 | 8, 2, 0 |
 | 4–6 | MARR high, fetch | 2, 3, 4 | 6, 3, 0 |
+
+## Modes 1 and 2 with a faster dot clock
+
+The last two cases repeat tests 7 and 8 at 512 pixels, with the horizontal timing of tests 5 and 6. Games often pair this resolution with an MWR value of `$1A`, which selects mode 2 for the CPU. Its two low bits are the CPU access mode and the next two are the sprite access mode. The ROM uses `$11`, where the two fields differ, and `$1A`, where they match. No sprites are shown.
+
+### 21. 1 AND 2, 512
+
+**Do the CPU slots stay eight dots apart when the dot gets shorter?**
+
+On row 100 background fetches still leave one slot every eight dots, now 16 master clocks. A sweep takes 16 starts. With delay 0, a write total of 0 suggests that the CPU still gets the slots of mode 0. If the write total is correct but the read total is about 10 cycles too low, check whether the read takes one extra dot instead of two.
+
+In tests 21 and 22, a CoreGrafx and a PC Engine Duo gave the totals in column 0. A SuperGrafx gave the totals in column 1. The individual waits in test 21 also fell within the expected ranges. The columns for longer delays are calculated.
+
+| # | Starts during background fetches | 0 | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|---|---|
+| 1 | `$11` write, 16 starts | 30 | 35 | 39 | 43 | 48 |
+| 2 | `$11` read, 16 starts | 51 | 56 | 61 | 67 | 72 |
+| 3 | `$1A` write, 16 starts | 30 | 35 | 39 | 43 | 48 |
+| 4 | `$1A` read, 16 starts | 51 | 56 | 61 | 67 | 72 |
+
+A complete sweep gives the same total wherever the slots are in the line. The last two checks look at their position with two trials of the write pair that start one cycle apart. At this dot clock the raster request comes 93 master clocks before sync. The first trial makes its request at clock 622–624 from sync, in time for the slot deadline at clock 624. The second makes it at 625–627 and has to wait for the deadline at 640.
+
+| # | `$1A` write, one start | Standard wait | PC Engine with extra delay |
+|---|---|---|---|
+| 5 | Start at cycle 208 | 0 | 0–1 |
+| 6 | Start at cycle 209 | 4–5 | 4–6 |
+
+If the totals pass but either of these checks fails, check the position of the slots relative to the raster interrupt.
+
+### 22. 512, BLANK
+
+**Do the slots return to two-dot spacing in vertical blank?**
+
+The CPU repeats the pairs on row 232 with four starts. Writes match test 5. Reads take one dot more than in test 6, just as they do at 256 pixels.
+
+| # | Four starts during vertical blank | 0 | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|---|---|
+| 1 | `$11` write | 0 | 1 | 1 | 1 | 2 |
+| 2 | `$11` read | 5 | 6 | 7 | 9 | 10 |
+| 3 | `$1A` write | 0 | 1 | 1 | 1 | 2 |
+| 4 | `$1A` read | 5 | 6 | 7 | 9 | 10 |
 
 ## Why the delay can vary
 

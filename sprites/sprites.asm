@@ -1,3 +1,5 @@
+SHOW_ALIGNMENT	= 1
+
 ROM_ID		= $60
 	.include "suite.asm"
 

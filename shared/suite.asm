@@ -53,6 +53,9 @@ nops_end:
 	.include "run.asm"
 	.include "length.asm"
 	.include "waits.asm"
+	.ifdef SHOW_ALIGNMENT
+	.include "timing.asm"
+	.endif
 	.include "font.asm"
 
 	.bank BANK_TESTS
