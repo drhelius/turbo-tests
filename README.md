@@ -4,6 +4,8 @@ Turbo Tests checks how the PC Engine, TurboGrafx-16, SuperGrafx and CD-ROM unit 
 
 The [PC Engine hardware guide](https://github.com/drhelius/turbo-tests/wiki) explains how the machine works. Each program below has its own guide to the experiment, the values it compares and what a failure can tell you.
 
+These tests were created to improve the accuracy of the [Geargrafx](https://github.com/drhelius/Geargrafx) emulator.
+
 ## Tests
 
 The programs with numbered comparisons run their checks automatically. The three visual programs draw a picture for you to compare with the reference in each guide.
